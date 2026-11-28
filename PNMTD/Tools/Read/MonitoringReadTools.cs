@@ -16,11 +16,11 @@ public static class MonitoringReadTools
 {
     public static readonly IReadOnlyList<ToolSpec> All =
     [
-        new("hosts_search", "Find hosts", "Hosts whose name contains the text: id, name, importance, location, failing sensors.",
+        new("hosts_search", "Find hosts", "Hosts whose name contains the text: id, name, importance, location, failing and warning sensors.",
             Schema(Text("query", "Part of the host's name", true)), Area.Monitoring, Level.View, ToolKind.Read, HostsAsync) { ForCookie = true },
         new("host_get", "A host", "A host: importance, location, notes, and each sensor with its state, last code and message.",
             Schema(Id("id", "The host's id")), Area.Monitoring, Level.View, ToolKind.Read, HostAsync) { ForCookie = true },
-        new("sensor_events", "A sensor's events", "A sensor's latest events: when, code (above 399 is a failure) and message.",
+        new("sensor_events", "A sensor's events", "A sensor's latest events: when, code (0–399 success, 400–899 failure, 900–999 warning, 1000 and above failure) and message.",
             Schema(Id("id", "The sensor's id"), Int("limit", "At most 50; 20 when left out")), Area.Monitoring, Level.View, ToolKind.Read, EventsAsync)
         { ForCookie = true },
         new("search", "Search PNMT",
@@ -29,11 +29,11 @@ public static class MonitoringReadTools
             Schema(Text("query", "What to look for: a name, KB-42, #tag, #1234", true), Int("limit", "At most this many of each kind, 1 to 25; 10 when left out")),
             Area.Monitoring, Level.View, ToolKind.Read, SearchAsync),
         new("dashboard_get", "The dashboard",
-            "The dashboard's summary: how many sensors are fine, failing, without data, ignored and disabled; the failing sensors, the most important " +
-            "first; and the state changes of the last hours.",
+            "The dashboard's summary: how many sensors are fine, warning, failing, without data, ignored and disabled; the failing sensors, the most " +
+            "important first, and the warning ones; and the state changes of the last hours.",
             Schema(Int("hours", "The changes of the last this many hours, 1 to 72; 6 when left out")), Area.Monitoring, Level.View, ToolKind.Read, DashboardAsync),
         new("sensors_list", "List sensors",
-            "Sensors, filtered: of one host, of a type, in a state (Ok, Failing, NoData, Ignored, Disabled), at an importance, or by name. Paged.",
+            "Sensors, filtered: of one host, of a type, in a state (Ok, Warning, Failing, NoData, Ignored, Disabled), at an importance, or by name. Paged.",
             Schema([
                 Id("hostId", "Only this host's sensors", required: false),
                 Text("type", "A sensor type, as PING, HTTP, UDP, MIKROTIK, WINDOWS, LINUX, ZABBIX, SSL_CERTIFICATE, ADVANCED"),
@@ -53,7 +53,7 @@ public static class MonitoringReadTools
             Schema(Id("sensorId", "The ADVANCED sensor"), Bool("withReport", "The latest report's JSON too; true when left out")),
             Area.Monitoring, Level.View, ToolKind.Read, AdvancedAsync),
         new("state_changes", "State changes",
-            "When sensors went from fine to failing or back, newest first: of all sensors, a host or one sensor, in a time range (24 hours when left out).",
+            "When sensors went from fine to warning or failing, between those, or back, newest first: of all sensors, a host or one sensor, in a time range (24 hours when left out).",
             Schema(Id("hostId", "Only this host", required: false), Id("sensorId", "Only this sensor", required: false),
                 Text("from", "Since, as 2026-11-15T08:00:00+01:00"), Text("to", "Until, as from"), Int("limit", "At most this many, 1 to 200; 50 when left out")),
             Area.Monitoring, Level.View, ToolKind.Read, StateChangesAsync),
@@ -75,6 +75,7 @@ public static class MonitoringReadTools
         {
             h.Id, h.Name, h.Importance, h.LocationId, h.Location, h.Enabled,
             Failing = snapshot.Sensors.Values.Count(s => s.Info.HostId == h.Id && s.State == SensorState.Failing),
+            Warning = snapshot.Sensors.Values.Count(s => s.Info.HostId == h.Id && s.State == SensorState.Warning),
             Sensors = snapshot.Sensors.Values.Count(s => s.Info.HostId == h.Id && !s.IsContainer),
             Url = ctx.Link($"hosts/{h.Id}"),
         }).ToList();
@@ -95,7 +96,7 @@ public static class MonitoringReadTools
             Notes = string.IsNullOrWhiteSpace(host.Notes) ? null : ctx.Untrusted("host notes", host.Notes, 1500),
             // Cookie's own notes (docs/cookie-object-notes-plan.md §3.3): within the caller's rights, Cookie's words.
             CookieNotes = await CookieObjectNotes.ForToolAsync(db, ctx, id, ct),
-            Sensors = snapshot.Sensors.Values.Where(s => !s.IsContainer).OrderByDescending(s => s.State == SensorState.Failing)
+            Sensors = snapshot.Sensors.Values.Where(s => !s.IsContainer).OrderBy(s => s.State switch { SensorState.Failing => 0, SensorState.Warning => 1, _ => 2 })
                 .ThenBy(s => s.Info.Name).Take(60).Select(s => new
                 {
                     s.Info.Id, s.Info.Name, Type = s.Info.Type.ToString(), Importance = s.Info.EffectiveImportance, s.State, s.LastCode, s.LastEventAt, s.FailingSince,
@@ -154,9 +155,11 @@ public static class MonitoringReadTools
         var counts = MonitoringSnapshot.Count(snapshot.Sensors.Values);
         var failing = snapshot.Sensors.Values.Where(s => s.State == SensorState.Failing && !s.IsContainer)
             .OrderByDescending(s => s.Info.EffectiveImportance).ThenBy(s => s.FailingSince).Take(50).ToList();
+        var warning = snapshot.Sensors.Values.Where(s => s.State == SensorState.Warning && !s.IsContainer)
+            .OrderByDescending(s => s.Info.EffectiveImportance).ThenBy(s => s.FailingSince).Take(50).ToList();
         var changes = await ctx.Services.GetRequiredService<EventService>().StateChangesAsync(
             new StateChangeQuery { From = Clock.UtcNow.AddHours(-hours), Limit = 50 }, ct);
-        ctx.Summary = $"{counts.Failing} failing, {counts.Ok} fine";
+        ctx.Summary = $"{counts.Failing} failing, {counts.Warning} warning, {counts.Ok} fine";
         return new
         {
             Counts = counts,
@@ -165,7 +168,12 @@ public static class MonitoringReadTools
                 s.Info.Id, s.Info.Name, Type = s.Info.Type.ToString(), s.Info.HostId, Host = s.Info.HostName, Importance = s.Info.EffectiveImportance,
                 s.LastCode, s.FailingSince, LastMessage = ctx.UntrustedOrNull("sensor message", s.LastMessage, 300), Url = ctx.Link($"sensors/{s.Info.Id}"),
             }),
-            Changes = changes.Select(c => new { c.At, c.SensorId, c.SensorName, c.HostId, c.HostName, c.PreviousCode, c.Code, c.Success }),
+            Warning = warning.Select(s => new
+            {
+                s.Info.Id, s.Info.Name, Type = s.Info.Type.ToString(), s.Info.HostId, Host = s.Info.HostName, Importance = s.Info.EffectiveImportance,
+                s.LastCode, WarningSince = s.FailingSince, LastMessage = ctx.UntrustedOrNull("sensor message", s.LastMessage, 300), Url = ctx.Link($"sensors/{s.Info.Id}"),
+            }),
+            Changes = changes.Select(c => new { c.At, c.SensorId, c.SensorName, c.HostId, c.HostName, c.PreviousCode, c.Code, c.Success, c.Kind }),
             Url = ctx.Link("dashboard"),
         };
     }
@@ -186,7 +194,7 @@ public static class MonitoringReadTools
                 && (state is null || s.State == state)
                 && (importance is null || s.Info.EffectiveImportance >= importance)
                 && (query is null || s.Info.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || s.Info.HostName.Contains(query, StringComparison.OrdinalIgnoreCase)))
-            .OrderByDescending(s => s.State == SensorState.Failing).ThenBy(s => s.Info.HostName).ThenBy(s => s.Info.Name).ToList();
+            .OrderBy(s => s.State switch { SensorState.Failing => 0, SensorState.Warning => 1, _ => 2 }).ThenBy(s => s.Info.HostName).ThenBy(s => s.Info.Name).ToList();
         var page = paging.Slice(rows);
         ctx.Summary = $"{page.Items.Count} of {rows.Count} sensors";
         return page.Select(s => new
@@ -235,7 +243,7 @@ public static class MonitoringReadTools
         ctx.Summary = $"{changes.Count} state changes";
         return changes.Select(c => new
         {
-            c.At, c.SensorId, c.SensorName, c.HostId, c.HostName, c.PreviousCode, c.Code, c.Success, Url = ctx.Link($"sensors/{c.SensorId}"),
+            c.At, c.SensorId, c.SensorName, c.HostId, c.HostName, c.PreviousCode, c.Code, c.Success, c.Kind, Url = ctx.Link($"sensors/{c.SensorId}"),
         }).ToList();
     }
 

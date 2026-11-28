@@ -14,7 +14,9 @@ public sealed record SimulatedAgentState(string Url, Guid AgentId, Guid SensorId
 /// the tests: it joins with a token, connects with the same session code as the real agent, sends heartbeats and canned
 /// sections and logins, and answers collect, run-diagnostics and send-log. A Windows agent (<see cref="SimulatedSections"/>), or a
 /// Linux one (<see cref="SimulatedLinux"/>: a Debian 12 server's eight sections, SSH key logins, sudo, file transfers, failures and
-/// the internet's invalid users), whose hello carries the rights <see cref="AllowKeyRemoval"/> and <see cref="AllowScripts"/> give.
+/// the internet's invalid users), whose hello carries the rights <see cref="AllowKeyRemoval"/> and <see cref="AllowScripts"/> give. Both
+/// platforms answer reboots and updates from PNMT (docs/fix-run1-plan.md §7.2, §8.2) as <see cref="AllowReboots"/> and
+/// <see cref="AllowRemoteUpdate"/> allow them.
 /// </summary>
 public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<CancellationToken, Task<WebSocket>> connect, TextWriter output,
     AgentPlatform platform = AgentPlatform.Windows) : IAgentSessionHandler
@@ -47,6 +49,29 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
 
     /// <summary>Linux: whether config.yaml allows PNMT to remove keys (docs/linux-sensor-plan.md §4.6), for deploy and www: off, as on a real one.</summary>
     public bool AllowKeyRemoval { get; set; }
+
+    /// <summary>Whether the machine allows reboots from PNMT (docs/fix-run1-plan.md §7.2): at 04:00, local time, every day.</summary>
+    public bool AllowReboots { get; set; }
+
+    /// <summary>Whether the machine allows updates from PNMT (§8.1): an update reports its steps, then the agent reconnects as that version.</summary>
+    public bool AllowRemoteUpdate { get; set; }
+
+    /// <summary>Linux: its upgrades fail as dpkg's error ends them (exit code 100), and nothing changes: for a rollout's failures (§8.4.2).</summary>
+    public bool FailOsUpdates { get; set; }
+
+    /// <summary>The version the hello announces: <see cref="AgentVersion"/>, until an update from PNMT.</summary>
+    public string Version { get; private set; } = AgentVersion;
+
+    private PendingReboot? pendingReboot;
+    private AgentLastUpdate? lastUpdate;
+    private CancellationTokenSource? reconnect;
+
+    /// <summary>The rights the hello carries: Linux's config.yaml, Windows' Remote tab (§7.2, §8.1).</summary>
+    private AgentRightsSummary RemoteRights(AgentRightsSummary? linux) =>
+        (linux ?? new AgentRightsSummary("remote-policy.json", null, false, [], 0, [], false, [], 0, 60, false, false, OsUpdates: new OsUpdatesRightsSummary(false, false, false, false)))
+        with { Reboot = new RebootRightsSummary(AllowReboots, false, ["04:00"], []), RemoteUpdate = new RemoteUpdateRightsSummary(AllowRemoteUpdate) };
+
+    private DateTimeOffset? NextReboot() => AllowReboots ? LocalSchedule.Next([new TimeOnly(4, 0)], [], DateTimeOffset.UtcNow, TimeZoneInfo.Local) : null;
 
     public AgentPlatform Platform { get; } = platform;
 
@@ -87,14 +112,18 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
         using var agentKey = ECDsa.Create();
         agentKey.ImportPkcs8PrivateKey(Convert.FromBase64String(state.PrivateKey), out _);
         using var pnmtdKey = AgentSigning.ImportPublicKey(state.PnmtdKey) ?? throw new InvalidOperationException("The state's PNMTD key is invalid.");
-        var capabilities = Linux ? SimulatedLinux.Capabilities(AllowKeyRemoval, AllowScripts, !NoFunctions)
+        var capabilities = (Linux ? SimulatedLinux.Capabilities(AllowKeyRemoval, AllowScripts, !NoFunctions)
             : Capabilities.Append(AgentCapabilities.Parse).Concat(NoFunctions ? [] : [AgentCapabilities.ParseFunctions])
                 .Concat(AllowScripts ? [AgentCapabilities.Scripts] : Array.Empty<string>())
-                .Concat(AllowScripts && !NoFunctions ? [AgentCapabilities.ScriptFunctions] : Array.Empty<string>()).ToList();
-        var identity = new AgentIdentity(state.AgentId, agentKey, pnmtdKey, AgentSigning.Origin(baseUrl), AgentVersion, "x64", CurrentOs, capabilities,
-            Convert.ToBase64String(encryption.ExportSubjectPublicKeyInfo()), Platform, Linux ? SimulatedLinux.Rights(AllowKeyRemoval, AllowScripts) : null);
+                .Concat(AllowScripts && !NoFunctions ? [AgentCapabilities.ScriptFunctions] : Array.Empty<string>()).ToList())
+            // docs/fix-run1-plan.md §7.2, §8.2: both platforms' agents have reboots and updates from PNMT; the rights say what is allowed.
+            .Concat([AgentCapabilities.Reboot, AgentCapabilities.RemoteUpdate]).ToList();
         while (!ct.IsCancellationRequested)
         {
+            // A new hello each time: an update from PNMT reconnects as the new version, with its outcome.
+            var identity = new AgentIdentity(state.AgentId, agentKey, pnmtdKey, AgentSigning.Origin(baseUrl), Version, "x64", CurrentOs, capabilities,
+                Convert.ToBase64String(encryption.ExportSubjectPublicKeyInfo()), Platform, RemoteRights(Linux ? SimulatedLinux.Rights(AllowKeyRemoval, AllowScripts) : null),
+                lastUpdate);
             var socket = await connect(ct);
             AgentSession current;
             try
@@ -118,6 +147,7 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
                 LastConfig = current.Config;
                 Write($"Connected; configuration {current.Config.ConfigVersion}, heartbeat every {current.Config.HeartbeatSeconds} s, {current.Config.Diagnostics.Count} diagnostics assignments");
                 using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                reconnect = stop;
                 var receiving = current.RunAsync(this, stop.Token);
                 var sending = ReportAsync(current, interval ?? TimeSpan.FromSeconds(current.Config.HeartbeatSeconds), heartbeats, stop.Token);
                 AgentSessionEnd end;
@@ -132,7 +162,7 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
                     }
                     end = await receiving;
                 }
-                catch (Exception e) when (ct.IsCancellationRequested || e is WebSocketException or OperationCanceledException)
+                catch (Exception e) when (ct.IsCancellationRequested || e is WebSocketException or OperationCanceledException or IOException)
                 {
                     if (ct.IsCancellationRequested)
                     {
@@ -172,10 +202,11 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
         }
     }
 
-    public Heartbeat Heartbeat(AgentSession current) => Linux ? SimulatedLinux.Heartbeat(hostname, current.Config.ConfigVersion, AgentVersion, AllowKeyRemoval, removedKeys)
+    public Heartbeat Heartbeat(AgentSession current) => (Linux ? SimulatedLinux.Heartbeat(hostname, current.Config.ConfigVersion, Version, AllowKeyRemoval, removedKeys)
         : new(DateTimeOffset.UtcNow, bootTime, 7.5 + Random.Shared.NextDouble() * 10, 41.2, "C:", 63.5,
-            [new SessionInfo("SIM\\admin", "Rdp", "Active", "10.0.4.17")], false, SimulatedSections.Hashes(hostname), current.Config.ConfigVersion, AgentVersion, 0,
-            hostname, "Restarted for updates (planned)");
+            [new SessionInfo("SIM\\admin", "Rdp", "Active", "10.0.4.17")], false, SimulatedSections.Hashes(hostname), current.Config.ConfigVersion, Version, 0,
+            hostname, "Restarted for updates (planned)"))
+        with { PendingReboot = pendingReboot, NextRebootAt = NextReboot() };
 
     private Task SendSectionsAsync(AgentSession current, IReadOnlyList<string> names, CancellationToken ct) => Linux
         ? SimulatedLinux.SendAsync(current, hostname, names, AllowKeyRemoval, ct, removedKeys)
@@ -201,6 +232,50 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
         }
         switch (request.Type)
         {
+            // docs/fix-run1-plan.md §7.2: the reboot waits for 04:00 in the heartbeat (the simulator never reboots).
+            case AgentMessageTypes.RebootRequest:
+                var reboot = AgentJson.Deserialize<RebootRequest>(request.Body)!;
+                if (!AllowReboots || NextReboot() is not { } at)
+                {
+                    return new Ack(request.RequestId, false, Linux ? "Not allowed on this server: reboot.allowed is false in /etc/pnmt-agent/config.yaml."
+                        : "Not allowed on this server: reboots from PNMT are not allowed in the PNMT Sensor window's Remote tab.");
+                }
+                pendingReboot = new PendingReboot(reboot.RequestId, at, reboot.By, DateTimeOffset.UtcNow, reboot.Reason);
+                Write($"Reboot requested by {reboot.By}: at {at:yyyy-MM-dd HH:mm zzz}");
+                return new Ack(request.RequestId, true, null, at);
+            case AgentMessageTypes.RebootCancel:
+                Write($"Reboot cancelled by {AgentJson.Deserialize<RebootCancelRequest>(request.Body)?.By}");
+                pendingReboot = null;
+                return new Ack(request.RequestId, true);
+            // §8.2: the steps a second apart, then the "new version" reconnects with its outcome.
+            case AgentMessageTypes.AgentUpdate:
+                var update = AgentJson.Deserialize<AgentUpdateRequest>(request.Body)!;
+                if (!AllowRemoteUpdate)
+                {
+                    return new Ack(request.RequestId, false, Linux ? "Not allowed on this server: agent_update.remote is false in /etc/pnmt-agent/config.yaml."
+                        : "Not allowed on this server: updates from PNMT are not allowed in the PNMT Sensor window's Remote tab.");
+                }
+                Write($"Update to {update.Version} requested by {update.By}");
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        foreach (var step in AgentUpdateSteps.All)
+                        {
+                            await Task.Delay(1000, ct);
+                            await current.SendAsync(AgentMessageTypes.AgentUpdateProgress, new AgentUpdateProgress(update.RequestId, step), ct);
+                        }
+                        lastUpdate = new AgentLastUpdate(update.RequestId, Version, update.Version, AgentUpdateOutcome.Updated, null, DateTimeOffset.UtcNow);
+                        Version = update.Version;
+                        // The connection ends, as the updater stops the service; the loop connects again as the new version.
+                        reconnect?.Cancel();
+                    }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    {
+                        Write($"The simulated update failed to report: {e.Message}");
+                    }
+                }, CancellationToken.None);
+                return new Ack(request.RequestId, true);
             case AgentMessageTypes.Collect:
                 var collect = AgentJson.Deserialize<CollectRequest>(request.Body);
                 await SendSectionsAsync(current, collect?.Sections ?? [], ct);
@@ -370,11 +445,20 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
             await current.SendAsync(AgentMessageTypes.OsUpdateStarted, new OsUpdateStartedMessage(run.RunId, run.Kind, run.Mode, OsUpdateTrigger.Person,
                 run.RequestedByName, started, command), ct);
             var section = SimulatedLinux.OsUpdates(upgraded: osUpgraded);
+            var fails = FailOsUpdates && run.Kind == OsUpdateKind.Upgrade;
             var parts = run.Kind == OsUpdateKind.Update
                 ? new[]
                 {
                     $"PNMT: {command}\nHit:1 http://deb.debian.org/debian bookworm InRelease\nGet:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]\n",
                     "Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]\nFetched 90.2 kB in 1s (90.2 kB/s)\nReading package lists...\n",
+                }
+                : fails
+                ? new[]
+                {
+                    $"PNMT: {command}\nReading package lists...\nCalculating upgrade...\n{section.Packages.Count} upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n",
+                    "Setting up libssl3:amd64 ...\ndpkg: error processing package libssl3:amd64 (--configure):\n"
+                    + " installed libssl3:amd64 package post-installation script subprocess returned error exit status 1\n"
+                    + "Errors were encountered while processing:\n libssl3:amd64\nE: Sub-process /usr/bin/dpkg returned an error code (1)\n",
                 }
                 : new[]
                 {
@@ -392,6 +476,7 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
             var log = string.Concat(parts);
             var summary = run.Kind == OsUpdateKind.Update
                 ? OsUpdateSummary.Empty with { RepositoriesReached = 3, Fetched = "Fetched 90.2 kB in 1s (90.2 kB/s)" }
+                : fails ? OsUpdateSummary.Empty
                 : OsUpdateSummary.Empty with
                 {
                     Upgraded = section.Packages.Select(p => new PackageChange(p.Name, p.Arch, p.Installed, p.Candidate)).ToList(),
@@ -399,8 +484,9 @@ public sealed class AgentSimulator(Uri baseUrl, HttpClient http, Func<Cancellati
                 };
             var hash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(log))).ToLowerInvariant();
             await current.SendAsync(AgentMessageTypes.OsUpdateResult, new OsUpdateResultMessage(run.RunId, run.Kind, run.Mode, OsUpdateTrigger.Person,
-                run.RequestedByName, OsUpdateState.Succeeded, 0, summary, null, started, DateTimeOffset.UtcNow, offset, hash, command), ct);
-            if (run.Kind == OsUpdateKind.Upgrade)
+                run.RequestedByName, fails ? OsUpdateState.Failed : OsUpdateState.Succeeded, fails ? 100 : 0, summary,
+                fails ? "E: Sub-process /usr/bin/dpkg returned an error code (1)" : null, started, DateTimeOffset.UtcNow, offset, hash, command), ct);
+            if (run.Kind == OsUpdateKind.Upgrade && !fails)
             {
                 osUpgraded = true;
                 var element = AgentJson.ToElement(SimulatedLinux.OsUpdates(upgraded: true));

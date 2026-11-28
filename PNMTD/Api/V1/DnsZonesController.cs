@@ -51,11 +51,52 @@ public sealed class DnsZonesController(DnsZoneService zones) : V1ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// <i>Ignore</i>, and with a TTL or a value the record in the zone file (docs/fix-run1-plan.md §10.3): 409
+    /// <c>zone_changed</c> when the zone file isn't the <c>zoneVersion</c> sent.
+    /// </summary>
     [HttpPut("{id:guid}/records/{recordId:guid}")]
     [RequireRight(Area.Monitoring, Level.Edit)]
-    [Audit(AuditEvents.DnsRecordUpdated)]
+    [Audit(AuditEvents.DnsRecordUpdated, AuditEvents.DnsRecordChanged)]
     public async Task<ActionResult<DnsRecord>> UpdateRecord(Guid id, Guid recordId, DnsRecordRequest request, CancellationToken ct) =>
         await zones.UpdateRecordAsync(id, recordId, request, ct);
+
+    /// <summary>The record's line out of the zone file (§10.3), from the <c>zoneVersion</c> the page loaded.</summary>
+    [HttpDelete("{id:guid}/records/{recordId:guid}")]
+    [RequireRight(Area.Monitoring, Level.Edit)]
+    [Audit(AuditEvents.DnsRecordDeleted)]
+    public async Task<IActionResult> DeleteRecord(Guid id, Guid recordId, [FromQuery] string? zoneVersion, CancellationToken ct)
+    {
+        await zones.DeleteRecordAsync(id, recordId, zoneVersion, ct);
+        return NoContent();
+    }
+
+    /// <summary>A new record in the zone file (§10.5).</summary>
+    [HttpPost("{id:guid}/records")]
+    [RequireRight(Area.Monitoring, Level.Edit)]
+    [Audit(AuditEvents.DnsRecordAdded)]
+    public async Task<ActionResult<DnsRecord>> AddRecord(Guid id, DnsRecordAddRequest request, CancellationToken ct)
+    {
+        var record = await zones.AddRecordAsync(id, request, ct);
+        return CreatedAtAction(nameof(Get), new { id }, record);
+    }
+
+    /// <summary>
+    /// The last check's answer for a name and type becomes the zone file's (§10.4): only with <c>confirmed: true</c>, 409
+    /// <c>check_again</c> when that check is older than the zone's interval.
+    /// </summary>
+    [HttpPost("{id:guid}/records/accept")]
+    [RequireRight(Area.Monitoring, Level.Edit)]
+    [Audit(AuditEvents.DnsRecordAccepted)]
+    public async Task<ActionResult<DnsZoneDetail>> AcceptRecords(Guid id, DnsRecordAcceptRequest request, CancellationToken ct) =>
+        await zones.AcceptAsync(id, request, ct);
+
+    /// <summary>What the resolvers answer now, for the record form (§10.5).</summary>
+    [HttpPost("{id:guid}/lookup")]
+    [RequireRight(Area.Monitoring, Level.Edit)]
+    [NotAudited("a lookup: changes nothing")]
+    public async Task<ActionResult<DnsLookupResult>> Lookup(Guid id, DnsLookupRequest request, CancellationToken ct) =>
+        await zones.LookupAsync(id, request, ct);
 
     [HttpGet("{id:guid}/log")]
     public async Task<ActionResult<Paged<DnsLogEntry>>> Log(Guid id, [FromQuery] PageQuery query, CancellationToken ct) =>

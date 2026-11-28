@@ -43,6 +43,16 @@ public sealed class SensorsController(SensorService sensors, EventService events
         return NoContent();
     }
 
+    /// <summary>
+    /// Acknowledges the sensor (docs/fix-run1-plan.md §4.2): writes its acknowledgement code with the person's name. 409
+    /// <c>not_acknowledgeable</c>, or <c>nothing_to_acknowledge</c> when it is OK already; 400 <c>confirmation_required</c>.
+    /// </summary>
+    [HttpPost("{id:guid}/acknowledge")]
+    [RequireRight(Area.Monitoring, Level.Acknowledge)]
+    [Audit(AuditEvents.SensorAcknowledged)]
+    public async Task<ActionResult<SensorDetail>> Acknowledge(Guid id, SensorAcknowledgeRequest request, CancellationToken ct) =>
+        await sensors.AcknowledgeAsync(id, request, User, CanSeeSecrets, ct);
+
     [HttpPost("{id:guid}/tokens/rotate")]
     [RequireRight(Area.Monitoring, Level.Edit)]
     [Audit(AuditEvents.SensorTokensRotated)]

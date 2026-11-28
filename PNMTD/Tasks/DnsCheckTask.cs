@@ -130,20 +130,6 @@ namespace PNMTD.Tasks
             }
         }
 
-        private bool IncreaseNumOfFailuresAndHadAdjustMatch(DnsZoneEntryEntity dnsZoneEntry)
-        {
-            if (dnsZoneEntry.NumOfFailuresInARow >= NumOfFailuresRequiredBeforeAlarm)
-            {
-                dnsZoneEntry.IsMatch = false;
-                return true;
-            }
-            else
-            {
-                dnsZoneEntry.NumOfFailuresInARow += 1;
-                return false;
-            }
-        }
-
         private void UpdateMostOutdatedZone(PnmtdDbContext dbContext)
         {
             var dnsZone = dbContext
@@ -154,163 +140,106 @@ namespace PNMTD.Tasks
 
             if (dnsZone == null) return;
 
+            var lookup = new LookupClient(DnsNameServers.ToArray());
+            CheckZone(dbContext, dnsZone, (name, type) =>
+            {
+                var result = DnsResolver.Query(lookup, name, type);
+                if (result.Failed)
+                {
+                    logger.LogWarning("{Name} {Type}: {Error}", name, type, result.Error);
+                }
+                return result;
+            });
+        }
+
+        /// <summary>
+        /// One check of a zone: every name and type it has records of that aren't all ignored, asked once, paired with the
+        /// records (<see cref="DnsPairing"/>), and the answers kept for accepting and for the answers the zone file lacks
+        /// (docs/fix-run1-plan.md §10.4, §10.5). A differing value fails at once; a missing answer after
+        /// <see cref="NumOfFailuresRequiredBeforeAlarm"/> checks in a row. Ignored records are neither asked for nor
+        /// written (§10.6). Then the zone's DNS sensor, on a change.
+        /// </summary>
+        internal static void CheckZone(PnmtdDbContext dbContext, DnsZoneEntity dnsZone, Func<string, DnsZoneResourceType, DnsLookup> resolve)
+        {
             var logEntries = new List<DnsZoneLogEntryEntity>();
 
             var dnsZoneEntries = dbContext.DnsZoneEntries
-                .Include(d => d.DnsZone)
                 .Where(d => d.DnsZoneId == dnsZone.Id)
-                .GroupBy(d => new { d.Name, d.RecordType })
-                .Select(dg => new DnsGroupingResult()
-                {
-                    Name = dg.Key.Name,
-                    RecordType = dg.Key.RecordType,
-                    Entities = dg.ToList()
-                })
+                .ToList()
+                .GroupBy(d => (Name: d.Name.ToLowerInvariant(), d.RecordType))
                 .ToList();
+            var previous = DnsZoneAnswers.Read(dnsZone.LastAnswers);
+            // One time for both: the answers stored at the end carry the check's LastChecked, so the page's "Check now" knows that
+            // the answers it shows are this check's, not the previous one's (ForceUpdate is cleared before the lookups).
+            var checkedAt = Clock.UtcNow;
+            var answers = new DnsZoneAnswers { Checked = checkedAt };
+            var extra = 0;
 
             dnsZone.ForceUpdate = false;
-            dnsZone.LastChecked = Clock.UtcNow;
-            dnsZone.NextCheck = Clock.UtcNow.AddSeconds(dnsZone.Interval);
+            dnsZone.LastChecked = checkedAt;
+            dnsZone.NextCheck = checkedAt.AddSeconds(dnsZone.Interval);
 
             dbContext.SaveChanges();
 
-            var lookup = new LookupClient(DnsNameServers.ToArray());
-
-            foreach (var dnsZoneEntry in dnsZoneEntries)
+            foreach (var set in dnsZoneEntries)
             {
-                var shoudLog = !(dnsZoneEntry.Entities.Count == 1 && dnsZoneEntry.Entities.First().Ignore);
+                var entries = set.ToList();
+                if (entries.All(e => e.Ignore))
+                {
+                    continue;
+                }
+                var (name, type) = (entries[0].Name, set.Key.RecordType);
+                var result = resolve(name, type);
+                answers.Sets.Add(new DnsAnswerSet { Name = name, Type = type, Failed = result.Failed, Answers = result.Answers.ToList() });
+                var pairing = result.Failed ? new DnsPairing([], [], entries, []) : DnsPairing.Of(entries, result.Answers);
+                var now = Clock.UtcNow;
 
-                IDnsQueryResponse result = null;
-                try
+                foreach (var (entry, answer) in pairing.Matched.Where(p => !p.Entry.Ignore))
                 {
-                    result = lookup.Query(new DnsQuestion(dnsZoneEntry.Name, dnsZoneEntry.RecordType.ToQueryType()),
-                    new DnsQueryAndServerOptions()
-                    {
-                        Retries = 2,
-                        Timeout = TimeSpan.FromSeconds(5),
-                    });
+                    entry.ActualValue = answer.Value;
+                    entry.ActualPriority = answer.Priority;
+                    entry.Updated = now;
+                    entry.IsMatch = true;
+                    entry.NumOfFailuresInARow = 0;
                 }
-                catch(DnsClient.DnsResponseException ex)
+                foreach (var (entry, answer) in pairing.Differing.Where(p => !p.Entry.Ignore))
                 {
-                    var firstEntry = dnsZoneEntry.Entities.First();
-                    if (IncreaseNumOfFailuresAndHadAdjustMatch(firstEntry))
+                    var actualValueAlreadyWrong = !entry.IsMatch && entry.ActualValue == answer.Value && entry.ActualPriority == answer.Priority;
+                    entry.ActualValue = answer.Value;
+                    entry.ActualPriority = answer.Priority;
+                    entry.Updated = now;
+                    entry.IsMatch = false;
+                    entry.NumOfFailuresInARow = 0;
+                    if (!actualValueAlreadyWrong) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone,
+                        $"Value mismatch {entry.Name} ({entry.RecordType}) (ref) {DnsRecordValues.Display(type, entry.ReferenceValue, entry.Priority)} != (act) {DnsRecordValues.Display(type, answer.Value, answer.Priority)}"));
+                }
+                foreach (var entry in pairing.Unanswered.Where(e => !e.Ignore))
+                {
+                    entry.Updated = now;
+                    if (entry.NumOfFailuresInARow < NumOfFailuresRequiredBeforeAlarm)
                     {
-                        if (shoudLog) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone,
-                            $"Exception while looking up {dnsZoneEntry.Name} {dnsZoneEntry.RecordType}"));
+                        entry.NumOfFailuresInARow += 1;
+                        continue;
                     }
-                    logger.LogWarning(ex, $"{dnsZoneEntry.Name} {dnsZoneEntry.RecordType}");
+                    if (entry.IsMatch || entry.ActualValue != null) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone,
+                        result.Failed ? $"Exception while looking up {name} {type}: {result.Error}" : $"Could not resolve {name} {type}"));
+                    entry.IsMatch = false;
+                    entry.ActualValue = null;
+                    entry.ActualPriority = null;
                 }
-                
-                if(result == null)
+                foreach (var answer in pairing.Extra)
                 {
-                    dnsZoneEntry.Entities.First().NumOfFailuresInARow += 1;
+                    extra++;
+                    // Logged once, when it appears: the row "Not in the zone file" shows it meanwhile (§10.5).
+                    if (previous?.Of(name, type)?.Answers.Contains(answer) != true) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone,
+                        $"Actual value contains more {name} ({type}) (act) {DnsRecordValues.Display(type, answer.Value, answer.Priority)}"));
                 }
-
-                var valuesToCompare = new List<string>();
-
-                foreach (var answer in result.Answers)
-                {
-                    switch (answer)
-                    {
-                        case MxRecord mxRecord:
-                            valuesToCompare.Add(mxRecord.Exchange);
-                            break;
-                        case CNameRecord cNameRecord:
-                            valuesToCompare.Add(cNameRecord.CanonicalName);
-                            break;
-                        case ARecord aRecord:
-                            valuesToCompare.Add(aRecord.Address.ToString());
-                            break;
-                        case AaaaRecord aaaaRecord:
-                            valuesToCompare.Add(aaaaRecord.Address.ToString());
-                            break;
-                        case NsRecord nsRecord:
-                            valuesToCompare.Add(nsRecord.NSDName.ToString());
-                            break;
-                        case TxtRecord txtRecord:
-                            valuesToCompare.Add(string.Join("", txtRecord.Text));
-                            break;
-                        case SoaRecord soaRecord:
-                            valuesToCompare.Add(soaRecord.ToString());
-                            break;
-                        case SrvRecord srvRecord:
-                            valuesToCompare.Add($"{srvRecord.Priority} {srvRecord.Weight} {srvRecord.Port} {srvRecord.Target.Value}");
-                            break;
-                        case PtrRecord ptrRecord:
-                            valuesToCompare.Add(ptrRecord.ToString());
-                            break;
-                        default:
-                            break;
-                    }
-                }
-
-                var valuesToMatch = new List<DnsZoneEntryEntity>(dnsZoneEntry.Entities);
-                var valuesMatched = new List<DnsZoneEntryEntity>();
-                var valuesNotMatched = new List<string>();
-
-                foreach (var valueToCompare in valuesToCompare)
-                {
-                    var matchingEntry = valuesToMatch.Where(e => e.ReferenceValue == valueToCompare).FirstOrDefault();
-                    if (matchingEntry != null)
-                    {
-                        matchingEntry.ActualValue = valueToCompare;
-                        matchingEntry.Updated = Clock.UtcNow;
-                        matchingEntry.IsMatch = true;
-                        matchingEntry.NumOfFailuresInARow = 0;
-                        valuesMatched.Add(matchingEntry);
-                        valuesToMatch.Remove(matchingEntry);
-                    }
-                    else
-                    {
-                        valuesNotMatched.Add(valueToCompare);
-                    }
-                }
-                if(dnsZoneEntry.Entities.Count != valuesToCompare.Count && valuesToCompare.Count > 0)
-                {
-                    var valuesToMatchStr = string.Join(",", valuesToCompare);
-                    if(shoudLog) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone,
-                            $"Number of records mismatch (ref) {dnsZoneEntry.Entities.Count} vs (act) {valuesToCompare.Count} (for {valuesToMatchStr})"));
-                }
-                foreach (var valueToCompare in valuesNotMatched)
-                {
-                    if (valuesToMatch.Any())
-                    {
-                        var firstValue = valuesToMatch.First();
-                        var actualValueAlreadyWrong = firstValue.ActualValue == valueToCompare;
-                        firstValue.IsMatch = false;
-                        firstValue.ActualValue = valueToCompare;
-                        firstValue.Updated = Clock.UtcNow;
-                        firstValue.NumOfFailuresInARow = 0;
-                        valuesMatched.Add(firstValue);
-                        valuesToMatch.Remove(firstValue);
-                        if (shoudLog && !actualValueAlreadyWrong) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone, 
-                            $"Value mismatch {firstValue.Name} ({firstValue.RecordType}) (ref) {firstValue.ReferenceValue} != (act) {valueToCompare}"));
-                    }
-                    else
-                    {
-                        if (shoudLog) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone,
-                            $"Actual value contains more (act) {valueToCompare}"));
-                    }
-                }
-                // By now all entries should have been matched.
-                foreach(var valueToMatch in valuesToMatch)
-                {
-                    valueToMatch.Updated = Clock.UtcNow;
-                    if(IncreaseNumOfFailuresAndHadAdjustMatch(valueToMatch))
-                    {
-                        if (shoudLog && valueToMatch.IsMatch) logEntries.Add(NewDnsLogEntry(DnsZoneLogEntryType.ENTRY_DISCREPANCY, dnsZone,
-                            $"Could not resolve {dnsZoneEntry.Name} {dnsZoneEntry.RecordType}"));
-                    }
-                }
-
 
                 dbContext.SaveChanges();
             }
 
-            dnsZone.RecordsMatch = dbContext.DnsZoneEntries
-                .Where(e => !e.Ignore && e.DnsZoneId == dnsZone.Id)
-                .ToList()
-                .All(e => e.IsMatch) && !logEntries.Any();
+            dnsZone.LastAnswers = answers.Write();
+            dnsZone.RecordsMatch = extra == 0 && dnsZoneEntries.SelectMany(g => g).Where(e => !e.Ignore).All(e => e.IsMatch);
 
             dbContext.DnsZoneLogEntries.AddRange(logEntries);
 
@@ -326,7 +255,7 @@ namespace PNMTD.Tasks
             dbContext.SaveChanges();
         }
 
-        private void CreateOrUpdateSensorEntity(PnmtdDbContext dbContext, DnsZoneEntity dnsZone)
+        private static void CreateOrUpdateSensorEntity(PnmtdDbContext dbContext, DnsZoneEntity dnsZone)
         {
             if (dnsZone.HostId == null) return;
 
@@ -378,12 +307,13 @@ namespace PNMTD.Tasks
 
         }
 
-        private DnsZoneLogEntryEntity NewDnsLogEntry(DnsZoneLogEntryType entryType, DnsZoneEntity dnsZoneEntity, string message)
+        internal static DnsZoneLogEntryEntity NewDnsLogEntry(DnsZoneLogEntryType entryType, DnsZoneEntity dnsZoneEntity, string message)
         {
             return new DnsZoneLogEntryEntity()
             {
                 Created = Clock.UtcNow,
-                EntryType = DnsZoneLogEntryType.ENTRY_DISCREPANCY,
+                // Its type: v0.12 wrote every entry as ENTRY_DISCREPANCY (docs/fix-run1-plan.md §10.6).
+                EntryType = entryType,
                 DnsZoneId = dnsZoneEntity.Id,
                 Id = Guid.NewGuid(),
                 Message = message
@@ -398,73 +328,48 @@ namespace PNMTD.Tasks
 
             foreach (var dnsZone in dnsZones)
             {
-                DnsZoneFile zoneFile;
                 try
                 {
-                    zoneFile = new DnsZoneFile(dnsZone.ZoneFileContent);
-                }catch(Exception ex)
+                    Reprocess(dbContext, dnsZone);
+                }
+                catch (Exception ex)
                 {
                     logger.LogError(ex, $"Parse error {dnsZone.Id}");
-                    continue;
                 }
-                
-
-                var otherZoneFile = zoneFile.DnsZoneToEntity();
-
-                if(zoneFile.Name == null)
-                {
-                    dnsZone.ZoneName = "invalid zone file";
-                    dnsZone.RequiresProcessing = false;
-                }
-                // if Zone name changed delete all entities
-                else if(otherZoneFile.ZoneName != dnsZone.ZoneName)
-                {
-                    dbContext.DnsZoneEntries.RemoveRange(dnsZone.DnsZoneEntries);
-                    dbContext.DnsZoneEntries.AddRange(otherZoneFile.DnsZoneEntries.Select(e => {
-                            e.DnsZoneId = dnsZone.Id;
-                            e.DnsZone = dnsZone;
-                            return e;
-                        }).ToList());
-                    dnsZone.ZoneName = otherZoneFile.ZoneName;
-                    dnsZone.RequiresProcessing = false;
-                    dnsZone.LastChecked = Clock.Never;
-                }
-                else
-                {
-                    List<DnsZoneEntryEntity> newEntitiesToCreate = new List<DnsZoneEntryEntity>();
-                    List<DnsZoneEntryEntity> notFoundExistingEntries = new List<DnsZoneEntryEntity>(dnsZone.DnsZoneEntries);
-
-                    foreach (var otherEntity in otherZoneFile.DnsZoneEntries)
-                    {
-                        var relevantEntities = dnsZone.DnsZoneEntries
-                            .Where(d => d.Name == otherEntity.Name && d.RecordType == otherEntity.RecordType && d.ReferenceValue == otherEntity.ReferenceValue)
-                            .ToList();
-
-                        if (relevantEntities.Any())
-                        {
-                            if (relevantEntities.Count > 1)
-                            {
-                                dbContext.DnsZoneEntries.RemoveRange(relevantEntities.Skip(1));
-                            }
-                            relevantEntities.ForEach(r => notFoundExistingEntries.Remove(r));
-                        }
-                        else
-                        {
-                            newEntitiesToCreate.Add(otherEntity);
-                        }
-                    }
-                    dbContext.DnsZoneEntries.RemoveRange(notFoundExistingEntries);
-                    dbContext.DnsZoneEntries.AddRange(newEntitiesToCreate.Select(e => {
-                        e.DnsZoneId = dnsZone.Id;
-                        e.DnsZone = dnsZone;
-                        return e;
-                    }).ToList());
-                }
-
-                dnsZone.RequiresProcessing = false;
             }
 
             dbContext.SaveChanges();
+        }
+
+        /// <summary>
+        /// The entries made from a zone file that changed (docs/fix-run1-plan.md §10.2, step 3): another zone name starts
+        /// over; otherwise <see cref="DnsZoneEntries.Reconcile"/> keeps what it can, and a change is checked at once.
+        /// </summary>
+        internal static void Reprocess(PnmtdDbContext dbContext, DnsZoneEntity dnsZone)
+        {
+            var zoneFile = new DnsZoneFile(dnsZone.ZoneFileContent);
+
+            if (zoneFile.Name == null)
+            {
+                dnsZone.ZoneName = "invalid zone file";
+            }
+            // if Zone name changed delete all entities
+            else if (zoneFile.Name != dnsZone.ZoneName)
+            {
+                dbContext.DnsZoneEntries.RemoveRange(dnsZone.DnsZoneEntries);
+                dnsZone.DnsZoneEntries.Clear();
+                dbContext.DnsZoneEntries.AddRange(zoneFile.Records.Select(r => r.ToEntry(dnsZone)).ToList());
+                dnsZone.ZoneName = zoneFile.Name;
+                dnsZone.LastChecked = Clock.Never;
+                dnsZone.LastAnswers = null;
+                dnsZone.ForceUpdate = true;
+            }
+            else if (DnsZoneEntries.Reconcile(dbContext, dnsZone, zoneFile.Records).Any)
+            {
+                dnsZone.ForceUpdate = true;
+            }
+
+            dnsZone.RequiresProcessing = false;
         }
 
         public Task StopAsync(CancellationToken cancellationToken)
@@ -478,14 +383,4 @@ namespace PNMTD.Tasks
 
     }
 
-    class DnsGroupingResult
-    {
-        public DateTime Updated { get; set; }
-
-        public string Name { get; set; }
-
-        public DnsZoneResourceType RecordType { get; set; }
-
-        public List<DnsZoneEntryEntity> Entities { get; set; }
-    }
 }

@@ -19,7 +19,8 @@ public sealed record NotificationRuleItem(
     int SensorCount,
     int ScopeCount = 0,
     string? Via = null,
-    NotificationRecipientKind RecipientKind = NotificationRecipientKind.Address);
+    NotificationRecipientKind RecipientKind = NotificationRecipientKind.Address,
+    bool Warnings = false);
 
 /// <summary>
 /// A rule with everything (§6.2). <see cref="User"/> and <see cref="Group"/> are the person, the group, or the responsible's stand-in;
@@ -43,7 +44,8 @@ public sealed record NotificationRuleDetail(
     NotificationHours Hours = NotificationHours.Always,
     NotificationReach? Reach = null,
     DateTime? LastSentAt = null,
-    string? LastSentTo = null);
+    string? LastSentTo = null,
+    bool Warnings = false);
 
 /// <summary>Whom a rule reaches now (§6.2): how many people and messages, who, or why nobody.</summary>
 public sealed record NotificationReach(int People, int Deliveries, string Who, string? Why);
@@ -134,9 +136,12 @@ public sealed record NotificationAssignResult(int Linked, int Unlinked, int Excl
 /// <summary>
 /// Sensors no enabled rule covers, by effective importance (§11.3); <c>Sensors</c> lists at most 500, High first. A rule that
 /// reaches nobody right now (docs/notification-recipients-plan.md §9) covers nothing, and is listed in <c>RulesReachingNobody</c>.
+/// <c>WarningsUnsent</c> (docs/fix-run1-plan.md §3.3.1, §3.5): the sensors that warn now or had a warning (900 to 999) in the last
+/// 90 days, and that no enabled rule with <i>Warnings</i> covers, at most 500; <c>WarningsUnsentCount</c> counts them all.
 /// </summary>
 public sealed record NotificationCoverage(int Total, int Covered, int UncoveredHigh, int UncoveredNormal, int UncoveredLow,
-    IReadOnlyList<NotificationMatrixRow> Sensors, IReadOnlyList<NotificationRuleReach> RulesReachingNobody);
+    IReadOnlyList<NotificationMatrixRow> Sensors, IReadOnlyList<NotificationRuleReach> RulesReachingNobody,
+    int WarningsUnsentCount = 0, IReadOnlyList<NotificationMatrixRow>? WarningsUnsent = null);
 
 public sealed record LinkedSensor(Guid SensorId, string SensorName, SensorType Type, Guid HostId, string HostName);
 
@@ -192,4 +197,7 @@ public sealed class NotificationRuleRequest
     public bool ByPushover { get; init; } = true;
 
     public NotificationHours Hours { get; init; } = NotificationHours.Always;
+
+    /// <summary>Send warnings too (docs/fix-run1-plan.md §3.3.1): off by default, a warning is then OK for the rule.</summary>
+    public bool Warnings { get; init; }
 }

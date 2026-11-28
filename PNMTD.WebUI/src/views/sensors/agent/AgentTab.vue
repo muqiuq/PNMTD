@@ -1,44 +1,35 @@
 <script setup lang="ts">
+import AgentRemoteUpdate from './AgentRemoteUpdate.vue'
 import AgentUpdateHint from './AgentUpdateHint.vue'
 import Button from 'primevue/button'
-import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { api, keys, type S } from '@/api/resources'
 import CopyField from '@/components/CopyField.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { useActions } from '@/composables/useActions'
 import AddServerDialog from '@/views/admin/servers/AddServerDialog.vue'
 import AgentLogTab from '@/views/admin/servers/AgentLogTab.vue'
-import { platformCodes, skewText } from '@/views/admin/servers/agentFormat'
+import { skewText } from '@/views/admin/servers/agentFormat'
 import { rightsRows, rightsSource } from '../linux/linuxFormat'
 
 /**
  * A server's agent (docs/windows-sensor-plan.md §10.2; docs/linux-sensor-plan.md §11.3), on either platform: the connection,
- * the version, both keys' fingerprints, the switches for its events with the platform's codes, Collect now, Send log,
- * Re-join and Revoke, and its log. Linux adds the switches for unregistered keys (465) and pending security updates (462), the
- * rights its config.yaml gives PNMT with the line that would grant what is off, and how to update it when it is outdated.
+ * the version, both keys' fingerprints, Collect now, Send log, Re-join and Revoke, and its log. Linux adds the rights its
+ * config.yaml gives PNMT with the line that would grant what is off, and how to update it when it is outdated. Where the server
+ * allows updates from PNMT, *Update to x.y.z* instead, with the update's steps and outcome (docs/fix-run1-plan.md §8.3). The
+ * switches for its events moved to the *Settings* tab as its conditions (§5.5).
  */
 const props = defineProps<{ server: S['AgentServerDetail']; canWrite: boolean; isAdmin: boolean }>()
 const id = () => props.server.server.sensorId
 const linux = computed(() => props.server.server.platform === 'Linux')
-const codes = computed(() => platformCodes(props.server.server.platform))
 const rights = computed(() => props.server.rights ?? null)
 const rows = computed(() => (rights.value ? rightsRows(rights.value) : []))
 
-const settings = ref<S['AgentServerSettings']>({ ...props.server.settings })
-watch(
-  () => props.server.settings,
-  (s) => (settings.value = { ...s }),
-)
-const dirty = () => JSON.stringify(settings.value) !== JSON.stringify(props.server.settings)
-
 const { run, done, ask, busy } = useActions()
 const invalidate = [keys.agents, keys.sensors]
-const save = () => run(() => api.agents.settings(id(), settings.value), { success: 'Saved', invalidate })
 const collect = () =>
   run(
     async () => {
@@ -110,7 +101,11 @@ const rejoining = ref(false)
                 :value="`newer than ${server.server.chosenVersion}, the version agents get`"
                 severity="secondary"
               />
-              <AgentUpdateHint :server="server.server" />
+              <AgentUpdateHint
+                v-if="!(server.remote?.update.capable && server.remote.update.allowed)"
+                :server="server.server"
+              />
+              <AgentRemoteUpdate :server="server" :can-manage="isAdmin" />
             </dd>
             <dt>Joined</dt>
             <dd><RelativeTime :value="server.joinedAt" /></dd>
@@ -167,59 +162,6 @@ const rejoining = ref(false)
           </div>
         </div>
       </section>
-      <section class="panel">
-        <div class="panel-header">Events</div>
-        <form class="panel-body form" @submit.prevent="save">
-          <label class="check"
-            ><Checkbox v-model="settings.adminLoginEvents" binary :disabled="!canWrite" /> {{ codes.adminLogin }} for
-            admin logins ({{ linux ? 'SSH, console' : 'console, RDP, SSH, WinRM' }})</label
-          >
-          <label class="check"
-            ><Checkbox v-model="settings.failedLoginEvents" binary :disabled="!canWrite" />
-            {{ codes.loginFailures }} for bursts of failed logins, from
-            <InputNumber
-              v-model="settings.failedLoginThreshold"
-              :min="2"
-              :max="1000"
-              size="small"
-              :disabled="!canWrite"
-              input-class="threshold"
-            />
-            in 10 minutes</label
-          >
-          <label class="check"
-            ><Checkbox v-model="settings.criticalEvents" binary :disabled="!canWrite" /> {{ codes.critical }} for new
-            {{
-              linux
-                ? 'critical entries in the journal (emerg, alert, crit)'
-                : 'Critical entries in the System and Application logs'
-            }}</label
-          >
-          <template v-if="linux">
-            <label class="check"
-              ><Checkbox v-model="settings.keyAddedEvents" binary :disabled="!canWrite" /> {{ codes.keyAdded }} for SSH
-              keys added that aren't registered as active</label
-            >
-            <label class="check"
-              ><Checkbox v-model="settings.securityUpdateEvents" binary :disabled="!canWrite" />
-              {{ codes.securityUpdates }} for security updates pending longer than
-              <InputNumber
-                v-model="settings.securityUpdateDays"
-                :min="1"
-                :max="365"
-                size="small"
-                :disabled="!canWrite"
-                input-class="threshold"
-              />
-              days</label
-            >
-          </template>
-          <small class="field-hint">Nothing is sent without a notification rule.</small>
-          <div v-if="canWrite" class="form-actions">
-            <Button type="submit" label="Save" size="small" :disabled="!dirty()" :loading="busy" />
-          </div>
-        </form>
-      </section>
     </div>
     <div class="column">
       <section v-if="linux" class="panel">
@@ -252,7 +194,8 @@ const rejoining = ref(false)
             <small class="field-hint">
               Only root grants rights, in /etc/pnmt-agent/config.yaml on the server: PNMT can't change them. The lines
               show the key that grants what is off; the agent applies a change without a restart. Check the file with
-              <code>pnmt-agent config check</code>.
+              <code>pnmt-agent config check</code>; <code>pnmt-agent config reboot</code> and
+              <code>config remote-update</code> edit those two blocks.
             </small>
           </template>
         </div>
@@ -309,17 +252,6 @@ const rejoining = ref(false)
   gap: var(--pnmt-space-2);
   flex-wrap: wrap;
   margin-top: var(--pnmt-space-3);
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: var(--pnmt-space-2);
-  flex-wrap: wrap;
-}
-
-.check :deep(.threshold) {
-  width: 4rem;
 }
 
 .log {

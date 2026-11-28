@@ -4,6 +4,7 @@ import SplitButton from 'primevue/splitbutton'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { daysUntil, licenseKeys, licensesApi, type LicenseType } from '@/api/licenses'
+import { isSuccessCode } from '@/api/statusCodes'
 import PageHeader from '@/components/PageHeader.vue'
 import TabNav from '@/components/TabNav.vue'
 import { useNow } from '@/composables/useNow'
@@ -33,7 +34,9 @@ const rows = useQuery({
   staleTime: 30_000,
 })
 function badge(type: LicenseType) {
-  const items = (rows.data.value ?? []).filter((r) => r.type === type && (r.verdictCode ?? 0) >= 400)
+  const items = (rows.data.value ?? []).filter(
+    (r) => r.type === type && r.verdictCode != null && !isSuccessCode(r.verdictCode),
+  )
   return {
     badge: items.length || null,
     tone: items.some((r) => r.verdictCode === 446 || r.verdictCode === 448) ? ('danger' as const) : null,

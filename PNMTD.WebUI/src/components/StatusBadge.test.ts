@@ -7,6 +7,7 @@ describe('StatusBadge', () => {
   it.each<[Status, string, string]>([
     ['Ok', 'pi-check-circle', 'OK'],
     ['Failing', 'pi-times-circle', 'Failing'],
+    ['Warning', 'pi-exclamation-triangle', 'Warning'],
     ['NoData', 'pi-circle', 'No data'],
     ['Ignored', 'pi-eye-slash', 'Ignored'],
     ['Disabled', 'pi-power-off', 'Disabled'],
@@ -31,6 +32,10 @@ describe('CodeTag', () => {
     [399, 'tone-ok'],
     [400, 'tone-fail'],
     [460, 'tone-fail'],
+    [900, 'tone-warn'],
+    [954, 'tone-warn'],
+    [999, 'tone-warn'],
+    [1000, 'tone-fail'],
     [-1, 'tone-none'],
     [null, 'tone-none'],
   ])('colours %s by its range', (code, tone) => {

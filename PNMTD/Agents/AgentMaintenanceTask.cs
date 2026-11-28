@@ -7,8 +7,9 @@ namespace PNMTD.Agents;
 
 /// <summary>
 /// Hourly (docs/windows-sensor-plan.md §8.4), for the agents of every platform: join tokens expired a month ago go, and the
-/// retention of the agent log, logins, changes and diagnostics runs; key removals waiting too long for their server expire; the
-/// download folder keeps the versions of docs/agent-update-plan.md §3.4.
+/// retention of the agent log, logins, changes, diagnostics runs and ended alarms; key removals waiting too long for their server expire,
+/// and so do agent updates without an outcome (docs/fix-run1-plan.md §8.2); the download folder keeps the versions of
+/// docs/agent-update-plan.md §3.4.
 /// </summary>
 public sealed class AgentMaintenanceTask(IDbContextFactory<PnmtdDbContext> dbs, IOptionsMonitor<AgentOptions> options, AgentDownloads downloads,
     ILogger<AgentMaintenanceTask> logger)
@@ -66,6 +67,11 @@ public sealed class AgentMaintenanceTask(IDbContextFactory<PnmtdDbContext> dbs, 
         // Key removals (docs/linux-sensor-plan.md §6.5): pending ones expire after their days; the history is kept a year, beyond its servers.
         var expired = await SshKeyManager.SshKeyRemovals.ExpireAsync(db, settings.KeyRemovalPendingDays, now, null, ct);
         var removals = await db.SshKeyRemovals.Where(r => r.RequestedAt < now.AddDays(-Math.Max(30, settings.KeepKeyRemovalsDays))).ExecuteDeleteAsync(ct);
-        return logins + changes + runs + expired + removals;
+        // Alarms (docs/fix-run1-plan.md §5.2): ended ones 180 days, like the logins; of every sensor type, routers' too.
+        var alarms = await Alarms.SensorAlarmService.RetentionAsync(db, settings.KeepAlarmsDays, now, ct);
+        // Agent updates PNMT asked for (docs/fix-run1-plan.md §8.2): lost after an hour without an outcome, kept a year.
+        var lost = await AgentRemoteUpdates.ExpireAsync(db, now, ct);
+        var updates = await db.AgentRemoteUpdates.Where(u => u.RequestedAt < now.AddDays(-365)).ExecuteDeleteAsync(ct);
+        return logins + changes + runs + expired + removals + alarms + lost + updates;
     }
 }

@@ -606,8 +606,8 @@ public readonly record struct LocationActor(Guid? Id, string Name)
 {
     public static LocationActor Of(IHttpContextAccessor accessor)
     {
-        var user = accessor.HttpContext?.User;
-        var name = user?.FindFirst(SessionClaims.DisplayName)?.Value is { Length: > 0 } display ? display : user?.Identity?.Name;
-        return new LocationActor(user?.UserId(), string.IsNullOrEmpty(name) ? "PNMT" : name.Length > 200 ? name[..200] : name);
+        var actor = Actor.Of(accessor);
+        var name = actor.Name;
+        return new LocationActor(actor.Id, string.IsNullOrEmpty(name) ? "PNMT" : name.Length > 200 ? name[..200] : name);
     }
 }

@@ -11,5 +11,8 @@ namespace PNMTD.Lib.Models.Enum
         NEW_ENTRY,
         REMOVED_ENTRY,
         ENTRY_DISCREPANCY,
+
+        /// <summary>The resolvers' answer made the reference (docs/fix-run1-plan.md §10.4).</summary>
+        ENTRY_ACCEPTED,
     }
 }

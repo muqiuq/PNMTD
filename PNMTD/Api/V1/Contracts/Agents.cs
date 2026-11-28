@@ -90,8 +90,9 @@ public sealed class AgentServerQuery : PageQuery
 public sealed record AgentSectionInfo(string Name, DateTime CollectedAt, DateTime ReceivedAt, IReadOnlyList<string> Errors);
 
 /// <summary>
-/// A server's page (§10.2): the agent, its connection, the last heartbeat, its switches and recent problems. On Linux
+/// A server's page (§10.2): the agent, its connection, the last heartbeat, its conditions (docs/fix-run1-plan.md §5.3) and recent problems. On Linux
 /// (docs/linux-sensor-plan.md §4.6, §11.3) also the rights its config.yaml gives PNMT, and since when security updates are pending.
+/// <see cref="Remote"/> (docs/fix-run1-plan.md §7.3, §8.3): reboots and updates from PNMT, what the server allows, what waits.
 /// </summary>
 public sealed record AgentServerDetail(
     AgentServerItem Server,
@@ -110,7 +111,7 @@ public sealed record AgentServerDetail(
     int ConfigVersion,
     int CurrentConfigVersion,
     Heartbeat? Heartbeat,
-    AgentServerSettings Settings,
+    Alarms.ServerAlarmSettings Settings,
     IReadOnlyList<AgentLogItem> RecentProblems,
     IReadOnlyList<Ref> SameMachine,
     IReadOnlyList<AgentSectionInfo> Sections,
@@ -119,15 +120,9 @@ public sealed record AgentServerDetail(
     DateTime? UninstalledAt,
     string PnmtVersion,
     AgentRightsSummary? Rights = null,
-    DateTime? SecurityUpdatesSince = null);
-
-/// <summary>
-/// A server's event switches (§4.7, §4.8), with its platform's codes (254, 454, 453; 264, 464, 463). Linux's own
-/// (docs/linux-sensor-plan.md §9.2, §11.3): <see cref="KeyAddedEvents"/> (465, from L5), <see cref="SecurityUpdateEvents"/> (462)
-/// after <see cref="SecurityUpdateDays"/> (1 to 365); Windows servers ignore them.
-/// </summary>
-public sealed record AgentServerSettings(bool AdminLoginEvents, bool FailedLoginEvents, int FailedLoginThreshold, bool CriticalEvents,
-    bool KeyAddedEvents = true, bool SecurityUpdateEvents = false, int SecurityUpdateDays = 7);
+    DateTime? SecurityUpdatesSince = null,
+    AgentRemoteView? Remote = null,
+    RolloutRef? Rollout = null);
 
 public sealed record AgentLogItem(Guid Id, Guid? SensorId, string AgentName, DateTime At, AgentLogKind Kind, string Message,
     string? Details, string? Address);

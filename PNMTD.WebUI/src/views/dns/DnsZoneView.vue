@@ -4,7 +4,6 @@ import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import ProgressSpinner from 'primevue/progressspinner'
-import ToggleSwitch from 'primevue/toggleswitch'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, keys, type S } from '@/api/resources'
@@ -19,11 +18,25 @@ import { useActions } from '@/composables/useActions'
 import { useServerTable } from '@/composables/useServerTable'
 import { formatDuration } from '@/format'
 import { useSession } from '@/stores/session'
-import { logLabel, zoneStatus } from './dnsState'
+import DnsAcceptDialog, { type AcceptTarget } from './DnsAcceptDialog.vue'
+import DnsRecordAddDialog from './DnsRecordAddDialog.vue'
+import DnsRecordsTable from './DnsRecordsTable.vue'
+import {
+  extraAnswers,
+  isMismatch,
+  loadAllRecordsOpen,
+  logLabel,
+  recordValue,
+  saveAllRecordsOpen,
+  zoneStatus,
+  type ExtraAnswer,
+} from './dnsState'
 
 /**
- * A DNS zone (§5.6): reference and actual values side by side, mismatches highlighted and shown alone
- * when there are any. "Check now" asks for a check and follows it until the zone is processed.
+ * A DNS zone (§5.6; docs/fix-run1-plan.md §10): the mismatches first, with the answers the zone file lacks, and the
+ * whole table folded below (*All records*, remembered by the browser). With Monitoring: Edit, records are edited,
+ * deleted, accepted from the resolvers and added where they show, and PNMT changes its zone file. "Check now" asks for a
+ * check and follows it until the zone is processed.
  */
 const route = useRoute()
 const router = useRouter()
@@ -43,19 +56,33 @@ const zone = computed(() => query.data.value)
 const canWrite = computed(() => session.can('Monitoring', 'Edit'))
 const state = computed(() => (zone.value ? zoneStatus(zone.value) : null))
 
-const mismatches = computed(() => zone.value?.records.filter((r) => !r.isMatch && !r.ignore) ?? [])
-const onlyMismatches = ref(false)
-watch(
-  () => mismatches.value.length,
-  (n, old) => {
-    if (old === undefined) onlyMismatches.value = n > 0
-  },
-  { immediate: true },
-)
-const records = computed(() => (onlyMismatches.value ? mismatches.value : (zone.value?.records ?? [])))
+const mismatches = computed(() => zone.value?.records.filter(isMismatch) ?? [])
+const ignoredCount = computed(() => zone.value?.records.filter((r) => r.ignore).length ?? 0)
+const checked = computed(() => (zone.value?.records.length ?? 0) - ignoredCount.value)
+const extras = computed(() => (zone.value ? extraAnswers(zone.value) : []))
+const allOpen = ref(loadAllRecordsOpen())
+watch(allOpen, (open) => saveAllRecordsOpen(open))
+
+const adding = ref(false)
+const accepting = ref(false)
+const acceptTarget = ref<AcceptTarget | null>(null)
+function accept(record: S['DnsRecord']) {
+  acceptTarget.value = { kind: 'accept', name: record.name, recordType: record.recordType }
+  accepting.value = true
+}
+function addExtra(answer: ExtraAnswer) {
+  acceptTarget.value = { kind: 'add', answer }
+  accepting.value = true
+}
 
 // "Check now": followed until the server has processed the zone, at most two minutes.
 let pollTimer: ReturnType<typeof setTimeout> | undefined
+/** The stored answers are the latest check's: the check stamps both with one time, and clears forceUpdate before its lookups. */
+function answersAreLatest(z: S['DnsZoneDetail']) {
+  if (!z.lastChecked) return false
+  return !!z.answersChecked && Date.parse(z.answersChecked) >= Date.parse(z.lastChecked)
+}
+
 async function checkNow() {
   if (
     (await run(() => api.dns.forceUpdate(id.value), { failure: 'Not requested', invalidate: [keys.dns] })) === undefined
@@ -65,7 +92,12 @@ async function checkNow() {
   pollTimer = setTimeout(() => (polling.value = false), 120_000)
 }
 watch(
-  () => zone.value && polling.value && !zone.value.forceUpdate && !zone.value.requiresProcessing,
+  () =>
+    zone.value &&
+    polling.value &&
+    !zone.value.forceUpdate &&
+    !zone.value.requiresProcessing &&
+    answersAreLatest(zone.value),
   (done) => {
     if (done) {
       polling.value = false
@@ -87,12 +119,6 @@ async function saveZone(patch: Partial<S['DnsZoneRequest']>) {
     ...patch,
   })
   queryClient.setQueryData(key.value, updated)
-  await invalidate([keys.dns])
-}
-
-async function setIgnore(record: S['DnsRecord'], ignore: boolean) {
-  await api.dns.record(id.value, record.id, { ignore })
-  await queryClient.invalidateQueries({ queryKey: key.value })
   await invalidate([keys.dns])
 }
 
@@ -191,53 +217,89 @@ const more = computed(() => [{ label: 'Delete zone…', icon: 'pi pi-trash', com
 
       <section class="panel" aria-labelledby="records-title">
         <div id="records-title" class="panel-header">
-          Records <span class="muted">{{ zone.records.length }}</span>
-          <label v-if="mismatches.length" class="only">
-            <ToggleSwitch v-model="onlyMismatches" /> Mismatches only ({{ mismatches.length }})
-          </label>
+          <span v-if="mismatches.length"
+            >Mismatches <span class="muted">{{ mismatches.length }}</span></span
+          >
+          <span v-else>Records</span>
+          <Button
+            v-if="canWrite"
+            label="Add record"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            outlined
+            class="add"
+            @click="adding = true"
+          />
         </div>
-        <DataTable
-          :value="records"
-          size="small"
-          data-key="id"
-          :row-class="(r: S['DnsRecord']) => (r.isMatch || r.ignore ? undefined : 'mismatch')"
+        <DnsRecordsTable
+          v-if="mismatches.length"
+          :zone="zone"
+          :records="mismatches"
+          :can-write="canWrite"
+          label="Mismatches"
+          @accept="accept"
+        />
+        <p v-else class="all-match">
+          <i class="pi pi-check-circle" aria-hidden="true" />
+          {{ checked === 1 ? 'The record matches' : `All ${checked} records match` }}
+          <span v-if="ignoredCount" class="muted">· {{ ignoredCount }} ignored</span>
+        </p>
+
+        <template v-if="extras.length">
+          <h3 id="extras-title" class="sub">
+            Not in the zone file <span class="muted">{{ extras.length }}</span>
+          </h3>
+          <DataTable :value="extras" size="small" :table-props="{ 'aria-labelledby': 'extras-title' }">
+            <Column header="Name">
+              <template #body="{ data }"
+                ><span class="mono">{{ data.name }}</span></template
+              >
+            </Column>
+            <Column field="recordType" header="Type" style="width: 5rem" />
+            <Column header="Actual (resolvers)">
+              <template #body="{ data }">
+                <span class="mono value">{{ recordValue(data.recordType, data.value, data.priority) }}</span>
+              </template>
+            </Column>
+            <Column v-if="canWrite" header="" style="width: 1%">
+              <template #body="{ data }">
+                <Button
+                  label="Add to zone file…"
+                  size="small"
+                  severity="warn"
+                  text
+                  class="nowrap"
+                  @click="addExtra(data)"
+                />
+              </template>
+            </Column>
+          </DataTable>
+        </template>
+
+        <button
+          type="button"
+          class="toggle"
+          :aria-expanded="allOpen"
+          aria-controls="all-records"
+          @click="allOpen = !allOpen"
         >
-          <Column field="name" header="Name">
-            <template #body="{ data }"
-              ><span class="mono">{{ data.name }}</span></template
-            >
-          </Column>
-          <Column field="recordType" header="Type" style="width: 5rem" />
-          <Column field="ttl" header="TTL" style="width: 5rem" />
-          <Column header="Reference (zone file)">
-            <template #body="{ data }"
-              ><span class="mono value">{{ data.referenceValue }}</span></template
-            >
-          </Column>
-          <Column header="Actual (resolvers)">
-            <template #body="{ data }">
-              <span class="mono value" :class="{ differs: !data.isMatch }">{{ data.actualValue ?? '–' }}</span>
-            </template>
-          </Column>
-          <Column header="Failures" style="width: 6rem">
-            <template #body="{ data }"
-              ><span :class="{ fail: data.failuresInARow }">{{ data.failuresInARow }}</span></template
-            >
-          </Column>
-          <Column header="Ignore" style="width: 5rem">
-            <template #body="{ data }">
-              <InlineField
-                :value="data.ignore"
-                type="bool"
-                :label="`Ignore ${data.name} ${data.recordType}`"
-                :readonly="!canWrite"
-                :save="(v) => setIgnore(data, Boolean(v))"
-              />
-            </template>
-          </Column>
-          <template #empty><div class="muted pad">No records.</div></template>
-        </DataTable>
+          <i :class="allOpen ? 'pi pi-angle-down' : 'pi pi-angle-right'" aria-hidden="true" />
+          All records ({{ zone.records.length }})
+        </button>
+        <div v-if="allOpen" id="all-records">
+          <DnsRecordsTable
+            :zone="zone"
+            :records="zone.records"
+            :can-write="canWrite"
+            all
+            label="All records"
+            @accept="accept"
+          />
+        </div>
       </section>
+      <DnsRecordAddDialog v-if="canWrite" v-model:visible="adding" :zone="zone" />
+      <DnsAcceptDialog v-if="canWrite" v-model:visible="accepting" :zone="zone" :target="acceptTarget" />
 
       <section aria-labelledby="zone-log-title" class="log">
         <h2 id="zone-log-title">History</h2>
@@ -280,34 +342,49 @@ const more = computed(() => [{ label: 'Delete zone…', icon: 'pi pi-trash', com
   gap: var(--pnmt-space-1);
 }
 
-.only {
+.add {
   margin-left: auto;
-  display: inline-flex;
+}
+
+.all-match {
+  display: flex;
   align-items: center;
   gap: var(--pnmt-space-2);
-  font-weight: 400;
+  margin: 0;
+  padding: var(--pnmt-space-3);
+}
+
+.all-match .pi {
+  color: var(--pnmt-ok);
+}
+
+.sub {
+  font-size: 1rem;
+  margin: 0;
+  padding: var(--pnmt-space-3) var(--pnmt-space-3) var(--pnmt-space-1);
+  border-top: 1px solid var(--pnmt-border);
 }
 
 .value {
   overflow-wrap: anywhere;
 }
 
-.differs {
-  color: var(--pnmt-fail);
+.toggle {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: var(--pnmt-space-2);
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 var(--pnmt-space-3);
+  border-top: 1px solid var(--pnmt-border);
   font-weight: 600;
+  cursor: pointer;
 }
 
-:deep(tr.mismatch) {
-  background: var(--pnmt-fail-soft) !important;
-}
-
-.fail {
-  color: var(--pnmt-fail);
-  font-weight: 600;
-}
-
-.pad {
-  padding: var(--pnmt-space-3);
+.toggle:focus-visible {
+  outline: 1px solid var(--p-primary-color);
 }
 
 .log {

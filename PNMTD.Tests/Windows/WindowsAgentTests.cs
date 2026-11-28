@@ -139,7 +139,7 @@ public sealed class WindowsAgentTests
     {
         var joined = await AgentHarness.JoinAsync(app, (await AgentHarness.TokenAsync(admin, hostId, null)).Token, "SRV-CHANGES");
         await (await app.Client(Roles.User).PutJsonAsync($"/api/v1/agents/servers/{joined.Grant.SensorId}/settings",
-            new AgentServerSettings(true, true, 10, true))).ReadAsync<AgentServerDetail>();
+            new PNMTD.Alarms.ServerAlarmSettings { CriticalEntries = AlarmLevel.Failure })).ReadAsync<AgentServerDetail>();
         await using var session = await AgentHarness.OpenAsync(app, joined);
         await session.SendAsync(AgentMessageTypes.Section, AgentHarness.Section(SectionNames.Services, SimulatedSections.Services()), CancellationToken.None);
         await session.SendAsync(AgentMessageTypes.Section, AgentHarness.Section(SectionNames.RemoteAccess, SimulatedSections.RemoteAccess()), CancellationToken.None);

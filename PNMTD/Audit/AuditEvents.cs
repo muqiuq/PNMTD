@@ -111,8 +111,25 @@ public static class AuditEvents
     public const string OsAdvisorySourceChanged = "OsAdvisorySourceChanged";
     public const string OsAdvisorySourceDeleted = "OsAdvisorySourceDeleted";
 
+    // Alarms of servers and routers (docs/fix-run1-plan.md §5.6) and the servers' defaults (§5.7).
+    public const string SensorAlarmAcknowledged = "SensorAlarmAcknowledged";
+    public const string ServerDefaultsChanged = "ServerDefaultsChanged";
+    public const string ServerDefaultsApplied = "ServerDefaultsApplied";
+
     /// <summary>Fetch again of the agents' files (docs/linux-sensor-plan.md §4.4).</summary>
     public const string AgentDownloadsFetched = "AgentDownloadsFetched";
+
+    // Reboots and agent updates PNMT asks for (docs/fix-run1-plan.md §7.3, §8.3, §11), where the machine allows them.
+    public const string ServerRebootRequested = "ServerRebootRequested";
+    public const string ServerRebootCancelled = "ServerRebootCancelled";
+    public const string AgentUpdateRequested = "AgentUpdateRequested";
+
+    // Rollouts (docs/fix-run1-plan.md §8.4.2, §11), with their kind: agent updates (Servers: Manage) or OS updates (Servers: Run).
+    public const string RolloutStarted = "RolloutStarted";
+    public const string RolloutPaused = "RolloutPaused";
+    public const string RolloutResumed = "RolloutResumed";
+    public const string RolloutStopped = "RolloutStopped";
+    public const string RolloutPresetChanged = "RolloutPresetChanged";
 
     // The agents' versions (docs/agent-update-plan.md §9).
     public const string AgentVersionChosen = "AgentVersionChosen";
@@ -234,6 +251,9 @@ public static class AuditEvents
     public const string SensorDeleted = "SensorDeleted";
     public const string SensorTokensRotated = "SensorTokensRotated";
     public const string SensorsImportanceChanged = "SensorsImportanceChanged";
+
+    /// <summary>A person acknowledged a sensor (docs/fix-run1-plan.md §4.2): Monitoring: Acknowledge.</summary>
+    public const string SensorAcknowledged = "SensorAcknowledged";
     public const string NotificationRuleCreated = "NotificationRuleCreated";
     public const string NotificationRuleUpdated = "NotificationRuleUpdated";
     public const string NotificationRuleDeleted = "NotificationRuleDeleted";
@@ -251,6 +271,12 @@ public static class AuditEvents
     public const string DnsZoneDeleted = "DnsZoneDeleted";
     public const string DnsZoneUpdateForced = "DnsZoneUpdateForced";
     public const string DnsRecordUpdated = "DnsRecordUpdated";
+
+    // Editing a zone's records where they show (docs/fix-run1-plan.md §10.3 to §10.5): the zone file's diff comes with them.
+    public const string DnsRecordChanged = "DnsRecordChanged";
+    public const string DnsRecordDeleted = "DnsRecordDeleted";
+    public const string DnsRecordAccepted = "DnsRecordAccepted";
+    public const string DnsRecordAdded = "DnsRecordAdded";
     public const string MailInputRuleCreated = "MailInputRuleCreated";
     public const string MailInputRuleUpdated = "MailInputRuleUpdated";
     public const string MailInputRuleDeleted = "MailInputRuleDeleted";
@@ -460,6 +486,7 @@ public static class AuditTargets
     public const string License = "License";
     public const string LicenseTemplate = "LicenseTemplate";
     public const string LicenseCategory = "LicenseCategory";
+    public const string Rollout = "Rollout";
 }
 
 /// <summary>An event type of the catalog: its category, a label for people, the tone of its tag, what it is about.</summary>
@@ -529,6 +556,8 @@ public static class AuditCatalog
             AuditEvents.OsUpdateFindingAcknowledged, AuditEvents.OsUpdateFindingAcknowledgementEnded);
         Add(AuditCategory.Agents, AuditTargets.OsAdvisorySource, AuditEvents.OsAdvisorySourceCreated, AuditEvents.OsAdvisorySourceChanged,
             AuditEvents.OsAdvisorySourceDeleted);
+        Add(AuditCategory.Sensors, AuditTargets.Sensor, AuditEvents.SensorAlarmAcknowledged);
+        Add(AuditCategory.Agents, null, AuditEvents.ServerDefaultsChanged, AuditEvents.ServerDefaultsApplied);
         Add(AuditCategory.Agents, null, AuditEvents.AgentDownloadsFetched, AuditEvents.AgentVersionChosen, AuditEvents.AgentVersionFetched,
             AuditEvents.AgentVersionUploaded, AuditEvents.AgentVersionDeleted);
         Add(AuditCategory.SshKeys, AuditTargets.SshKey, AuditEvents.SshKeyRegistered, AuditEvents.SshKeyChanged, AuditEvents.SshKeyRetired,
@@ -564,9 +593,12 @@ public static class AuditCatalog
             AuditEvents.AvailabilitySettingsChanged);
         Add(AuditCategory.Hosts, AuditTargets.Host, AuditEvents.HostsImportanceChanged, AuditEvents.HostsLocationChanged);
         Add(AuditCategory.Sensors, AuditTargets.Sensor, AuditEvents.SensorCreated, AuditEvents.SensorUpdated, AuditEvents.SensorDeleted, AuditEvents.SensorTokensRotated, AuditEvents.SensorsImportanceChanged);
+        Add(AuditCategory.Sensors, AuditTargets.Sensor, AuditEvents.SensorAcknowledged);
         Add(AuditCategory.Notifications, AuditTargets.NotificationRule, AuditEvents.NotificationRuleCreated, AuditEvents.NotificationRuleUpdated, AuditEvents.NotificationRuleDeleted, AuditEvents.NotificationRuleSensorLinked, AuditEvents.NotificationRuleSensorUnlinked, AuditEvents.NotificationRuleScopesChanged, AuditEvents.NotificationRuleExclusionAdded, AuditEvents.NotificationRuleExclusionRemoved);
         Add(AuditCategory.Notifications, null, AuditEvents.NotificationsAssigned, AuditEvents.NotificationSettingsChanged);
         Add(AuditCategory.Dns, AuditTargets.DnsZone, AuditEvents.DnsZoneCreated, AuditEvents.DnsZoneUpdated, AuditEvents.DnsZoneDeleted, AuditEvents.DnsZoneUpdateForced, AuditEvents.DnsRecordUpdated);
+        Add(AuditCategory.Dns, AuditTargets.DnsZone, AuditEvents.DnsRecordChanged, AuditEvents.DnsRecordDeleted, AuditEvents.DnsRecordAccepted,
+            AuditEvents.DnsRecordAdded);
         Add(AuditCategory.Mail, AuditTargets.MailInputRule, AuditEvents.MailInputRuleCreated, AuditEvents.MailInputRuleUpdated, AuditEvents.MailInputRuleDeleted);
         Add(AuditCategory.Auth, AuditTargets.User, AuditEvents.TotpSetupStarted, AuditEvents.TotpDailyConfirmed);
         Add(AuditCategory.System, AuditTargets.KeyValue, AuditEvents.KeyValueCreated, AuditEvents.KeyValueUpdated, AuditEvents.KeyValueDeleted);
@@ -579,6 +611,9 @@ public static class AuditCatalog
             AuditEvents.AdvancedReportDeleted, AuditEvents.AdvancedReportsCleared);
         Add(AuditCategory.Mikrotik, null, AuditEvents.MikrotikBackupSettingsChanged);
         Add(AuditCategory.Agents, AuditTargets.Sensor, AuditEvents.AgentCollectRequested, AuditEvents.AgentLogRequested);
+        Add(AuditCategory.Agents, AuditTargets.Sensor, AuditEvents.ServerRebootRequested, AuditEvents.ServerRebootCancelled, AuditEvents.AgentUpdateRequested);
+        Add(AuditCategory.Agents, AuditTargets.Rollout, AuditEvents.RolloutStarted, AuditEvents.RolloutPaused, AuditEvents.RolloutResumed, AuditEvents.RolloutStopped);
+        Add(AuditCategory.Agents, null, AuditEvents.RolloutPresetChanged);
         Add(AuditCategory.Agents, AuditTargets.ScriptRun, AuditEvents.AgentScriptRunRedacted);
         Add(AuditCategory.Agents, AuditTargets.RunAs, AuditEvents.WindowsRunAsChanged);
         Add(AuditCategory.Diagnostics, AuditTargets.DiagnosticsAssignment, AuditEvents.DiagnosticsRun);
@@ -661,6 +696,8 @@ public static class AuditCatalog
         System.Text.RegularExpressions.Regex.IsMatch(type, "Failed|LockedOut") ? AuditTone.Danger
         // Trust decisions (docs/ssl-certificate-plan.md §6.3): a changed certificate accepted, a private CA added.
         : type is AuditEvents.CertificateAccepted or AuditEvents.CertificateAuthorityAdded ? AuditTone.Warn
+        // docs/fix-run1-plan.md §10.4: the resolvers' answer made the reference.
+        : type is AuditEvents.DnsRecordAccepted ? AuditTone.Warn
         // An app's reports deleted (docs/advanced-sensor-plan.md §8.3).
         : type is AuditEvents.AdvancedReportsCleared ? AuditTone.Warn
         // docs/connectors-plan.md §12.2: a key shown or replaced, a call refused for a reason that may mean a leaked key.

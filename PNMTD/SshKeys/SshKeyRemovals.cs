@@ -22,7 +22,7 @@ namespace PNMTD.SshKeyManager;
 /// removed from root's authorized_keys by PNMT (philipp)".
 /// </summary>
 public sealed class SshKeyRemovals(IDbContextFactory<PnmtdDbContext> dbs, AgentKeyStore keys, IOptionsMonitor<AgentOptions> options,
-    ILogger<SshKeyRemovals> logger)
+    ServerConditions conditions, ILogger<SshKeyRemovals> logger)
 {
     /// <summary>How long a removal waits for the agent's ack (or its result).</summary>
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(20);
@@ -172,7 +172,11 @@ public sealed class SshKeyRemovals(IDbContextFactory<PnmtdDbContext> dbs, AgentK
             var write = await db.Sensors.Where(s => s.Id == connection.SensorId).Select(s => s.Enabled && s.Parent.Enabled).SingleOrDefaultAsync(ct);
             if (write)
             {
-                await SensorEventWriter.WriteAsync(db, connection.SensorId, PNMTStatusCodes.LINUX_CHANGED, Cuts.Cut(line, 1000), AgentPlatformInfo.Linux.EventSource, ct);
+                ServerConditions.Before(await SensorEventWriter.WriteAsync(db, connection.SensorId, PNMTStatusCodes.LINUX_CHANGED, Cuts.Cut(line, 1000),
+                    AgentPlatformInfo.Linux.EventSource, ct));
+                // A note (docs/fix-run1-plan.md §5.2): a bad condition follows it, so the state stays bad.
+                await db.SaveChangesAsync(ct);
+                await conditions.WriteAsync(db, connection.SensorId, new Alarms.ConditionWrite(OnlyIfProblem: true), ct);
             }
         }
         await db.SaveChangesAsync(ct);

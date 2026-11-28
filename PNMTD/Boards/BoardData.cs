@@ -193,7 +193,7 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
     {
         var m = await read.MonitoringAsync(ct);
         var c = MonitoringSnapshot.Count(m.Sensors(e.Settings.Importance, e.Settings.LocationId));
-        return Ok(e) with { Counts = new BoardSensorCounts(c.Ok, c.Failing, c.NoData, c.Ignored, c.Disabled), AsOf = m.Dashboard.GeneratedAt };
+        return Ok(e) with { Counts = new BoardSensorCounts(c.Ok, c.Failing, c.NoData, c.Ignored, c.Disabled, c.Warning), AsOf = m.Dashboard.GeneratedAt };
     }
 
     private async Task<BoardElementData> FailingSensors(BoardElement e, Reads read, CancellationToken ct)
@@ -230,10 +230,11 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
                 }
                 var sensors = m.Snapshot.OfHost(host.Id).ToList();
                 var state = MonitoringSnapshot.HostStateOf(host.Enabled, sensors);
-                var since = state == HostState.Failing ? sensors.Where(s => s.IsActive && s.State == SensorState.Failing).Min(s => s.FailingSince) : null;
+                var since = state is HostState.Failing or HostState.Warning ? sensors.Where(s => s.IsActive && s.IsProblem).Min(s => s.FailingSince) : null;
                 tiles.Add(new BoardTile(target.Kind, target.Id, host.Name, state switch
                 {
                     HostState.Ok => BoardTileState.Ok,
+                    HostState.Warning => BoardTileState.Warning,
                     HostState.Failing => BoardTileState.Failing,
                     HostState.NoData => BoardTileState.NoData,
                     _ => BoardTileState.Off,
@@ -244,10 +245,11 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
                 tiles.Add(new BoardTile(target.Kind, target.Id, $"{sensor.Info.HostName} / {sensor.Info.Name}", sensor.State switch
                 {
                     SensorState.Ok => BoardTileState.Ok,
+                    SensorState.Warning => BoardTileState.Warning,
                     SensorState.Failing => BoardTileState.Failing,
                     SensorState.NoData => BoardTileState.NoData,
                     _ => BoardTileState.Off,
-                }, sensor.State == SensorState.Failing ? Utc(sensor.FailingSince) : null));
+                }, sensor.IsProblem ? Utc(sensor.FailingSince) : null));
             }
             else
             {
@@ -277,6 +279,7 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
         var state = !sensor.IsActive ? BoardTileState.Off : sensor.State switch
         {
             SensorState.Ok => BoardTileState.Ok,
+            SensorState.Warning => BoardTileState.Warning,
             SensorState.Failing => BoardTileState.Failing,
             SensorState.NoData => BoardTileState.NoData,
             _ => BoardTileState.Off,
@@ -295,11 +298,11 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
         var m = await read.MonitoringAsync(ct);
         var within = e.Settings.LocationId is { } location ? m.Tree.SelfAndDescendants(location).ToHashSet() : null;
         var hosts = m.Dashboard.Hosts.Where(h => (within is null || (h.AssignedLocation?.Id is { } id && within.Contains(id)))
-            && (!e.Settings.OnlyProblems || h.State == HostState.Failing)).ToList();
+            && (!e.Settings.OnlyProblems || h.State is HostState.Failing or HostState.Warning)).ToList();
         var rows = e.Settings.Rows ?? 20;
         return Ok(e) with
         {
-            Hosts = hosts.Take(rows).Select(h => new BoardHostRow(h.Id, h.Name, h.State, h.FailingCount, h.Uptime30Days, h.Days)).ToList(),
+            Hosts = hosts.Take(rows).Select(h => new BoardHostRow(h.Id, h.Name, h.State, h.FailingCount, h.Uptime30Days, h.Days, h.WarningCount)).ToList(),
             More = Math.Max(0, hosts.Count - rows),
             AsOf = m.Dashboard.GeneratedAt,
         };
@@ -313,7 +316,7 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
         var rows = e.Settings.Rows ?? 10;
         return Ok(e) with
         {
-            Changes = changes.Take(rows).Select(c => new BoardChangeRow(Clock.AsUtc(c.At), c.HostName, c.SensorName, c.Success, null)).ToList(),
+            Changes = changes.Take(rows).Select(c => new BoardChangeRow(Clock.AsUtc(c.At), c.HostName, c.SensorName, c.Success, null, c.Kind)).ToList(),
             More = Math.Max(0, changes.Count - rows),
             AsOf = m.Dashboard.GeneratedAt,
         };

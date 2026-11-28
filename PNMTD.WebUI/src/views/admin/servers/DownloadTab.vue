@@ -116,8 +116,8 @@ const missing = computed(() =>
             <p class="small">
               On the server, as root: it downloads the version Linux agents get from PNMT, checks it against PNMT's
               signature, and restarts the service, back to the previous version if the new one doesn't run. The identity
-              and key stay. PNMT never starts an update; a schedule of your own can run the line (exit 0 when there is
-              nothing newer).
+              and key stay. PNMT starts an update only where the server allows it (pnmt-agent config remote-update on),
+              in a rollout; a schedule of your own can run the line (exit 0 when there is nothing newer).
             </p>
             <CopyField :value="d.updateLine" label="Update line" />
           </div>

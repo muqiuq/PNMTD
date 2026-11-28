@@ -79,13 +79,14 @@ public sealed class HostService(PnmtdDbContext db, MonitoringReader reader, Loca
         return Paging.Page(list, query);
     }
 
-    /// <summary>Failing first, then no data, OK, disabled.</summary>
+    /// <summary>Failing first, then warning (docs/fix-run1-plan.md §3.3), no data, OK, disabled.</summary>
     internal static int StateOrder(HostState state) => state switch
     {
         HostState.Failing => 0,
-        HostState.NoData => 1,
-        HostState.Ok => 2,
-        _ => 3,
+        HostState.Warning => 1,
+        HostState.NoData => 2,
+        HostState.Ok => 3,
+        _ => 4,
     };
 
     internal static List<Guid> ActiveIds(IEnumerable<SensorStatus> sensors) =>

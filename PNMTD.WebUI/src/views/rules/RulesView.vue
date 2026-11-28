@@ -61,7 +61,9 @@ const table = useServerTable<S['NotificationRuleItem']>({
         </template>
       </Column>
       <Column field="type" header="Sends" sortable>
-        <template #body="{ data }">{{ humanize(data.type) }}</template>
+        <template #body="{ data }"
+          >{{ humanize(data.type) }}<span v-if="data.warnings" class="muted"> · warnings too</span></template
+        >
       </Column>
       <Column field="recipient" header="Recipient" sortable>
         <template #body="{ data }">

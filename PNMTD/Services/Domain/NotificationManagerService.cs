@@ -3,6 +3,7 @@ using PNMTD.Api;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Data;
 using PNMTD.Lib.Helper;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Models.Db;
 using PNMTD.Notifications;
@@ -16,6 +17,9 @@ namespace PNMTD.Services.Domain;
 public sealed class NotificationManagerService(PnmtdDbContext db, MonitoringReader reader, NotificationRecipients recipients)
 {
     public const int MaxScopes = 20;
+
+    /// <summary>How far back a warning puts a sensor on the list of warnings no rule sends (docs/fix-run1-plan.md §3.5).</summary>
+    public const int WarningDays = 90;
 
     /// <summary>"importance ≥ High", "host web-01", "everything".</summary>
     public static string Label(NotificationScopeKind kind, Importance? importance, string? hostName) => kind switch
@@ -61,6 +65,13 @@ public sealed class NotificationManagerService(PnmtdDbContext db, MonitoringRead
         {
             unreachable ??= ReachingNobody.Select(r => r.Rule.Id).ToHashSet();
             return Rules.Where(r => r.Enabled && !unreachable.Contains(r.Id)).Any(r => Cell(r.Id, sensor) is { Via: "link" or "scope" });
+        }
+
+        /// <summary>Whether such a rule with <i>Warnings</i> covers the sensor (docs/fix-run1-plan.md §3.3.1): one that sends its warnings.</summary>
+        public bool SendsWarnings(SensorInfo sensor)
+        {
+            unreachable ??= ReachingNobody.Select(r => r.Rule.Id).ToHashSet();
+            return Rules.Where(r => r.Enabled && r.Warnings && !unreachable.Contains(r.Id)).Any(r => Cell(r.Id, sensor) is { Via: "link" or "scope" });
         }
     }
 
@@ -129,6 +140,14 @@ public sealed class NotificationManagerService(PnmtdDbContext db, MonitoringRead
         var snapshot = await reader.SnapshotAsync(null, ct);
         var all = snapshot.Sensors.Values.ToList();
         var uncovered = all.Where(s => !coverage.Covered(s.Info)).ToList();
+        // docs/fix-run1-plan.md §3.3.1, §3.5: the active sensors that warn now or had a warning in the last 90 days, and whose warnings
+        // no rule sends.
+        var since = Clock.UtcNow.AddDays(-WarningDays);
+        var warned = (await db.Events.AsNoTracking()
+            .Where(e => e.Code >= StatusCodeRules.WarningMin && e.Code <= StatusCodeRules.WarningMax && e.Created >= since)
+            .Select(e => e.SensorId).Distinct().ToListAsync(ct)).ToHashSet();
+        var unsent = all.Where(s => s.IsActive && (s.State == SensorState.Warning || warned.Contains(s.Info.Id)) && !coverage.SendsWarnings(s.Info))
+            .ToList();
         return new NotificationCoverage(all.Count, all.Count - uncovered.Count,
             uncovered.Count(s => s.Info.EffectiveImportance == Importance.High),
             uncovered.Count(s => s.Info.EffectiveImportance == Importance.Normal),
@@ -136,7 +155,11 @@ public sealed class NotificationManagerService(PnmtdDbContext db, MonitoringRead
             uncovered.OrderByDescending(s => s.Info.EffectiveImportance)
                 .ThenBy(s => s.Info.HostName, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.Info.Name, StringComparer.OrdinalIgnoreCase)
                 .Take(500).Select(s => Row(s, coverage, columns)).ToList(),
-            coverage.ReachingNobody);
+            coverage.ReachingNobody,
+            unsent.Count,
+            unsent.OrderBy(s => s.State == SensorState.Warning ? 0 : 1).ThenByDescending(s => s.Info.EffectiveImportance)
+                .ThenBy(s => s.Info.HostName, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.Info.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(500).Select(s => Row(s, coverage, columns)).ToList());
     }
 
     public async Task<NotificationAssignResult> AssignAsync(NotificationAssignRequest request, CancellationToken ct)

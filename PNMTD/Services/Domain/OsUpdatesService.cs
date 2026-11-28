@@ -140,12 +140,20 @@ public sealed class OsUpdatesService(
 
     // --- starting a run (§5.1) ---------------------------------------------------------------------------------------------------
 
-    public Task<OsUpdateStarted> UpdateAsync(Guid id, CancellationToken ct) => StartAsync(id, OsUpdateKind.Update, null, null, ct);
+    public Task<OsUpdateStarted> UpdateAsync(Guid id, CancellationToken ct) => StartAsync(id, OsUpdateKind.Update, null, null, UdpViews.User(accessor), true, ct);
 
     public Task<OsUpdateStarted> UpgradeAsync(Guid id, OsUpdateUpgradeRequest request, CancellationToken ct) =>
-        StartAsync(id, OsUpdateKind.Upgrade, request.Mode, request.RemovalsHash, ct);
+        StartAsync(id, OsUpdateKind.Upgrade, request.Mode, request.RemovalsHash, UdpViews.User(accessor), true, ct);
 
-    private async Task<OsUpdateStarted> StartAsync(Guid id, OsUpdateKind kind, OsUpgradeMode? mode, string? removalsHash, CancellationToken ct)
+    /// <summary>
+    /// A run a rollout starts (docs/fix-run1-plan.md §8.4.2): as a person's, in the name the rollout gives ("rollout "Night", started by …"),
+    /// with the same checks; the rollout records its own audit entry.
+    /// </summary>
+    public Task<OsUpdateStarted> StartForAsync(Guid id, OsUpdateKind kind, OsUpgradeMode? mode, string? removalsHash, Guid? userId, string requestedByName,
+        CancellationToken ct) => StartAsync(id, kind, mode, removalsHash, (userId, requestedByName), false, ct);
+
+    private async Task<OsUpdateStarted> StartAsync(Guid id, OsUpdateKind kind, OsUpgradeMode? mode, string? removalsHash, (Guid? Id, string? Name) user, bool audit,
+        CancellationToken ct)
     {
         var agent = await LinuxAgentAsync(id, ct);
         var o = options.CurrentValue;
@@ -169,8 +177,13 @@ public sealed class OsUpdatesService(
         {
             throw ApiException.Conflict("run_in_progress", "A run is in progress on this server.");
         }
+        // docs/fix-run1-plan.md §8.4.2: never together with an agent update, which restarts the agent.
+        if (await db.AgentRemoteUpdates.AnyAsync(u => u.SensorId == id && u.FinishedAt == null, ct))
+        {
+            throw ApiException.Conflict("agent_updating", "The server's agent is updating: try again when it is back.");
+        }
         var connection = hub.Require(id);
-        var (userId, userName) = UdpViews.User(accessor);
+        var (userId, userName) = user;
         var now = Clock.UtcNow;
         var run = new OsUpdateRunEntity
         {
@@ -181,9 +194,12 @@ public sealed class OsUpdatesService(
         var name = await AgentLog.NameAsync(db, id, ct);
         var section = kind == OsUpdateKind.Upgrade && run.Mode == OsUpgradeMode.FullUpgrade ? await SectionAsync(id, ct) : null;
         var removals = section?.FullUpgrade?.Removals ?? [];
-        UdpViews.Audit(db, accessor, AuditEvents.OsUpdateRequested,
-            $"{name}: {OsUpdateRuns.What(kind, run.Mode)}" + (removals.Count > 0 ? $", removing {string.Join(", ", removals.Take(20))}" : ""),
-            AuditTarget.Sensor(id, name, agent.Sensor.ParentId));
+        if (audit)
+        {
+            UdpViews.Audit(db, accessor, AuditEvents.OsUpdateRequested,
+                $"{name}: {OsUpdateRuns.What(kind, run.Mode)}" + (removals.Count > 0 ? $", removing {string.Join(", ", removals.Take(20))}" : ""),
+                AuditTarget.Sensor(id, name, agent.Sensor.ParentId));
+        }
         await db.SaveChangesAsync(ct);
         OsUpdateState state;
         string? message = null;

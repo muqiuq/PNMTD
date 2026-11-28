@@ -25,6 +25,9 @@
 # AI is on against an address that never answers, with its scheduled uses off: the knowledge base's AI question opens
 # (docs/locations-knowledge-plan.md §7.2), and nothing is sent.
 #
+# Simulated agents (`pnmtd agent simulate`) start in the app container when a spec asks for one (E2E_SIM_DIR, below): reboots,
+# agent updates and rollouts need a server online (docs/fix-run1-plan.md §7.3, §8.4).
+#
 # Screenshots for review land in PNMTD.WebUI/test-results/screens/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -60,8 +63,12 @@ if [[ "$FAKES" == "1" ]]; then
 fi
 [[ -z "${E2E_ENV:-}" ]] || printf '%s\n' "$E2E_ENV" >>"$ENV_FILE"
 
+SIM_DIR="$PWD/.tmpcheck/${E2E_NAME}-sim"
+sim_watcher=""
 cleanup() {
+  [[ -z "$sim_watcher" ]] || kill "$sim_watcher" 2>/dev/null || true
   if [[ "$KEEP" != "1" ]]; then
+    rm -rf "$SIM_DIR"
     "$ENGINE" rm -f "$FAKES_NAME" >/dev/null 2>&1 || true
     ./stop.sh >/dev/null 2>&1 || true
     "$ENGINE" volume rm -f "$PG_VOLUME" "$KEYS_VOLUME" "$DOWNLOADS_VOLUME" >/dev/null 2>&1 || true
@@ -107,12 +114,36 @@ if [[ "$FAKES" == "1" ]]; then
   fakes_env=(-e "E2E_FAKES_URL=http://${FAKES_NAME}:7390" -e "E2E_TLS_HOST=${FAKES_NAME}" -e E2E_TLS_PORT=7391)
 fi
 
+# Simulated agents (docs/fix-run1-plan.md §7.3, §8.4) for the specs that need a server online: a spec writes <name>.args into
+# E2E_SIM_DIR, one argument of `pnmtd agent simulate` a line (--token, --platform, --hostname, --allow-…), and this starts it in the
+# app container against the app, with its output in <name>.log; the file becomes <name>.started. The agent ends when its server is
+# deleted in PNMT (revoked), after its --count heartbeats, or with the stack.
+rm -rf "$SIM_DIR"
+mkdir -p "$SIM_DIR"
+(
+  trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
+  while sleep 1; do
+    for request in "$SIM_DIR"/*.args; do
+      [[ -e "$request" ]] || continue
+      name="$(basename "$request" .args)"
+      args=()
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ -z "$line" ]] || args+=("$line")
+      done <"$request"
+      mv "$request" "$SIM_DIR/${name}.started"
+      "$ENGINE" exec "$NAME" pnmtd agent simulate --url http://localhost:8080 --state "/tmp/sim-${name}.json" \
+        ${args[@]+"${args[@]}"} >"$SIM_DIR/${name}.log" 2>&1 &
+    done
+  done
+) &
+sim_watcher=$!
+
 rm -rf PNMTD.WebUI/test-results
 # In the app container's network: PNMT is http://localhost:8080 for the browser, a secure context as HTTPS is in
 # production, which WebCrypto (the backups' decryption, docs/mikrotik-backup-plan.md §3.6) needs. UDP goes to the
 # port the app listens on inside its container.
 "$ENGINE" run --rm --network "container:${NAME}" --ipc=host \
-  -v "$PWD/PNMTD.WebUI:/web" -v "${WEB_MODULES_VOLUME}:/web/node_modules" -w /web \
+  -v "$PWD/PNMTD.WebUI:/web" -v "${WEB_MODULES_VOLUME}:/web/node_modules" -v "$SIM_DIR:/sim" -e E2E_SIM_DIR=/sim -w /web \
   -e "E2E_BASE_URL=http://localhost:8080" -e E2E_UDP_PORT=5028 -e "E2E_USER=${user}" -e "E2E_PASSWORD=${password}" \
   -e "E2E_ADMIN_PASSWORD=${admin_password}" -e "E2E_VIEWER_PASSWORD=${viewer_password}" -e CI=1 ${fakes_env[@]+"${fakes_env[@]}"} \
   "$PLAYWRIGHT_IMAGE" node_modules/.bin/playwright test "$@"

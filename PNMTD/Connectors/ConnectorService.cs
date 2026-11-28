@@ -9,6 +9,7 @@ using PNMTD.Api.V1.Contracts;
 using PNMTD.Data;
 using PNMTD.Lib.Agent;
 using PNMTD.Lib.Helper;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Models.Db;
 using PNMTD.Services.Domain;
@@ -170,8 +171,8 @@ public sealed partial class ConnectorService(
         {
             var last = await db.Events.AsNoTracking().Where(e => e.SensorId == sensor.Id).OrderByDescending(e => e.Created).Select(e => new { e.Code, e.Message })
                 .FirstOrDefaultAsync(ct);
-            sensorState = last is null ? SensorState.NoData : last.Code > 399 ? SensorState.Failing : SensorState.Ok;
-            sensorMessage = last?.Code > 399 ? last.Message : null;
+            sensorState = last is null ? SensorState.NoData : MonitoringSnapshot.StateOf(last.Code);
+            sensorMessage = last is not null && !StatusCodeRules.IsSuccess(last.Code) ? last.Message : null;
         }
         return new ConnectorCallFigures(o.Enabled, running, o.RunningLimit, queued, day.Sum(d => d.Count), Of(ConnectorCallState.Refused),
             Of(ConnectorCallState.Failed) + Of(ConnectorCallState.TimedOut) + Of(ConnectorCallState.Lost), Of(ConnectorCallState.Expired),

@@ -1,6 +1,8 @@
 import { createHmac } from 'node:crypto'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
@@ -151,4 +153,119 @@ export function pdf(text: string): Buffer {
       `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`,
     'ascii',
   )
+}
+
+/** A call to PNMT's API in the page's session, with the XSRF token unsafe calls echo; fails the test on an error. */
+export async function api<T = unknown>(
+  page: Page,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  data?: unknown,
+): Promise<T> {
+  const xsrf = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? ''
+  const response = await page.request.fetch(path, {
+    method,
+    data,
+    headers: { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) },
+  })
+  expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBeTruthy()
+  return (response.status() === 204 ? null : await response.json()) as T
+}
+
+/** A server whose agent `pnmtd agent simulate` plays, on a host of its own (see {@link simulatedServer}). */
+export interface SimulatedServer {
+  /** The host's name, also the server's host name: "e2e-rb-lin". */
+  host: string
+  hostId: string
+  sensorId: string
+  /** As PNMT lists it: "e2e-rb-lin / Linux". */
+  label: string
+  /** The simulator's output so far. */
+  log: () => string
+  /** Deletes the server (which revokes its agent and ends the simulator), then its host. */
+  remove: () => Promise<void>
+}
+
+interface ServerRow {
+  sensorId: string
+  connected: boolean
+  name: string
+  agentVersion: string | null
+}
+
+/**
+ * A server online for the tests that need one (docs/fix-run1-plan.md §7.3, §8.4): a new host and a join token through the API, then
+ * tools/e2e.sh starts `pnmtd agent simulate` with them in the app container (E2E_SIM_DIR). Answers once the server is online, or once
+ * it went offline again for one with `--count` (it stops after so many heartbeats). Its flags as the simulator takes them:
+ * `--allow-reboot`, `--no-reboot`, `--allow-remote-update`, `--count 1`.
+ */
+export async function simulatedServer(
+  page: Page,
+  host: string,
+  platform: 'Linux' | 'Windows',
+  flags: string[] = [],
+): Promise<SimulatedServer> {
+  const dir = process.env.E2E_SIM_DIR
+  if (!dir) throw new Error('E2E_SIM_DIR (simulated agents): tools/e2e.sh sets it.')
+  const created = await api<{ id: string }>(page, 'POST', '/api/v1/hosts', { name: host, enabled: true })
+  const token = await api<{ token: string }>(page, 'POST', '/api/v1/agents/join-tokens', {
+    hostId: created.id,
+    name: null,
+    validHours: 1,
+    platform,
+  })
+  const args = ['--platform', platform.toLowerCase(), '--token', token.token, '--hostname', host, ...flags]
+  writeFileSync(join(dir, `${host}.tmp`), args.join('\n') + '\n')
+  renameSync(join(dir, `${host}.tmp`), join(dir, `${host}.args`))
+  const logFile = join(dir, `${host}.log`)
+  const log = () => (existsSync(logFile) ? readFileSync(logFile, 'utf8') : '')
+  const once = flags.includes('--count')
+  let row: ServerRow | undefined
+  const online = expect
+    .poll(
+      async () => {
+        const list = await api<{ items: ServerRow[] }>(page, 'GET', `/api/v1/agents/servers?hostId=${created.id}`)
+        row = list.items[0]
+        if (!row) return 'waiting'
+        if (!once) return row.connected ? 'online' : 'joined'
+        // --count: online for its heartbeats, then offline with what it reported.
+        const detail = await api<{ heartbeat: unknown }>(page, 'GET', `/api/v1/agents/servers/${row.sensorId}`)
+        return !row.connected && detail.heartbeat ? 'reported' : 'joined'
+      },
+      { message: `the simulated ${host} to come online`, timeout: 90_000, intervals: [1_000] },
+    )
+    .toBe(once ? 'reported' : 'online')
+  await online.catch((e: Error) => {
+    throw new Error(`${e.message}\nThe simulator's output:\n${log()}`)
+  })
+  const server = row!
+  return {
+    host,
+    hostId: created.id,
+    sensorId: server.sensorId,
+    label: `${host} / ${server.name}`,
+    log,
+    remove: async () => {
+      await api(page, 'DELETE', `/api/v1/sensors/${server.sensorId}`)
+      await api(page, 'DELETE', `/api/v1/hosts/${created.id}`)
+    },
+  }
+}
+
+/**
+ * After a spec of rollouts (docs/fix-run1-plan.md §8.4), also one that failed half way: its rollouts that haven't ended are stopped and its
+ * presets deleted, by a part of their names only the spec uses.
+ */
+export async function endRollouts(page: Page, search: string) {
+  const list = await api<{ items: { id: string; state: string }[] }>(
+    page,
+    'GET',
+    `/api/v1/rollouts?search=${encodeURIComponent(search)}&pageSize=100`,
+  )
+  for (const r of list.items.filter((r) => ['Scheduled', 'Running', 'Paused'].includes(r.state))) {
+    await api(page, 'POST', `/api/v1/rollouts/${r.id}/stop`)
+  }
+  const presets = await api<{ id: string; name: string }[]>(page, 'GET', '/api/v1/rollouts/presets')
+  for (const p of presets.filter((p) => p.name.includes(search)))
+    await api(page, 'DELETE', `/api/v1/rollouts/presets/${p.id}`)
 }

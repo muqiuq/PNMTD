@@ -1,4 +1,5 @@
 import { call, client, readCookie, type Schemas } from './client'
+import { isSuccessCode } from './statusCodes'
 
 /**
  * Licences & services' calls (docs/licences-plan.md §10.1): the items, their hosts, links, renewals, charges, documents and keys; the
@@ -351,7 +352,7 @@ export type VerdictTone = 'ok' | 'warn' | 'danger' | 'none'
 
 export function verdictTone(code: number | null | undefined): VerdictTone {
   if (code === null || code === undefined) return 'none'
-  if (code < 400) return 'ok'
+  if (isSuccessCode(code)) return 'ok'
   return code === 446 || code === 448 ? 'danger' : 'warn'
 }
 

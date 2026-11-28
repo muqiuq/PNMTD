@@ -39,7 +39,27 @@ public static class ServerRights
         return new AgentRightsSummary(Cuts.Cut(rights.Source ?? "", 20), Cuts.CutOrNull(rights.Problem, 500), rights.KeyRemoval, List(rights.KeyRemovalUsers),
             Math.Max(0, rights.ProtectedKeys), List(rights.WritablePaths), rights.Scripts, List(rights.ScriptRunAs), Math.Max(0, rights.AllowedScriptHashes),
             Math.Clamp(rights.MaxScriptTimeoutMinutes, 0, 24 * 60), rights.SudoCommands, rights.CronCommands,
-            rights.Warnings is { Count: > 0 } warnings ? List(warnings, 20) : null, rights.OsUpdates);
+            rights.Warnings is { Count: > 0 } warnings ? List(warnings, 20) : null, rights.OsUpdates,
+            // docs/fix-run1-plan.md §7.2: only times and days PNMT can read.
+            rights.Reboot is { } reboot
+                ? new RebootRightsSummary(reboot.Allowed, reboot.Anytime, List(reboot.At, 24).Where(t => LocalSchedule.TryParseTime(t, out _)).ToList(),
+                    List(reboot.Days, 7).Where(d => LocalSchedule.ParseDay(d) is not null).ToList())
+                : null,
+            rights.RemoteUpdate);
+    }
+
+    /// <summary>
+    /// "; reboots at 04:00, every day; updates from PNMT off" (docs/fix-run1-plan.md §7, §8), as the agent words it; nothing from an
+    /// older agent.
+    /// </summary>
+    private static string Remote(AgentRightsSummary rights)
+    {
+        var reboot = rights.Reboot is not { } r ? null
+            : !r.Allowed ? "reboots off"
+            : r.Anytime ? "reboots at any time"
+            : $"reboots {LocalSchedule.Describe(r.At.Select(t => LocalSchedule.TryParseTime(t, out var time) ? time : default).ToList(), r.Days.Select(d => LocalSchedule.ParseDay(d) ?? default).ToList())}";
+        var update = rights.RemoteUpdate is not { } u ? null : u.Allowed ? "updates from PNMT allowed" : "updates from PNMT off";
+        return string.Concat(new[] { reboot, update }.Where(p => p is not null).Select(p => "; " + p));
     }
 
     /// <summary>"; OS updates: update, upgrade and full upgrade allowed" (docs/linux-os-updates-plan.md §3), as the agent words it; nothing from an older agent.</summary>
@@ -71,8 +91,14 @@ public static class ServerRights
     /// One line, as the agent's own log and <c>pnmt-agent config check</c> say it: "key removal allowed for deploy, www (2 protected
     /// keys); scripts off"; a refused file: "config.yaml refused (not owned by root): everything off".
     /// </summary>
-    public static string Describe(AgentRightsSummary rights)
+    public static string Describe(AgentRightsSummary rights, AgentPlatform platform = AgentPlatform.Linux)
     {
+        if (platform == AgentPlatform.Windows)
+        {
+            // docs/fix-run1-plan.md §7.2: remote-policy.json, the window's Remote tab; scripts keep their own policy.
+            return IsRefused(rights) ? $"remote-policy.json refused{(rights.Problem is { } p ? $" ({p})" : "")}: reboots and updates from PNMT off"
+                : Remote(rights).TrimStart(';', ' ') + (string.Equals(rights.Source, "defaults", StringComparison.OrdinalIgnoreCase) ? " (nothing set in the Remote tab: the defaults)" : "");
+        }
         if (IsRefused(rights))
         {
             return $"config.yaml refused{(rights.Problem is { } problem ? $" ({problem})" : "")}: everything off";
@@ -94,6 +120,6 @@ public static class ServerRights
             collect.Add("crontab lines in full");
         }
         var defaults = string.Equals(rights.Source, "defaults", StringComparison.OrdinalIgnoreCase) ? " (no config.yaml: the defaults)" : "";
-        return $"{keys}; {scripts}" + (collect.Count > 0 ? $"; collects {string.Join(" and ", collect)}" : "") + OsUpdates(rights.OsUpdates) + defaults;
+        return $"{keys}; {scripts}" + (collect.Count > 0 ? $"; collects {string.Join(" and ", collect)}" : "") + OsUpdates(rights.OsUpdates) + Remote(rights) + defaults;
     }
 }

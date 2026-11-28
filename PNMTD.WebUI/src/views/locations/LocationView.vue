@@ -114,6 +114,9 @@ const tabs = computed(() => [
     : []),
   { key: 'history', label: 'History', to: { name: 'location', params: { id: id.value, tab: 'history' } } },
 ])
+/** "2 failing", or "1 warning" (docs/fix-run1-plan.md §3.2) when none fails; the state's own word otherwise. */
+const hostsLabel = (c: S['LocationHostCounts']) =>
+  c.failing ? `${c.failing} failing` : c.warning ? `${c.warning} warning` : undefined
 const crumbs = computed(() => [
   { label: 'Locations', to: { name: 'locations' } },
   ...(location.value?.ancestors ?? []).map((a) => ({ label: a.name, to: { name: 'location', params: { id: a.id } } })),
@@ -206,10 +209,7 @@ async function fillIn() {
     <template v-else>
       <PageHeader :title="location.name" :crumbs="crumbs">
         <template #status>
-          <StatusBadge
-            :status="location.state"
-            :label="location.hostCounts.failing ? `${location.hostCounts.failing} failing` : undefined"
-          />
+          <StatusBadge :status="location.state" :label="hostsLabel(location.hostCounts)" />
           <span class="muted"
             >{{ location.hostCounts.total }} host{{ location.hostCounts.total === 1 ? '' : 's' }}</span
           >
@@ -266,11 +266,7 @@ async function fillIn() {
             <ul v-if="location.subLocations.length" class="subs">
               <li v-for="sub in location.subLocations" :key="sub.id">
                 <RouterLink :to="{ name: 'location', params: { id: sub.id } }" class="sub">
-                  <StatusBadge
-                    :status="sub.state"
-                    icon-only
-                    :label="sub.hosts.failing ? `${sub.hosts.failing} failing` : undefined"
-                  />
+                  <StatusBadge :status="sub.state" icon-only :label="hostsLabel(sub.hosts)" />
                   <span class="name ellipsis">{{ sub.name }}</span>
                   <span class="muted ellipsis">{{ sub.description }}</span>
                   <span class="muted count">{{ sub.hosts.total }} host{{ sub.hosts.total === 1 ? '' : 's' }}</span>

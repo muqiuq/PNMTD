@@ -51,13 +51,15 @@ public sealed record Hello(
     bool RestartedAfterCrash = false,
     string? EncryptionKey = null,
     AgentPlatform Platform = AgentPlatform.Windows,
-    AgentRightsSummary? Rights = null);
+    AgentRightsSummary? Rights = null,
+    AgentLastUpdate? LastUpdate = null);
 
 /// <summary>
 /// What the server's own configuration allows PNMT (docs/linux-sensor-plan.md §4.6): in the hello, which PNMT shows and uses to
 /// grey out what a server refuses. On Linux from /etc/pnmt-agent/config.yaml; <see cref="Source"/> says whether the file was
 /// applied (<c>config.yaml</c>), missing (<c>defaults</c>) or refused (<c>refused</c>, with <see cref="Problem"/>): a refused
-/// file grants nothing.
+/// file grants nothing. Reboots and updates from PNMT (docs/fix-run1-plan.md §7, §8) come from both platforms; on Windows from the
+/// window's Remote tab (<c>remote-policy.json</c>), the rest off there.
 /// </summary>
 public sealed record AgentRightsSummary(
     string Source,
@@ -73,7 +75,9 @@ public sealed record AgentRightsSummary(
     bool SudoCommands,
     bool CronCommands,
     IReadOnlyList<string>? Warnings = null,
-    OsUpdatesRightsSummary? OsUpdates = null);
+    OsUpdatesRightsSummary? OsUpdates = null,
+    RebootRightsSummary? Reboot = null,
+    RemoteUpdateRightsSummary? RemoteUpdate = null);
 
 /// <summary>
 /// The configuration (§3.6): sent signed in <c>welcome</c> after the hello, and as <c>config</c> when it changes. The agent
@@ -97,7 +101,11 @@ public sealed record AccessConfig(int AggregateMinutes = 10, int MaxBatch = 500)
 /// <summary>An interactive session now: who, how (Console, Rdp), its state.</summary>
 public sealed record SessionInfo(string User, string Kind, string State, string? ClientAddress = null, DateTimeOffset? LogonAt = null);
 
-/// <summary>Every minute (§3.5): about 500 bytes.</summary>
+/// <summary>
+/// Every minute (§3.5): about 500 bytes. From docs/fix-run1-plan.md §7.2: the reboot PNMT asked for while it waits
+/// (<see cref="PendingReboot"/>), and when the next reboot the machine allows would be (<see cref="NextRebootAt"/>, its local time with
+/// its offset; null when reboots are off or allowed at any time).
+/// </summary>
 public sealed record Heartbeat(
     DateTimeOffset AgentTime,
     DateTimeOffset BootTime,
@@ -112,7 +120,9 @@ public sealed record Heartbeat(
     string AgentVersion,
     int ProblemsSinceLast,
     string? Hostname = null,
-    string? LastShutdown = null);
+    string? LastShutdown = null,
+    PendingReboot? PendingReboot = null,
+    DateTimeOffset? NextRebootAt = null);
 
 /// <summary>A section (§4): its name, schema version, hash, when it was collected, the data, and the collector's errors.</summary>
 public sealed record SectionMessage(string Name, int SchemaVersion, string Hash, DateTimeOffset CollectedAt, JsonElement Data, IReadOnlyList<string>? Errors = null);
@@ -135,8 +145,8 @@ public sealed record AgentProblem(
 /// <summary>Problems in one message: those buffered while offline arrive together.</summary>
 public sealed record ProblemBatch(IReadOnlyList<AgentProblem> Problems);
 
-/// <summary>Agent → PNMTD: the answer to a signed request.</summary>
-public sealed record Ack(string RequestId, bool Ok, string? Error = null);
+/// <summary>Agent → PNMTD: the answer to a signed request; <see cref="At"/> the time it chose (<c>reboot-request</c>: when it reboots).</summary>
+public sealed record Ack(string RequestId, bool Ok, string? Error = null, DateTimeOffset? At = null);
 
 /// <summary>Agent → PNMTD: the last lines of its log file, for <c>send-log</c>.</summary>
 public sealed record LogLines(string RequestId, IReadOnlyList<string> Lines);

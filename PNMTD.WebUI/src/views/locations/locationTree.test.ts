@@ -17,7 +17,7 @@ const item = (id: string, parentId: string | null, path: string, patch: Partial<
   path,
   depth: path.split(' › ').length,
   state: 'Ok',
-  hosts: { total: 0, failing: 0, own: 0 },
+  hosts: { total: 0, failing: 0, own: 0, warning: 0 },
   subLocations: 0,
   fieldsFilled: 0,
   inheritedFields: [],

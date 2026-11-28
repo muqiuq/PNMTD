@@ -16,13 +16,17 @@ public sealed record UpdateCandidate(string File, string Version, string? Source
 /// <summary>PNMT has nothing newer than this agent: the update says so and exits 0.</summary>
 public sealed class AlreadyUpToDateException(string message) : Exception(message);
 
+/// <summary>The new version didn't run, and the previous one runs again (§6.2, step 7): an update PNMT asked for records it as rolled back.</summary>
+public sealed class RolledBackException(string message) : InvalidOperationException(message);
+
 /// <summary>
 /// The update's platform-neutral half (docs/agent-update-plan.md §6.1, §6.2), for both agents: PNMT's signed manifest for this
 /// platform (<c>GET /agent/v1/download?platform=</c>), checked against the key pinned at the join and its expiry, so a
 /// TLS-inspecting proxy can neither hand over another binary nor replay an old manifest; this architecture's file, downloaded
 /// and checked against the manifest's size and SHA-256; and what the new binary's <c>version</c> must answer. Each platform
 /// installs the file itself (Linux with systemd, Windows with the service manager). <b>Only the command line and the window call
-/// this</b>, never the service: an update starts on the machine (§7).
+/// this</b>, never the service: an update starts on the machine (§7), or, where the machine allows it, PNMT asks for one and
+/// <see cref="RemoteUpdateFeature"/> starts the command line's updater outside the service (docs/fix-run1-plan.md §8.1).
 /// </summary>
 public static class AgentUpdate
 {

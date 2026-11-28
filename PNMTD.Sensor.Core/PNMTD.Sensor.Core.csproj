@@ -15,6 +15,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The reboots' and remote updates' decisions with a fake clock and folder (docs/fix-run1-plan.md §13, step 6). -->
+    <InternalsVisibleTo Include="PNMTD.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- BackgroundService, logging and DI. The version the agents' hosting packages bring (10.0.15), set here and not in
          Directory.Packages.props: a central entry would pin it transitively in PNMTD.Tests too and change its lock file. -->
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" VersionOverride="10.0.15" />

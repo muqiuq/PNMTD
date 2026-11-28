@@ -30,13 +30,13 @@ public sealed class NetworkMapService(PnmtdDbContext db, LocationTree locations,
         var connections = await db.NetworkConnections.AsNoTracking().ToListAsync(ct);
         var states = await StatesAsync(d, ct);
 
-        // Routers: all, those of the chosen locations, or the failing ones.
+        // Routers: all, those of the chosen locations, or the failing and warning ones (docs/fix-run1-plan.md §3.3).
         var mode = (query.Routers ?? "all").Trim().ToLowerInvariant();
         var routerLocations = Within(d, query.RouterLocationIds);
         var routers = d.Routers.Values.Where(r => mode switch
         {
             "locations" => r.LocationId is { } l && routerLocations.Contains(l),
-            "problems" => states.GetValueOrDefault($"router:{r.SensorId}") is "Failing",
+            "problems" => states.GetValueOrDefault($"router:{r.SensorId}") is "Failing" or "Warning",
             _ => true,
         }).ToList();
 

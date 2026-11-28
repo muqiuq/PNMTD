@@ -53,7 +53,7 @@ const adding = ref(false)
 const editing = ref(false)
 
 const status = (state: string): Status =>
-  (['Ok', 'Failing', 'NoData', 'Ignored', 'Disabled'] as const).find((s) => s === state) ?? 'NoData'
+  (['Ok', 'Failing', 'Warning', 'NoData', 'Ignored', 'Disabled'] as const).find((s) => s === state) ?? 'NoData'
 const nodeById = (id: string) => props.graph.nodes.find((n) => n.id === id)
 const canEdit = computed(() => session.can('NetworkMap', 'Edit'))
 const canScan = computed(() => session.can('Commands', 'Run') || session.can('NetworkMap', 'Manage'))
@@ -507,6 +507,11 @@ h2 {
 .avatar.state-Failing {
   border-color: var(--pnmt-fail);
   background: var(--pnmt-fail-soft);
+}
+
+.avatar.state-Warning {
+  border-color: var(--pnmt-warn);
+  background: var(--pnmt-warn-soft);
 }
 
 .avatar.link-avatar {

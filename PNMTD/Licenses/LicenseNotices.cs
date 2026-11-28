@@ -50,7 +50,7 @@ public abstract class LicenseNotice(IConfiguration configuration) : IUserNotific
             }
             var renewed = item.VerdictCode == PNMTStatusCodes.LICENSE_RENEWED && batch.Rows.Any(r => r.SubjectId == item.Id
                 && r.Detail?.StartsWith("Renewed automatically", StringComparison.Ordinal) == true);
-            if (item.VerdictCode is not >= 400 && !renewed)
+            if (!LicenseQueries.NotOk(item.VerdictCode) && !renewed)
             {
                 continue;
             }

@@ -36,6 +36,7 @@ public sealed class MonitoringQueriesTests
     public void Cleanup()
     {
         Clock.Provider = TimeProvider.System;
+        db.Sensors.Where(s => s.ParentId == hostId).ExecuteUpdate(u => u.SetProperty(s => s.OlderSiblingId, (Guid?)null));
         db.Hosts.Where(h => h.Id == hostId).ExecuteDelete();
         db.Dispose();
     }
@@ -162,5 +163,102 @@ public sealed class MonitoringQueriesTests
         Assert.AreEqual(Local(14, 2), changes.Single(c => c.SensorId == s && c.Code == 200).FailingSince);
         Assert.AreEqual(Local(12, 6), changes.Single(c => c.SensorId == r).FailingSince);
         Assert.IsNull(changes.First().FailingSince);
+    }
+
+    // --- the Warning state (docs/fix-run1-plan.md §3.2, §3.3) -------------------------------------------------------------
+
+    [TestMethod]
+    public async Task AWarningIsAStateOfItsOwnAndCountsAsUp()
+    {
+        // OK from the 13th at noon, a warning from midnight to noon on the 14th, then failing until 18:00, OK since.
+        var s = Sensor(SensorType.SIMPLE, (Local(13, 12), 200), (Local(14, 0), 954), (Local(14, 12), 454), (Local(14, 18), 200));
+        var warning = Sensor(SensorType.SIMPLE, (Local(14, 1), 200), (Local(14, 2), 954), (Local(14, 3), 999));
+
+        var days = await Reader().DaysAsync([s], 5, default);
+        // The 14th: 12 hours warning (up), 6 failing, 6 OK.
+        CollectionAssert.AreEqual(new double?[] { null, null, 1.0, 0.75, 1.0 }, days.Values(s));
+
+        var latest = await new MonitoringQueries(db).LatestAsync([warning], default);
+        Assert.AreEqual(999, latest[warning].LastCode);
+        Assert.AreEqual(Local(14, 2), latest[warning].FailingSince, "not OK since the first warning");
+        var snapshot = await Reader().SnapshotAsync(x => x.Id == warning, default);
+        Assert.AreEqual(PNMTD.Api.V1.Contracts.SensorState.Warning, snapshot.Sensors[warning].State);
+    }
+
+    [TestMethod]
+    public async Task StateChangesTellWarningsAndKeepTheStartOfNotOk()
+    {
+        // OK, then a warning, then failing, then OK: three changes; the recovery's start is the warning.
+        var s = Sensor(SensorType.SIMPLE, (Local(13, 0), 200), (Local(14, 2), 954), (Local(14, 3), 960), (Local(14, 4), 454), (Local(14, 6), 200));
+        // Failing since before the window, a warning within it, then OK: the start is looked up before the window.
+        var r = Sensor(SensorType.SIMPLE, (Local(12, 0), 200), (Local(12, 6), 500), (Local(14, 6), 954), (Local(14, 8), 201));
+
+        var changes = await new MonitoringQueries(db).StateChangesAsync([s, r], Local(14, 0), Local(15, 12), 50, default);
+
+        CollectionAssert.AreEqual(
+            new[] { (r, Local(14, 8), 201, 954), (r, Local(14, 6), 954, 500), (s, Local(14, 6), 200, 454), (s, Local(14, 4), 454, 960), (s, Local(14, 2), 954, 200) },
+            changes.Select(c => (c.SensorId, c.At, c.Code, c.PreviousCode)).OrderByDescending(c => c.At).ThenBy(c => c.SensorId == r ? 0 : 1).ToArray());
+        Assert.AreEqual(Local(14, 2), changes.Single(c => c.SensorId == s && c.Code == 200).FailingSince);
+        Assert.AreEqual(Local(12, 6), changes.Single(c => c.SensorId == r && c.Code == 201).FailingSince);
+        Assert.IsTrue(changes.Where(c => c.Code != 200 && c.Code != 201).All(c => c.FailingSince is null));
+    }
+
+    [TestMethod]
+    public async Task AHostAndAnEncapsulatedParentTakeTheWorstState()
+    {
+        var parent = Sensor(SensorType.ENCAPSULADED);
+        var ok = Sensor(SensorType.SIMPLE, (Local(14, 1), 200));
+        var warns = Sensor(SensorType.SIMPLE, (Local(14, 1), 200), (Local(14, 2), 954));
+        var fails = Sensor(SensorType.SIMPLE, (Local(14, 3), 500));
+        await db.Sensors.Where(x => x.Id == ok || x.Id == warns).ExecuteUpdateAsync(u => u.SetProperty(x => x.OlderSiblingId, parent));
+
+        var snapshot = await Reader().SnapshotAsync(x => x.ParentId == hostId, default);
+        Assert.AreEqual(PNMTD.Api.V1.Contracts.SensorState.Warning, snapshot.Sensors[parent].State, "Ok and Warning children: Warning");
+        Assert.AreEqual(954, snapshot.Sensors[parent].LastCode);
+        Assert.AreEqual(Local(14, 2), snapshot.Sensors[parent].FailingSince);
+        Assert.AreEqual(PNMTD.Api.V1.Contracts.HostState.Failing, MonitoringSnapshot.HostStateOf(true, snapshot.OfHost(hostId)), "a failure wins");
+        var counts = MonitoringSnapshot.Count(snapshot.Sensors.Values);
+        Assert.AreEqual((1, 1, 1, 3), (counts.Ok, counts.Warning, counts.Failing, counts.Total), "the parent isn't counted");
+
+        await db.Sensors.Where(x => x.Id == fails).ExecuteUpdateAsync(u => u.SetProperty(x => x.OlderSiblingId, parent));
+        snapshot = await Reader().SnapshotAsync(x => x.ParentId == hostId, default);
+        Assert.AreEqual(PNMTD.Api.V1.Contracts.SensorState.Failing, snapshot.Sensors[parent].State, "Failing beats Warning");
+        Assert.AreEqual(500, snapshot.Sensors[parent].LastCode);
+
+        await db.Sensors.Where(x => x.Id == fails).ExecuteUpdateAsync(u => u.SetProperty(x => x.Enabled, false));
+        snapshot = await Reader().SnapshotAsync(x => x.ParentId == hostId, default);
+        Assert.AreEqual(PNMTD.Api.V1.Contracts.HostState.Warning, MonitoringSnapshot.HostStateOf(true, snapshot.OfHost(hostId)), "no failure: Warning");
+    }
+
+    /// <summary>docs/fix-run1-plan.md §3.1: <see cref="Lib.Models.StatusCodeRules.KindOf"/> and its SQL agree for every code from 0 to 1100.</summary>
+    [TestMethod]
+    public async Task TheSqlRuleAgreesWithKindOf()
+    {
+        var kinds = await db.Database.SqlQueryRaw<SqlKind>(
+            $"SELECT c AS \"Code\", {Lib.Models.StatusCodeRules.Sql("c")} AS \"Kind\" FROM generate_series(0, 1100) AS c").ToListAsync();
+        Assert.AreEqual(1101, kinds.Count);
+        foreach (var k in kinds)
+        {
+            Assert.AreEqual((int)Lib.Models.StatusCodeRules.KindOf(k.Code), k.Kind, $"code {k.Code}");
+        }
+    }
+
+    [TestMethod]
+    public void KindOfAtTheEdges()
+    {
+        var expected = new[] { (0, "Success"), (201, "Success"), (399, "Success"), (400, "Failure"), (899, "Failure"), (900, "Warning"), (954, "Warning"),
+            (999, "Warning"), (1000, "Failure"), (-1, "Success") };
+        foreach (var (code, kind) in expected)
+        {
+            Assert.AreEqual(kind, Lib.Models.StatusCodeRules.KindOf(code).ToString(), $"code {code}");
+        }
+        Assert.AreEqual(PNMTD.Api.V1.Contracts.SensorState.Warning, MonitoringSnapshot.StateOf(954));
+        Assert.AreEqual(PNMTD.Api.V1.Contracts.SensorState.Failing, MonitoringSnapshot.StateOf(1000));
+    }
+
+    private sealed class SqlKind
+    {
+        public int Code { get; set; }
+        public int Kind { get; set; }
     }
 }

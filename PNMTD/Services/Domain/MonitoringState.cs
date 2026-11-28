@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Data;
 using PNMTD.Lib.Helper;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Models.Db;
 
@@ -41,7 +42,10 @@ public sealed class SensorStatus(SensorInfo info)
     public bool IsContainer => Info.Type == SensorType.ENCAPSULADED;
 
     /// <summary>Counted in the summary, the problems and uptime: not a container, not disabled, not ignored.</summary>
-    public bool IsActive => !IsContainer && State is SensorState.Ok or SensorState.Failing or SensorState.NoData;
+    public bool IsActive => !IsContainer && State is SensorState.Ok or SensorState.Warning or SensorState.Failing or SensorState.NoData;
+
+    /// <summary>Not OK: failing or warning (docs/fix-run1-plan.md §3.2).</summary>
+    public bool IsProblem => State is SensorState.Failing or SensorState.Warning;
 
     public SensorSummary ToSummary() => new(Info.Id, Info.Name, Info.Type, Info.Enabled, Info.Ignore, State,
         LastCode, LastMessage, LastEventAt, FailingSince, Children.Count);
@@ -50,7 +54,7 @@ public sealed class SensorStatus(SensorInfo info)
 /// <summary>
 /// The states of a set of sensors (see <see cref="SensorState"/> for the rules). Children of an
 /// ENCAPSULADED sensor inherit its Disabled and Ignore; the parent takes the worst state of its
-/// active children.
+/// active children: Failing, then Warning, then Ok (docs/fix-run1-plan.md §3.2).
 /// </summary>
 public sealed class MonitoringSnapshot
 {
@@ -100,21 +104,31 @@ public sealed class MonitoringSnapshot
         {
             return SensorState.NoData;
         }
-        return code <= Lib.Models.Poco.EventEntityPoco.END_OF_SUCCESS_CODES ? SensorState.Ok : SensorState.Failing;
+        return StateOf(code);
     }
+
+    /// <summary>A code's state (docs/fix-run1-plan.md §3.2): Ok, Warning or Failing, by <see cref="StatusCodeRules"/>.</summary>
+    public static SensorState StateOf(int code) => StatusCodeRules.KindOf(code) switch
+    {
+        CodeKind.Success => SensorState.Ok,
+        CodeKind.Warning => SensorState.Warning,
+        _ => SensorState.Failing,
+    };
 
     private static void ResolveContainer(SensorStatus container)
     {
-        var active = container.Children.Where(c => c.State is SensorState.Ok or SensorState.Failing).ToList();
-        var failing = active.Where(c => c.State == SensorState.Failing).ToList();
+        var active = container.Children.Where(c => c.State is SensorState.Ok or SensorState.Warning or SensorState.Failing).ToList();
+        // The worst of them: Failing, then Warning (docs/fix-run1-plan.md §3.2).
+        var worst = active.Any(c => c.State == SensorState.Failing) ? SensorState.Failing : SensorState.Warning;
+        var bad = active.Where(c => c.State == worst).ToList();
         container.LastEventAt = container.Children.Max(c => c.LastEventAt);
-        if (failing.Count > 0)
+        if (bad.Count > 0)
         {
-            var newest = failing.MaxBy(c => c.LastEventAt)!;
-            container.State = SensorState.Failing;
+            var newest = bad.MaxBy(c => c.LastEventAt)!;
+            container.State = worst;
             container.LastCode = newest.LastCode;
             container.LastMessage = newest.LastMessage;
-            container.FailingSince = failing.Min(c => c.FailingSince);
+            container.FailingSince = active.Where(c => c.IsProblem).Min(c => c.FailingSince);
         }
         else if (active.Count > 0)
         {
@@ -126,19 +140,20 @@ public sealed class MonitoringSnapshot
 
     public static SensorCounts Count(IEnumerable<SensorStatus> sensors)
     {
-        int ok = 0, failing = 0, noData = 0, ignored = 0, disabled = 0;
+        int ok = 0, warning = 0, failing = 0, noData = 0, ignored = 0, disabled = 0;
         foreach (var s in sensors.Where(s => !s.IsContainer))
         {
             switch (s.State)
             {
                 case SensorState.Ok: ok++; break;
+                case SensorState.Warning: warning++; break;
                 case SensorState.Failing: failing++; break;
                 case SensorState.NoData: noData++; break;
                 case SensorState.Ignored: ignored++; break;
                 default: disabled++; break;
             }
         }
-        return new SensorCounts(ok, failing, noData, ignored, disabled);
+        return new SensorCounts(ok, failing, noData, ignored, disabled, warning);
     }
 
     public static HostState HostStateOf(bool hostEnabled, IEnumerable<SensorStatus> sensors)
@@ -151,6 +166,10 @@ public sealed class MonitoringSnapshot
         if (active.Any(s => s.State == SensorState.Failing))
         {
             return HostState.Failing;
+        }
+        if (active.Any(s => s.State == SensorState.Warning))
+        {
+            return HostState.Warning;
         }
         return active.Any(s => s.State == SensorState.Ok) ? HostState.Ok : HostState.NoData;
     }

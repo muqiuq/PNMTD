@@ -14,8 +14,8 @@ defineProps<{ data: BoardElementData; fit: boolean; time: BoardTime }>()
       <span class="board-muted when">{{ time.when(item.at) }}</span>
       <span
         class="board-dot"
-        :data-tone="item.success ? 'ok' : 'fail'"
-        :title="item.success ? 'OK again' : 'failing'"
+        :data-tone="item.success ? 'ok' : item.kind === 'Warning' ? 'warn' : 'fail'"
+        :title="item.success ? 'OK again' : item.kind === 'Warning' ? 'warning' : 'failing'"
       />
       <span class="board-grow">{{ item.host }} / {{ item.sensor }}</span>
     </template>

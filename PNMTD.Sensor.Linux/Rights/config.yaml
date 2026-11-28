@@ -26,3 +26,13 @@ os_updates:                     # on unless set to false here (docs/linux-os-upd
   upgrade: true                 # PNMT may run apt-get upgrade --with-new-pkgs when a person asks in its OS updates tab
   full_upgrade: true            # ... and apt-get full-upgrade, which may remove packages (Proxmox VE needs it)
   changelogs: true              # fetch the pending packages' changelogs, to find the CVEs they fix
+
+reboot:                         # on unless set to false here (docs/fix-run1-plan.md §7)
+  allowed: true                 # PNMT may reboot this server
+  anytime: false                # true: right away, with a minute's notice; false: only at the times below
+  at: ["04:00"]                 # local times a reboot PNMT asks for waits for
+  days: []                      # only on these days, e.g. [sat, sun]; empty: every day
+
+agent_update:                   # off unless set to true here (docs/fix-run1-plan.md §8)
+  remote: false                 # PNMT may update this agent to the version it offers: signed with PNMT's key from the join,
+                                # and rolled back if it doesn't run within 30 seconds. pnmt-agent update works either way

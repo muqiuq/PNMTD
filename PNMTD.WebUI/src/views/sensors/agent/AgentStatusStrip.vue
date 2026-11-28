@@ -4,10 +4,22 @@ import { computed } from 'vue'
 import type { S } from '@/api/resources'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { connection, skewText, uptime } from '@/views/admin/servers/agentFormat'
+import { updatingText } from '@/views/admin/servers/rollouts/rolloutFormat'
+import { openSeverity, toAcknowledgeText } from '../alarms/alarmsFormat'
+import { useSensorAlarms } from '../alarms/useSensorAlarms'
+import PendingReboot from './PendingReboot.vue'
 
-/** A server's state at a glance (docs/windows-sensor-plan.md §10.2), on either platform: the connection, the OS, uptime, the agent. */
+/**
+ * A server's state at a glance (docs/windows-sensor-plan.md §10.2), on either platform: the connection, the OS, uptime, the agent;
+ * its open alarms, "2 alarms to acknowledge", linking to the Overview (docs/fix-run1-plan.md §4.3); and the reboot PNMT asked for
+ * while it waits, with Cancel (§7.3); while a rollout updates it, "Updating (rollout "Night")", linking to the rollout (§8.4.3).
+ */
 const props = defineProps<{ server: S['AgentServerDetail'] | undefined }>()
 const item = computed(() => props.server?.server)
+const { open } = useSensorAlarms(
+  computed(() => props.server?.server.sensorId ?? ''),
+  computed(() => !!props.server),
+)
 </script>
 
 <template>
@@ -40,6 +52,16 @@ const item = computed(() => props.server?.server)
       <span class="value">{{ uptime(item.bootTime) ?? '–' }}</span>
       <span v-if="server.heartbeat?.rebootPending" class="small warn">reboot pending</span>
     </div>
+    <div v-if="server.rollout" class="cell">
+      <span class="label">Rollout</span>
+      <RouterLink :to="{ name: 'rollout', params: { id: server.rollout.id } }" class="value">
+        <Tag :value="updatingText(server.rollout)" icon="pi pi-forward" severity="info" />
+      </RouterLink>
+    </div>
+    <div v-if="server.remote?.reboot.pending" class="cell">
+      <span class="label">Reboot from PNMT</span>
+      <span class="value"><PendingReboot :server="server" compact /></span>
+    </div>
     <div v-if="server.heartbeat" class="cell">
       <span class="label">Load</span>
       <span class="value"
@@ -49,6 +71,12 @@ const item = computed(() => props.server?.server)
       <span v-if="server.heartbeat.lowestVolume" class="muted small"
         >{{ server.heartbeat.lowestVolume }} {{ server.heartbeat.lowestVolumeFreePercent?.toFixed(0) }} % free</span
       >
+    </div>
+    <div v-if="open.length" class="cell">
+      <span class="label">Alarms</span>
+      <RouterLink :to="{ name: 'sensor', params: { id: item.sensorId } }" class="value">
+        <Tag :value="toAcknowledgeText(open.length)" :severity="openSeverity(open)" icon="pi pi-bell" />
+      </RouterLink>
     </div>
     <div v-if="skewText(item.clockSkewSeconds)" class="cell">
       <span class="label">Clock</span>

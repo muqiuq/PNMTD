@@ -97,14 +97,13 @@ namespace PNMTD.Tests.Services
             Assert.IsFalse(Db.DnsZones.Any(d => d.Id == dnsZoneEntity.Id));
         }
 
+        /// <summary>The SOA over several lines, as one record (the parser of 1.30 inlined it first; DnsZoneFileTests).</summary>
         [TestMethod]
-        public void InlineSoaRecordTest()
+        public void SoaOverSeveralLinesTest()
         {
-            var soaPart = "( 1681728879 3600 300 1814400 300 )";
+            var soa = new DnsZoneFile(DbTestHelper.DnsExampleZoneFile).Records.Single(r => r.RecordType == DnsZoneResourceType.SOA);
 
-            var inlinedDnsZoneFile = DnsZoneFile.InlineSoaRecord(DbTestHelper.DnsExampleZoneFile);
-
-            Assert.IsTrue(inlinedDnsZoneFile.Contains(soaPart));
+            Assert.AreEqual("ns1.example.com. ns2.example.com. 1681728879 3600 300 1814400 300", soa.Value);
         }
     }
 }

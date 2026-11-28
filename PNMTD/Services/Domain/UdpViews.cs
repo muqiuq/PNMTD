@@ -128,8 +128,7 @@ internal static class UdpViews
     public static void Audit(PnmtdDbContext db, IHttpContextAccessor accessor, string eventType, string detail, AuditTarget? target = null) =>
         AuditLog.Record(db, eventType, detail, AuditWho.From(accessor), target);
 
-    public static (Guid? Id, string? Name) User(IHttpContextAccessor accessor) =>
-        (accessor.HttpContext?.User.UserId(), accessor.HttpContext?.User.Identity?.Name);
+    public static (Guid? Id, string? Name) User(IHttpContextAccessor accessor) => Auth.Actor.Of(accessor) is var a ? (a.Id, a.Username) : default;
 }
 
 /// <summary>Where devices send to, as the UI shows it: Udp:PublicEndpoint, else PublicBaseUrl's (or the request's) host and the port.</summary>

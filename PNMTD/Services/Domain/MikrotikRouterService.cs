@@ -30,10 +30,14 @@ public sealed class MikrotikRouterService(
     WireGuardNetwork wireGuard,
     IHttpContextAccessor accessor,
     AdvisoryFeed advisories,
-    Cookie.CookieSettings cookieSettings)
+    Cookie.CookieSettings cookieSettings,
+    Alarms.SensorAlarmService alarms)
 {
     /// <summary>Set when a change concerns the gateway's peers: <see cref="NotifyGatewayAsync"/> after saving.</summary>
     private bool peersChanged;
+
+    /// <summary>Set when the login warnings ended or relevelled open alarms: <see cref="WriteConditionAsync"/> after saving.</summary>
+    private bool alarmsChanged;
     public const int MaxBackupIntervalHours = 8760;
 
     private static readonly string[] SortFields = ["name", "host", "state", "version", "lastsuccess"];
@@ -66,6 +70,8 @@ public sealed class MikrotikRouterService(
         v.Check(request.SshPort is >= 1 and <= 65535, "mikrotik.sshPort", "Between 1 and 65535.");
         v.Check(request.BackupIntervalHours is null or (>= 1 and <= MaxBackupIntervalHours), "mikrotik.backupIntervalHours",
             $"Off, or between 1 and {MaxBackupIntervalHours} hours (a year).");
+        // docs/fix-run1-plan.md §6.2: the login warnings, with Monitoring: Edit as the router's other settings.
+        request.Logins?.Normalized(v, "mikrotik.logins.");
 
         // The settings that widen what PNMT may do on the router are an Admin's (§3.5, §6.6, §8.4).
         var before = (existing?.ManagementAccess ?? false, existing?.IncludeSecrets ?? false, existing?.Diagnostics ?? false);
@@ -128,6 +134,8 @@ public sealed class MikrotikRouterService(
                 UdpViews.Audit(db, accessor, AuditEvents.MikrotikBackupEncryptionChanged, $"router {sensor.Name}: backups encrypted {(encrypt ? "on" : "off")}");
             }
         }
+        // docs/fix-run1-plan.md §6.2: the login warnings in effect before (off for WireGuard only).
+        var loginsBefore = Alarms.RouterLoginAlarmSettings.Of(router);
         var address = Text.Trimmed(request.Address);
         var source = Text.Trimmed(request.SourceAddress);
         var scriptChanged = router.Mode != request.Mode || router.PnmtSourceAddress != source || router.IncludeSecrets != request.IncludeSecrets
@@ -161,6 +169,30 @@ public sealed class MikrotikRouterService(
         {
             router.ScriptChangedAt = now;
         }
+        // The login warnings (§6.2): left out, as they are. Switched off (or WireGuard only) ends the open login alarms, another level
+        // relevels them; the condition is written once saved.
+        if (request.Logins is { } logins)
+        {
+            router.LoginAlarms = logins.Normalized(new ApiValidator()).Serialize();
+        }
+        if (Alarms.RouterLoginAlarmSettings.Of(router) is var loginsAfter && loginsAfter.Level != loginsBefore.Level)
+        {
+            alarmsChanged |= await Mikrotik.RouterLoginAlarms.FollowAsync(db, sensor.Id, loginsBefore, loginsAfter, ct);
+        }
+    }
+
+    /// <summary>After a router was saved: its condition, when the login warnings changed its open alarms (§6.2).</summary>
+    public async Task WriteConditionAsync(Guid sensorId, CancellationToken ct)
+    {
+        if (!alarmsChanged)
+        {
+            return;
+        }
+        alarmsChanged = false;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await alarms.WriteConditionAsync(db, sensorId, null, ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     /// <summary>
@@ -225,8 +257,11 @@ public sealed class MikrotikRouterService(
             RouterOsVersion = b.RouterOsVersion, Size = b.Size, LineCount = b.LineCount, LinesAdded = b.LinesAdded, LinesRemoved = b.LinesRemoved,
             IncludesSecrets = b.IncludesSecrets, Encrypted = b.Encrypted, EncryptedWith = b.EncryptedWith,
         }).FirstOrDefaultAsync(ct);
+        var sensor = await db.Sensors.AsNoTracking().Where(s => s.Id == sensorId).Select(s => new { s.Interval, s.Enabled }).SingleAsync(ct);
         return Detail(router, installation, latest, wg, retired) with
         {
+            // docs/fix-run1-plan.md §6.1: when the poller takes it next, with its jitter; null while the sensor is off.
+            NextPollAt = sensor.Enabled ? UdpViews.NullableUtc(Mikrotik.RouterPoller.NextPollAt(sensorId, sensor.Interval, router.LastPollAt, Clock.UtcNow)) : null,
             LastExportAt = UdpViews.NullableUtc(router.LastExportAt),
             BackupFailures = router.BackupFailures,
             LastBackupError = router.LastBackupError,
@@ -320,7 +355,8 @@ public sealed class MikrotikRouterService(
             UdpViews.NullableUtc(r.LastPollAt), UdpViews.NullableUtc(r.LastSuccessAt), UdpViews.NullableUtc(r.FailingSince), r.LastError, r.LastErrorCode,
             open.Count > 0, open, warnings, new MikrotikScriptOptions(r.ScriptFirewall, r.ScriptRemovals),
             matched.Select(m => new MikrotikScriptDifference(m.Difference.Id, m.Difference.Text, m.Difference.Admin,
-                m.Acknowledgement is { } a ? new MikrotikDifferenceAcknowledgement(a.ByName, a.Reason, Clock.AsUtc(a.At)) : null)).ToList());
+                m.Acknowledgement is { } a ? new MikrotikDifferenceAcknowledgement(a.ByName, a.Reason, Clock.AsUtc(a.At)) : null)).ToList(),
+            Alarms.RouterLoginAlarmSettings.Read(r.LoginAlarms), LastPollMilliseconds: r.LastPollMilliseconds);
     }
 
     /// <summary>The worst security fix each router is behind (docs/ai-operations-plan.md §10.4).</summary>

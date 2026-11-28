@@ -2,6 +2,8 @@ using System.Globalization;
 using PNMTD.Lib.Agent;
 using PNMTD.Sensor.Windows.Native;
 using PNMTD.Sensor.Windows.Scripts;
+// A script's schedule, not the reboots' local times of PNMTD.Lib.Agent (docs/fix-run1-plan.md §7.2).
+using LocalSchedule = PNMTD.Sensor.Windows.Scripts.LocalSchedule;
 
 namespace PNMTD.Sensor.Windows.Ui;
 

@@ -10,6 +10,7 @@ import SelectButton from 'primevue/selectbutton'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, keys, sensorRequest, type S } from '@/api/resources'
+import { isProblem } from '@/api/statusCodes'
 import { HOST, sensorImportanceOptions } from '@/views/notifications/importance'
 import AuditHistory from '@/components/AuditHistory.vue'
 import CodeTag from '@/components/CodeTag.vue'
@@ -50,6 +51,8 @@ import AdvancedRulesTab from './advanced/AdvancedRulesTab.vue'
 import AdvancedStatusStrip from './advanced/AdvancedStatusStrip.vue'
 import FieldCards from './advanced/FieldCards.vue'
 import SensorNotesPanel from './SensorNotesPanel.vue'
+import AcknowledgeBox from './acknowledge/AcknowledgeBox.vue'
+import AcknowledgeConfigRows from './acknowledge/AcknowledgeConfigRows.vue'
 import LicenseStatusStrip from '@/views/licences/LicenseStatusStrip.vue'
 import LinkedItemsStrip from '@/views/licences/LinkedItemsStrip.vue'
 import { licenseKeys, licensesApi } from '@/api/licenses'
@@ -60,6 +63,7 @@ import MikrotikCommandsTab from './mikrotik/CommandsTab.vue'
 import UpdatesTab from './mikrotik/UpdatesTab.vue'
 import MikrotikSettingsDialog from './mikrotik/MikrotikSettingsDialog.vue'
 import MikrotikStatusStrip from './mikrotik/MikrotikStatusStrip.vue'
+import PollEveryRow from './mikrotik/PollEveryRow.vue'
 import SetupTab from './mikrotik/SetupTab.vue'
 import RouterAccessTab from './mikrotik/RouterAccessTab.vue'
 import CommandsTab from './udp/CommandsTab.vue'
@@ -77,8 +81,10 @@ import AgentDiagnosticsTab from './agent/AgentDiagnosticsTab.vue'
 import AgentHardwareTab from './agent/AgentHardwareTab.vue'
 import AgentNetworkTab from './agent/AgentNetworkTab.vue'
 import AgentScriptsTab from './agent/AgentScriptsTab.vue'
+import AgentSettingsTab from './agent/AgentSettingsTab.vue'
 import AgentStatusStrip from './agent/AgentStatusStrip.vue'
 import AgentTab from './agent/AgentTab.vue'
+import RebootDialog from './agent/RebootDialog.vue'
 import { useAgentServer } from './agent/useAgentServer'
 import LinuxAccessTab from './linux/LinuxAccessTab.vue'
 import LinuxJournalTab from './linux/LinuxJournalTab.vue'
@@ -192,6 +198,13 @@ const diagnosticsTab = (to: (t?: string) => object) => ({
   to: to('diagnostics'),
   badge: agent.server.value?.server.diagnosticsFailing || null,
 })
+// docs/fix-run1-plan.md §5.5: the conditions, login warnings and (Linux) OS update settings, before Agent.
+const settingsTab = (to: (t?: string) => object) => ({
+  key: 'settings',
+  label: 'Settings',
+  icon: 'pi pi-sliders-h',
+  to: to('settings'),
+})
 const agentTab = (to: (t?: string) => object) => ({
   key: 'agent',
   label: 'Agent',
@@ -221,6 +234,7 @@ const linuxTabs = computed(() => {
     { key: 'changes', label: 'Changes', icon: 'pi pi-history', to: to('changes') },
     // Bash scripts (§8): Admin.
     ...(isAdmin.value ? [{ key: 'scripts', label: 'Scripts', icon: 'pi pi-code', to: to('scripts') }] : []),
+    settingsTab(to),
     agentTab(to),
     { key: 'history', label: 'History', icon: 'pi pi-history', to: to('history') },
   ]
@@ -247,6 +261,7 @@ const windowsTabs = computed(() => {
     ...(isAdmin.value ? [{ key: 'scripts', label: 'Scripts', icon: 'pi pi-code', to: to('scripts') }] : []),
     // WMI (§16): the agent's queries, their switches and timeouts, and own queries. Admin.
     ...(isAdmin.value ? [{ key: 'wmi', label: 'WMI', icon: 'pi pi-database', to: to('wmi') }] : []),
+    settingsTab(to),
     agentTab(to),
     { key: 'history', label: 'History', icon: 'pi pi-history', to: to('history') },
   ]
@@ -414,6 +429,8 @@ const status = ref('')
 const statuses = [
   { label: 'All', value: '' },
   { label: 'Failed', value: 'failed' },
+  // docs/fix-run1-plan.md §3.1: 900 to 999; Failed is the failures only.
+  { label: 'Warning', value: 'warning' },
   { label: 'OK', value: 'ok' },
 ]
 // The sensor id is in the filters, so the key changes when the router reuses this page for another sensor.
@@ -539,6 +556,23 @@ const mikrotikItems = computed(() =>
     : [],
 )
 
+// A server's reboot (docs/fix-run1-plan.md §7.3), for Servers: Run, without Monitoring: Edit too; greyed out while it isn't possible.
+const canReboot = computed(() => isAgent.value && session.can('Servers', 'Run'))
+const rebooting = ref(false)
+const rebootItems = computed(() =>
+  canReboot.value
+    ? [
+        {
+          label: 'Reboot…',
+          icon: 'pi pi-power-off',
+          disabled: !agent.server.value?.remote || !!agent.server.value.remote.reboot.unavailable,
+          command: () => (rebooting.value = true),
+        },
+        ...(canEditSensor.value ? [{ separator: true }] : []),
+      ]
+    : [],
+)
+
 /** PNMT's own conditions (docs/ai-operations-plan.md §4): renamed, moved or disabled, never deleted. */
 const isSystem = computed(() => sensor.value?.type === 'SYSTEM')
 const more = computed(() =>
@@ -547,6 +581,7 @@ const more = computed(() =>
     : [
         ...udpItems.value,
         ...mikrotikItems.value,
+        ...rebootItems.value,
         ...(sensor.value?.integration && !isAgent.value && !isLicense.value
           ? [{ label: 'New tokens…', icon: 'pi pi-key', command: () => (rotating.value = true) }]
           : []),
@@ -582,11 +617,11 @@ const more = computed(() =>
           <StatusBadge :status="sensor.state" />
           <span class="muted type"><i :class="typeIcon(sensor.type)" /> {{ typeLabel(sensor.type) }}</span>
           <CodeTag :code="sensor.lastCode" :name="codes.nameOf(sensor.lastCode)" />
-          <span v-if="sensor.state === 'Failing'" class="muted">since <SinceText :since="sensor.failingSince" /></span>
-          <SensorTicket v-if="sensor.state === 'Failing'" :sensor-id="sensor.id" />
+          <span v-if="isProblem(sensor.state)" class="muted">since <SinceText :since="sensor.failingSince" /></span>
+          <SensorTicket v-if="isProblem(sensor.state)" :sensor-id="sensor.id" />
         </template>
         <template #actions>
-          <MoreMenu v-if="canWrite && more.length" :items="more" label="More actions for the sensor" />
+          <MoreMenu v-if="(canWrite || canReboot) && more.length" :items="more" label="More actions for the sensor" />
         </template>
       </PageHeader>
 
@@ -763,6 +798,12 @@ const more = computed(() =>
           :can-write="canWrite"
           :is-admin="isAdmin"
         />
+        <AgentSettingsTab
+          v-else-if="tab === 'settings'"
+          :server="agent.server.value"
+          :can-write="canWrite"
+          :can-manage="isAdmin"
+        />
         <AgentTab v-else-if="tab === 'agent'" :server="agent.server.value" :can-write="canWrite" :is-admin="isAdmin" />
         <KbPanel v-if="tab === 'overview'" :sensor-id="sensor.id" :name="sensor.name" />
         <RedminePanel
@@ -777,6 +818,8 @@ const more = computed(() =>
         <div class="column">
           <section class="panel" aria-labelledby="config-title">
             <div id="config-title" class="panel-header">Configuration</div>
+            <!-- docs/fix-run1-plan.md §4.3, §6.2: one box at the top, a server's or router's alarms in it, each to acknowledge. -->
+            <AcknowledgeBox :sensor="sensor" :alarms="isAgent || isMikrotik" />
             <dl class="panel-body facts">
               <dt>Name</dt>
               <dd>
@@ -821,6 +864,7 @@ const more = computed(() =>
                 />
                 <small class="field-hint">Ignored sensors do not count as problems.</small>
               </dd>
+              <AcknowledgeConfigRows :sensor="sensor" :readonly="!canEditSensor" :save="save" />
               <CertificateConfigRows v-if="isCertificate" :sensor="sensor" :readonly="!canEditSensor" :save="save" />
               <template v-if="isAdvanced">
                 <dt>Names people</dt>
@@ -835,7 +879,9 @@ const more = computed(() =>
                   <small class="field-hint">Its reports need Monitoring: Details.</small>
                 </dd>
               </template>
-              <template v-if="info?.usesInterval && !isCertificateType">
+              <!-- docs/fix-run1-plan.md §6.1: a router's is "Poll every", with presets. -->
+              <PollEveryRow v-if="isMikrotik" :sensor="sensor" :readonly="!canEditSensor" :save="save" />
+              <template v-else-if="info?.usesInterval && !isCertificateType">
                 <dt>Interval</dt>
                 <dd>
                   <InlineField
@@ -1119,6 +1165,8 @@ const more = computed(() =>
         />
         <OtaDialog v-if="isAdmin" v-model:visible="updating" :sensor-ids="[sensor.id]" :names="[sensor.name]" />
       </template>
+
+      <RebootDialog v-if="canReboot && agent.server.value" v-model:visible="rebooting" :server="agent.server.value" />
 
       <MikrotikSettingsDialog
         v-if="isMikrotik && canWrite"

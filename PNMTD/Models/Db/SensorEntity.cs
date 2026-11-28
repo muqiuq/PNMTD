@@ -58,6 +58,21 @@ namespace PNMTD.Models.Db
         /// <summary>Null: the host's (docs/ai-operations-plan.md §11.1).</summary>
         public Lib.Models.Enum.Importance? Importance { get; set; }
 
+        /// <summary>
+        /// Whether a person may acknowledge the sensor (docs/fix-run1-plan.md §4.2): only for <see cref="SensorTypeRules.CanAcknowledge"/>'s
+        /// types. An acknowledgement writes <see cref="AcknowledgeCode"/> with <see cref="AcknowledgeMessage"/> and the person's name.
+        /// </summary>
+        public bool Acknowledgeable { get; set; }
+
+        /// <summary>The acknowledgement's code: a success, 0 to 399; <see cref="Lib.Models.PNMTStatusCodes.ACKNOWLEDGED"/> by default.</summary>
+        public int AcknowledgeCode { get; set; } = Lib.Models.PNMTStatusCodes.ACKNOWLEDGED;
+
+        /// <summary>The start of the acknowledgement's message, at most 200 characters: "Acknowledged by Anna Muster (amuster)".</summary>
+        [MaxLength(200)]
+        public string AcknowledgeMessage { get; set; } = DefaultAcknowledgeMessage;
+
+        public const string DefaultAcknowledgeMessage = "Acknowledged";
+
         public virtual List<NotificationRuleSensorEntity> SubscribedByNotifications { get; set; } = new List<NotificationRuleSensorEntity>();
     }
 }

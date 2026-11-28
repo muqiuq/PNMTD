@@ -8,6 +8,7 @@ import { api, keys, type S } from '@/api/resources'
 import CopyField from '@/components/CopyField.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { useActions } from '@/composables/useActions'
+import { useNow } from '@/composables/useNow'
 import { useSession } from '@/stores/session'
 import AcknowledgeDifferencesDialog from './AcknowledgeDifferencesDialog.vue'
 import {
@@ -18,12 +19,14 @@ import {
   rulesHint,
   scriptHasRules,
 } from './mikrotikDraft'
+import { connectionText, durationText, pollLabel } from './pollInterval'
 
 /**
  * A router's Setup tab (docs/mikrotik-plan.md §11.1): the steps with their live state, the join
  * script (hidden until asked for: viewing it is audit-logged, and in the WireGuard modes it holds a
  * key), the host key with the router's identity, poll now, and the removal script. The join script's
- * options, and the differences acknowledged as intended (docs/mikrotik-join-options-plan.md §4).
+ * options, and the differences acknowledged as intended (docs/mikrotik-join-options-plan.md §4). How it is
+ * polled (docs/fix-run1-plan.md §6.1): how often, that each poll connects over SSH, the last one's duration and the next.
  */
 const props = defineProps<{ sensor: S['SensorDetail']; canWrite: boolean; isAdmin: boolean }>()
 const emit = defineEmits<{ edit: [] }>()
@@ -57,6 +60,9 @@ watch(
   { immediate: true },
 )
 const hasRules = computed(() => scriptHasRules(m.value))
+const took = computed(() => durationText(m.value.lastPollMilliseconds))
+const now = useNow()
+const nextDue = computed(() => !!m.value.nextPollAt && new Date(m.value.nextPollAt).getTime() <= now.value)
 const open = computed(() => openDifferences(m.value.differences))
 const acknowledged = computed(() => acknowledgedDifferences(m.value.differences))
 const acknowledging = ref(false)
@@ -222,6 +228,15 @@ async function accept() {
             </div>
           </li>
         </ol>
+        <p class="polling" aria-label="Polling">
+          <i class="pi pi-sync" aria-hidden="true" />
+          <span
+            >{{ pollLabel(sensor.interval) }}. {{ connectionText(m.mode) }}.<template v-if="took">
+              The last took {{ took }}.</template
+            ><template v-if="nextDue"> The next is due.</template
+            ><template v-else-if="m.nextPollAt"> Next <RelativeTime :value="m.nextPollAt" />.</template></span
+          >
+        </p>
         <Message v-if="open.length" severity="warn" :closable="false" size="small">
           <div>The router differs from its join script; paste the script again to apply it:</div>
           <ul class="differences">
@@ -445,6 +460,15 @@ async function accept() {
   display: flex;
   flex-wrap: wrap;
   gap: var(--pnmt-space-2) var(--pnmt-space-6);
+}
+
+.polling {
+  margin: 0 0 var(--pnmt-space-3);
+  display: flex;
+  align-items: baseline;
+  gap: var(--pnmt-space-2);
+  color: var(--pnmt-muted);
+  font-size: 0.857rem;
 }
 
 .steps li {

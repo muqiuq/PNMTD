@@ -3,8 +3,8 @@ using PNMTD.Api;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Data;
 using PNMTD.Lib.Helper;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
-using PNMTD.Lib.Models.Poco;
 
 namespace PNMTD.Services.Domain;
 
@@ -12,15 +12,16 @@ public sealed class EventService(PnmtdDbContext db, MonitoringQueries queries)
 {
     private static readonly string[] SortFields = ["created", "code"];
 
-    private const int SuccessLimit = EventEntityPoco.END_OF_SUCCESS_CODES;
-
-    /// <summary>Paged on the server. Search: the message, the sensor name or the host name.</summary>
+    /// <summary>
+    /// Paged on the server. Search: the message, the sensor name or the host name. Status: ok, warning or failed, by
+    /// <see cref="StatusCodeRules"/> (docs/fix-run1-plan.md §3.1).
+    /// </summary>
     public async Task<Paged<EventItem>> ListAsync(EventQuery query, CancellationToken ct)
     {
         var (field, descending) = Paging.Sort(query.Sort, "-created", SortFields);
         var status = query.Status?.Trim().ToLowerInvariant();
         new ApiValidator()
-            .Check(status is null or "" or "ok" or "failed", "status", "ok or failed.")
+            .Check(status is null or "" or "ok" or "warning" or "failed", "status", "ok, warning or failed.")
             .Check(query.From is null || query.To is null || query.From <= query.To, "from", "from must not be after to.")
             .ThrowIfInvalid();
 
@@ -35,11 +36,15 @@ public sealed class EventService(PnmtdDbContext db, MonitoringQueries queries)
         }
         if (status == "ok")
         {
-            events = events.Where(e => e.Code <= SuccessLimit);
+            events = events.Where(e => e.Code <= StatusCodeRules.SuccessMax);
+        }
+        else if (status == "warning")
+        {
+            events = events.Where(e => e.Code >= StatusCodeRules.WarningMin && e.Code <= StatusCodeRules.WarningMax);
         }
         else if (status == "failed")
         {
-            events = events.Where(e => e.Code > SuccessLimit);
+            events = events.Where(e => e.Code > StatusCodeRules.SuccessMax && (e.Code < StatusCodeRules.WarningMin || e.Code > StatusCodeRules.WarningMax));
         }
         if (query.From is { } from)
         {
@@ -64,21 +69,21 @@ public sealed class EventService(PnmtdDbContext db, MonitoringQueries queries)
             ("created", false) => events.OrderBy(e => e.Created).ThenBy(e => e.Id),
             _ => events.OrderByDescending(e => e.Created).ThenBy(e => e.Id),
         };
-        return await Paging.PageAsync(events.Select(e => new EventItem(e.Id, e.Created, e.Code, e.Code <= SuccessLimit, e.Message,
-            e.Source, e.SensorId, e.Sensor.Name, e.Sensor.ParentId, e.Sensor.Parent.Name)), query, ct);
+        return await Paging.PageAsync(events.Select(e => new EventItem(e.Id, e.Created, e.Code, e.Code <= StatusCodeRules.SuccessMax, e.Message,
+            e.Source, e.SensorId, e.Sensor.Name, e.Sensor.ParentId, e.Sensor.Parent.Name, StatusCodeRules.KindOf(e.Code))), query, ct);
     }
 
     public async Task<EventItem> GetAsync(Guid id, CancellationToken ct) =>
         await db.Events.AsNoTracking()
             .Where(e => e.Id == id)
-            .Select(e => new EventItem(e.Id, e.Created, e.Code, e.Code <= SuccessLimit, e.Message, e.Source, e.SensorId,
-                e.Sensor.Name, e.Sensor.ParentId, e.Sensor.Parent.Name))
+            .Select(e => new EventItem(e.Id, e.Created, e.Code, e.Code <= StatusCodeRules.SuccessMax, e.Message, e.Source, e.SensorId,
+                e.Sensor.Name, e.Sensor.ParentId, e.Sensor.Parent.Name, StatusCodeRules.KindOf(e.Code)))
             .SingleOrDefaultAsync(ct)
         ?? throw ApiException.NotFound("Event");
 
     /// <summary>
-    /// Transitions between OK and failed, newest first: by default the last 24 hours of the sensors
-    /// that are enabled, not ignored and not ENCAPSULADED parents (whose children report).
+    /// Transitions between OK, warning and failed (docs/fix-run1-plan.md §3.3), newest first: by default the last 24 hours of the
+    /// sensors that are enabled, not ignored and not ENCAPSULADED parents (whose children report).
     /// </summary>
     public async Task<IReadOnlyList<StateChange>> StateChangesAsync(StateChangeQuery query, CancellationToken ct)
     {
@@ -113,10 +118,10 @@ public sealed class EventService(PnmtdDbContext db, MonitoringQueries queries)
         return rows.Select(r =>
         {
             var (name, hostId, hostName) = names(r.SensorId);
-            var success = r.Code <= SuccessLimit;
+            var success = StatusCodeRules.IsSuccess(r.Code);
             double? down = success && r.FailingSince is { } since ? Math.Round((r.At - since).TotalSeconds) : null;
             return new StateChange(r.At, r.SensorId, name, hostId, hostName, r.PreviousCode, r.Code, success, r.Message,
-                success ? r.FailingSince : null, down);
+                success ? r.FailingSince : null, down, StatusCodeRules.KindOf(r.Code));
         }).ToList();
     }
 }

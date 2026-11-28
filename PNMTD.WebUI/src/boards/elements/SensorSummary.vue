@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BoardElement, BoardElementData } from '../types'
 
-/** How many sensors are OK, failing, without data; ignored and off where the element says so (§7.1). */
+/** How many sensors are OK, failing, warning (docs/fix-run1-plan.md §3.3), without data; ignored and off where the element says so (§7.1). */
 defineProps<{ element: BoardElement; data: BoardElementData }>()
 </script>
 
@@ -10,6 +10,10 @@ defineProps<{ element: BoardElement; data: BoardElementData }>()
     <div class="board-tile" :data-tone="data.counts.failing > 0 ? 'fail' : 'ok'">
       <span class="board-tile-value">{{ data.counts.failing }}</span>
       <span class="board-tile-label">failing</span>
+    </div>
+    <div v-if="data.counts.warning" class="board-tile" data-tone="warn">
+      <span class="board-tile-value">{{ data.counts.warning }}</span>
+      <span class="board-tile-label">warning</span>
     </div>
     <div class="board-tile">
       <span class="board-tile-value">{{ data.counts.ok }}</span>

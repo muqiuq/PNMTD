@@ -18,12 +18,17 @@ internal static class AgentCommand
           agent simulate --url <PNMT URL> [--platform windows|linux] [--token <xxxx-xxxx>] [--name <name>]
                          [--hostname <name>] [--state <file>] [--interval <seconds>] [--count <n>]
                          [--allow-scripts] [--allow-key-removal] [--no-functions]
+                         [--allow-reboot|--no-reboot] [--allow-remote-update] [--fail-os-updates]
                                                 a fake agent: joins with the token (or uses --state, default
                                                 pnmt-sensor-sim.json, or pnmt-agent-sim.json for Linux), connects,
                                                 sends heartbeats, sections and logins, answers collect, diagnostics
                                                 and send-log. Linux: a Debian 12 server with SSH key logins, sudo
                                                 and scanners; --allow-* go into its hello as config.yaml's rights;
-                                                --no-functions: an agent from before functions in scripts
+                                                --no-functions: an agent from before functions in scripts.
+                                                Reboots from PNMT (on at 04:00 for Linux, off for Windows unless
+                                                --allow-reboot) wait in its heartbeat; --allow-remote-update: an
+                                                update from PNMT reports its steps and reconnects as that version;
+                                                --fail-os-updates (Linux): its upgrades fail with dpkg's error
         """;
 
     public static int Run(string[] args, Func<PnmtdDbContext> database) => args switch
@@ -99,10 +104,20 @@ internal static class AgentCommand
         var allowKeyRemoval = o.Flag("--allow-key-removal");
         // docs/connectors-plan.md §15: an agent without parse.functions.v1 and scripts.functions.v1.
         var noFunctions = o.Flag("--no-functions");
+        // docs/fix-run1-plan.md §7.2, §8.1: reboots on Linux by default, updates from PNMT off.
+        var allowReboot = o.Flag("--allow-reboot");
+        var noReboot = o.Flag("--no-reboot");
+        var allowRemoteUpdate = o.Flag("--allow-remote-update");
+        // §8.4.2: a rollout's failure, its pause and Retry failed.
+        var failOsUpdates = o.Flag("--fail-os-updates");
         o.EnsureAllUsed();
         if (allowKeyRemoval && !linux)
         {
             throw new CommandLineException("--allow-key-removal is a Linux agent's right: --platform linux.");
+        }
+        if (failOsUpdates && !linux)
+        {
+            throw new CommandLineException("--fail-os-updates is for a Linux agent's OS updates: --platform linux.");
         }
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
@@ -124,6 +139,9 @@ internal static class AgentCommand
             AllowScripts = allowScripts,
             AllowKeyRemoval = allowKeyRemoval,
             NoFunctions = noFunctions,
+            AllowReboots = !noReboot && (allowReboot || linux),
+            AllowRemoteUpdate = allowRemoteUpdate,
+            FailOsUpdates = failOsUpdates,
         };
 
         SimulatedAgentState state;

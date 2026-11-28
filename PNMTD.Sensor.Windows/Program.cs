@@ -10,6 +10,8 @@ using PNMTD.Sensor.Windows.Join;
 using PNMTD.Sensor.Windows.Platform;
 using PNMTD.Sensor.Windows.Service;
 using PNMTD.Sensor.Windows.State;
+using PNMTD.Sensor.Core.Reboot;
+using PNMTD.Sensor.Core.Rights;
 using PNMTD.Sensor.Core.Update;
 
 namespace PNMTD.Sensor.Windows;
@@ -38,6 +40,16 @@ internal static partial class Program
                                               nothing newer (for a scheduled task of your own)
         pnmt-sensor.exe update --check        whether PNMT offers a newer version: exit 10 if so, 0 if not
         pnmt-sensor.exe update --rollback     puts the previous program back (and keeps this one as the previous one)
+        pnmt-sensor.exe config                what this server allows PNMT: reboots and updates (the window's Remote tab)
+        pnmt-sensor.exe config reboot on|off|anytime
+        pnmt-sensor.exe config reboot at 04:00[,22:30] [--days sat,sun]
+                                              whether PNMT may reboot this computer, and when: a reboot PNMT asks for
+                                              waits for the next of these local times (every day without --days)
+        pnmt-sensor.exe config remote-update on|off
+                                              whether PNMT may update this agent: signed with PNMT's key from the join,
+                                              rolled back if it doesn't run within 30 s. The service applies both at once
+        pnmt-sensor.exe reboot [status|cancel]
+                                              the reboot PNMT asked for and when it happens; cancel takes it back
         pnmt-sensor.exe collect               collects every section once and prints them as JSON (for support)
         pnmt-sensor.exe version
         """;
@@ -69,6 +81,8 @@ internal static partial class Program
                 "status" => Status(),
                 "uninstall" => Uninstall(args[1..]),
                 "collect" => Collect(),
+                "config" => ConfigCommand(args[1..]),
+                "reboot" => RebootCommand(args[1..]),
                 "update" => Update(args[1..]),
                 "update-install" when args is [_, "--from", var from] => Updater.InstallSelf(from, Steps(quiet: false)),
                 "version" or "--version" => Print($"PNMT Sensor {AgentInfo.Version} ({AgentInfo.Architecture})", 0),
@@ -137,6 +151,15 @@ internal static partial class Program
         services.AddSingleton<IAgentFeature, DiagnosticsFeature>();
         // PowerShell scripts (§7): parsing always, running only where the window allowed it.
         services.AddSingleton<IAgentFeature, Scripts.ScriptsFeature>();
+        // Reboots and updates PNMT asks for (docs/fix-run1-plan.md §7, §8): reboot.v1 and update.remote.v1, as the window's Remote tab
+        // allows them (remote-policy.json, watched: a change reconnects with a new hello, the service doesn't restart).
+        services.AddSingleton(sp => new WindowsRights(sp.GetRequiredService<ProblemReporter>(), sp.GetRequiredService<ILogger<WindowsRights>>()));
+        services.AddSingleton<IAgentRightsSource>(sp => sp.GetRequiredService<WindowsRights>());
+        services.AddSingleton<IAgentFeature>(sp => sp.GetRequiredService<WindowsRights>());
+        services.AddSingleton<IRebooter, WindowsRebooter>();
+        services.AddSingleton<IUpdateLauncher, TaskUpdateLauncher>();
+        services.AddSingleton<IAgentFeature, RebootFeature>();
+        services.AddSingleton<IAgentFeature, RemoteUpdateFeature>();
         services.AddSingleton<SectionScheduler>();
         services.AddSingleton<IHeartbeatSampler, HeartbeatSampler>();
         services.AddSingleton<AgentService>();
@@ -254,7 +277,111 @@ internal static partial class Program
                 Console.WriteLine($"Problem:    {p.Component}, {p.Operation}: {p.Message} ({p.Count}×)");
             }
         }
+        // docs/fix-run1-plan.md §9.2: the reboot PNMT asked for, and whether PNMT may update this agent.
+        var rights = RemotePolicy.Read(RemotePolicy.PathIn(AgentInfo.StateFolder));
+        Console.WriteLine($"Reboot:     {PendingLine(new RebootStore(AgentInfo.StateFolder).Read()) ?? "none pending"} (PNMT: {RebootLine(rights.Reboot)})");
+        Console.WriteLine($"Updates:    {UpdateLine(rights.RemoteUpdate)}");
         return status?.Connected == true ? 0 : 1;
+    }
+
+    // --- what this server allows PNMT (docs/fix-run1-plan.md §9.2) --------------------------------------------------------
+
+    private static string RebootLine(RebootRights reboot) =>
+        !reboot.Allowed ? "off (the window's Remote tab, or pnmt-sensor.exe config reboot on, allows them)"
+        : reboot.Anytime ? "allowed at any time, with a minute's notice"
+        : reboot.Next(DateTimeOffset.Now, TimeZoneInfo.Local) is { } next
+            ? $"allowed {LocalSchedule.Describe(reboot.At, reboot.Days)} (local time, {TimeZoneInfo.Local.Id}; next {next.LocalDateTime:yyyy-MM-dd HH:mm})"
+            : "allowed, but at no time (pnmt-sensor.exe config reboot at 04:00 sets one)";
+
+    private static string UpdateLine(RemoteUpdateRights update) => update.Allowed
+        ? "PNMT may update this agent; update and the window's Update work too"
+        : "only here, with update or the window's Update (pnmt-sensor.exe config remote-update on lets PNMT start it)";
+
+    private static string? PendingLine(PendingReboot? pending) => pending is null ? null
+        : $"at {pending.At.LocalDateTime:yyyy-MM-dd HH:mm}, asked for in PNMT by {pending.By} on {pending.RequestedAt.LocalDateTime:yyyy-MM-dd HH:mm}"
+          + (pending.Reason is { } reason ? $" ({reason})" : "") + (pending.StartedAt is not null ? "; shutdown is counting down" : "");
+
+    /// <summary>
+    /// <c>config</c> (docs/fix-run1-plan.md §9.2): what remote-policy.json allows, and its verbs, which write it as the window's Remote tab
+    /// does. The service notices the file and reconnects, so PNMT learns it at once; it doesn't restart.
+    /// </summary>
+    private static int ConfigCommand(string[] args)
+    {
+        var path = RemotePolicy.PathIn(AgentInfo.StateFolder);
+        var policy = RemotePolicy.Load(path);
+        switch (args)
+        {
+            case []:
+                var current = RemotePolicy.Read(path);
+                Console.WriteLine($"{path}{(current.Source == AgentRights.FromDefaults ? ": not there, the defaults apply" : "")}");
+                if (current.Problem is { } problem)
+                {
+                    Console.WriteLine($"Refused:       {problem}: everything is off.");
+                }
+                Console.WriteLine($"Reboots:       {RebootLine(current.Reboot)}");
+                Console.WriteLine($"Agent updates: {UpdateLine(current.RemoteUpdate)}");
+                foreach (var warning in current.Warnings)
+                {
+                    Console.WriteLine($"Warning:       {warning}");
+                }
+                return 0;
+            case ["reboot", "on"]:
+                policy = policy with { Reboot = policy.Reboot with { Allowed = true } };
+                break;
+            case ["reboot", "off"]:
+                policy = policy with { Reboot = policy.Reboot with { Allowed = false } };
+                break;
+            case ["reboot", "anytime"]:
+                policy = policy with { Reboot = policy.Reboot with { Allowed = true, Anytime = true } };
+                break;
+            case ["reboot", "at", var list, .. var rest] when rest is [] or ["--days", _]:
+                if (RebootArguments.Parse(list, rest is [_, var named] ? named : null, out var at, out var on) is { } wrong)
+                {
+                    return Print($"pnmt-sensor.exe config reboot at: {wrong}", 2);
+                }
+                policy = policy with { Reboot = new RemotePolicy.RebootPolicy(true, false, at.Select(LocalSchedule.Text).ToList(), on.Select(LocalSchedule.DayName).ToList()) };
+                break;
+            case ["remote-update", var state] when state is "on" or "off":
+                policy = policy with { Update = new RemotePolicy.UpdatePolicy(state == "on") };
+                break;
+            default:
+                return Print(Usage, 2);
+        }
+        policy.Save();
+        var rights = RemotePolicy.Read(path);
+        var what = args[0] == "reboot" ? $"reboots {RebootLine(rights.Reboot)}" : $"agent updates: {UpdateLine(rights.RemoteUpdate)}";
+        WriteEventLog($"{RemotePolicy.File} changed by pnmt-sensor.exe config {string.Join(' ', args)}: {what}.", EventLogEntryType.Warning);
+        return Print($"{RemotePolicy.File}: {what}. " + (ServiceControl.Status() == System.ServiceProcess.ServiceControllerStatus.Running
+            ? "The service applies it within seconds and tells PNMT."
+            : "The service applies it when it runs."), 0);
+    }
+
+    /// <summary><c>reboot [status|cancel]</c> (docs/fix-run1-plan.md §9.2): the reboot PNMT asked for; cancel takes it back and stops the countdown.</summary>
+    private static int RebootCommand(string[] args)
+    {
+        var store = new RebootStore(AgentInfo.StateFolder);
+        var pending = store.Read();
+        switch (args)
+        {
+            case [] or ["status"]:
+                Console.WriteLine($"Reboots:    {RebootLine(RemotePolicy.Read(RemotePolicy.PathIn(AgentInfo.StateFolder)).Reboot)}");
+                Console.WriteLine($"Pending:    {PendingLine(pending) ?? "none"}");
+                return 0;
+            case ["cancel"]:
+                if (pending is null)
+                {
+                    return Print("No reboot is pending.", 0);
+                }
+                if (pending.StartedAt is not null && new WindowsRebooter().Cancel() is { } problem)
+                {
+                    return Print($"The countdown could not be stopped: {problem}", 1);
+                }
+                store.Delete();
+                WriteEventLog($"The reboot PNMT asked for (by {pending.By}) was cancelled on the server.", EventLogEntryType.Warning);
+                return Print($"Cancelled the reboot at {pending.At.LocalDateTime:yyyy-MM-dd HH:mm} that {pending.By} asked for; PNMT sees it with the next heartbeat.", 0);
+            default:
+                return Print(Usage, 2);
+        }
     }
 
     private static int Uninstall(string[] args)
@@ -274,6 +401,10 @@ internal static partial class Program
     /// </summary>
     private static int Update(string[] args)
     {
+        if (args is ["--request", var id])
+        {
+            return RemoteUpdate(id);
+        }
         if (args is ["--check"])
         {
             var (line, code, _) = Updater.CheckAsync(Steps(quiet: true), CancellationToken.None).GetAwaiter().GetResult();
@@ -301,6 +432,24 @@ internal static partial class Program
         {
             return Print(e.Message, 0);
         }
+    }
+
+    /// <summary>
+    /// Hidden: <c>update --request &lt;id&gt;</c>, run by a one-time scheduled task as SYSTEM that the service starts when PNMT asked for an
+    /// update and the Remote tab allows it (docs/fix-run1-plan.md §8.2): the same update, to the version PNMT asked for; its steps and its
+    /// outcome go to the state folder, from where the service tells PNMT.
+    /// </summary>
+    private static int RemoteUpdate(string id)
+    {
+        if (!Guid.TryParse(id, out var requestId))
+        {
+            return Print(Usage, 2);
+        }
+        WriteEventLog($"PNMT Sensor {AgentInfo.Version}: the update PNMT asked for ({requestId:N}) starts.", EventLogEntryType.Information);
+        var (code, line) = RemoteUpdateRun.RunAsync(new RemoteUpdateFiles(AgentInfo.StateFolder), requestId,
+            (version, stage) => Updater.UpdateAsync(null, force: true, Steps(quiet: false), CancellationToken.None, version, stage)).GetAwaiter().GetResult();
+        WriteEventLog(line, code == 0 ? EventLogEntryType.Information : EventLogEntryType.Warning);
+        return Print(line, code);
     }
 
     private static IProgress<string> Steps(bool quiet) => new SyncSteps(quiet);

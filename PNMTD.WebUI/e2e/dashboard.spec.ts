@@ -3,17 +3,40 @@ import { shot, signIn } from './support'
 
 /**
  * The dashboard's acceptance targets (docs/webui-migration-plan.md §5.5) on the seed (`pnmtd dev
- * seed`: 50 hosts, 300 sensors, 6 failing sensors in 3 hosts).
+ * seed`: 50 hosts, 300 sensors, 6 failing sensors in 3 hosts). Its open alarms (docs/fix-run1-plan.md §5.2, §6.2) add warnings
+ * after them, until e2e/server-alarms.spec.ts and e2e/mikrotik-logins.spec.ts acknowledge them.
  *
  * Cookie's card heads the left side (docs/cookie-plan.md §19.8) and is measured complete, its summary for the reader
  * included: how tall it is depends on whether the case book had opened its cases when the summary was first written (it is
  * kept 15 minutes), up to five of them and "n more". Before, a fast run measured it without them, a slow one with them.
  */
-const inView = async (page: Page, locator: Locator) => {
+const inView = async (page: Page, locator: Locator, allowance = 0) => {
   const box = await locator.first().boundingBox()
   const viewport = page.viewportSize()!
-  return box !== null && box.y >= 0 && box.y + box.height <= viewport.height + 1
+  return box !== null && box.y >= 0 && box.y + box.height <= viewport.height + 1 + allowance
 }
+
+/** The problems' failing sensors, without the warnings that follow them (docs/fix-run1-plan.md §3.3). */
+const failingSensors = (page: Page) =>
+  page.locator('.problems .sensor').filter({ hasNot: page.locator('[data-status="Warning"]') })
+
+/**
+ * How much of the problems the seed's warnings take: a warning sensor's row in a failing host, a host with warnings only whole,
+ * each to where the next begins. The targets are the fixture's failures; what is below the problems may move down by this much.
+ */
+const warningsTake = (page: Page) =>
+  page.locator('.problems .host').evaluateAll((hosts) => {
+    const span = (e: Element) => {
+      const next = e.nextElementSibling
+      const end = next ? next.getBoundingClientRect().top : e.parentElement!.getBoundingClientRect().bottom
+      return end - e.getBoundingClientRect().top
+    }
+    return hosts.reduce((sum, host) => {
+      const sensors = [...host.querySelectorAll('.sensor')]
+      const warnings = sensors.filter((s) => s.querySelector('[data-status="Warning"]'))
+      return sum + (warnings.length === sensors.length ? span(host) : warnings.reduce((n, s) => n + span(s), 0))
+    }, 0)
+  })
 
 /** The summary strip: Cookie's card has a summary too, the reader's. */
 const summaryStrip = (page: Page) => page.getByRole('region', { name: 'Summary', exact: true })
@@ -25,7 +48,7 @@ test('1440×900: the summary, the problems beginning and 20 host rows without sc
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page)
   await expect(summaryStrip(page)).toContainText('3 hosts failing')
-  await expect(page.locator('.problems .sensor')).toHaveCount(6)
+  await expect(failingSensors(page)).toHaveCount(6)
   await cookieCardComplete(page)
   expect(await inView(page, summaryStrip(page)), 'the summary strip').toBe(true)
   // Below Cookie's card, the problems begin above the fold: their heading and the first failing host. All of them fit only
@@ -55,15 +78,16 @@ test('1440×900: the summary, the problems beginning and 20 host rows without sc
 })
 
 // With Cookie's card heading the left side (docs/cookie-plan.md §19.8), the recent changes begin above the fold: their
-// heading and the newest of them.
+// heading and the newest of them. Below the warnings of the seed's open alarms, as far down as these take.
 test('1920×1080: the recent state changes begin too', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   await signIn(page)
-  await expect(page.locator('.problems .sensor')).toHaveCount(6)
+  await expect(failingSensors(page)).toHaveCount(6)
   await cookieCardComplete(page)
   expect(await inView(page, page.locator('.problems')), 'all problems').toBe(true)
-  expect(await inView(page, page.locator('.recent .panel-header')), "the recent changes' heading").toBe(true)
-  expect(await inView(page, page.locator('.recent .change')), 'the newest change').toBe(true)
+  const warnings = await warningsTake(page)
+  expect(await inView(page, page.locator('.recent .panel-header'), warnings), "the recent changes' heading").toBe(true)
+  expect(await inView(page, page.locator('.recent .change'), warnings), 'the newest change').toBe(true)
   await shot(page, 'dashboard-1920')
 })
 

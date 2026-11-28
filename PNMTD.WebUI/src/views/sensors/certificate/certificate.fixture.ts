@@ -238,6 +238,9 @@ export function sensor(c: S['CertificateSensorSummary'], patch: Partial<S['Senso
     children: [],
     integration: null,
     certificate: c,
+    acknowledgeable: false,
+    acknowledgeCode: 201,
+    acknowledgeMessage: 'Acknowledged',
     ...patch,
   }
 }

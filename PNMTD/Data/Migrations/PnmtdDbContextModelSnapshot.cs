@@ -614,15 +614,15 @@ namespace PNMTD.Data.Migrations
                     b.Property<Guid>("SensorId")
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("AdminLoginEvents")
-                        .HasColumnType("boolean");
-
                     b.Property<Guid>("AgentId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("AgentVersion")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<string>("AlarmSettings")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("Architecture")
                         .HasMaxLength(20)
@@ -650,9 +650,6 @@ namespace PNMTD.Data.Migrations
                     b.Property<DateTime?>("ConnectedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<bool>("CriticalEvents")
-                        .HasColumnType("boolean");
-
                     b.Property<DateTime?>("DisconnectedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -669,12 +666,6 @@ namespace PNMTD.Data.Migrations
 
                     b.Property<string>("EncryptionKey")
                         .HasColumnType("text");
-
-                    b.Property<bool>("FailedLoginEvents")
-                        .HasColumnType("boolean");
-
-                    b.Property<int>("FailedLoginThreshold")
-                        .HasColumnType("integer");
 
                     b.Property<string>("Fqdn")
                         .HasMaxLength(255)
@@ -701,9 +692,6 @@ namespace PNMTD.Data.Migrations
                     b.Property<string>("KernelRelease")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
-
-                    b.Property<bool>("KeyAddedEvents")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("KeyFingerprint")
                         .IsRequired()
@@ -751,6 +739,9 @@ namespace PNMTD.Data.Migrations
                     b.Property<bool>("OsUpdatesEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("PendingReboot")
+                        .HasColumnType("jsonb");
+
                     b.Property<int>("PendingSecurity")
                         .HasColumnType("integer");
 
@@ -787,12 +778,6 @@ namespace PNMTD.Data.Migrations
                     b.Property<string>("SecurityPackages")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
-
-                    b.Property<int>("SecurityUpdateDays")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("SecurityUpdateEvents")
-                        .HasColumnType("boolean");
 
                     b.Property<int>("SecurityUpdates")
                         .HasColumnType("integer");
@@ -1039,6 +1024,60 @@ namespace PNMTD.Data.Migrations
                     b.ToTable("agent_logins");
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.AgentRemoteUpdateEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FromVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RequestedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestedByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("StateAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ToVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SensorId", "RequestedAt");
+
+                    b.HasIndex("State", "StateAt");
+
+                    b.ToTable("agent_remote_updates");
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.AgentScriptEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1271,6 +1310,36 @@ namespace PNMTD.Data.Migrations
                     b.HasKey("SensorId", "Section");
 
                     b.ToTable("agent_sections");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.AgentSettingDefaultsEntity", b =>
+                {
+                    b.Property<int>("Platform")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AlarmSettings")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ChangedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("HighRiskEvents")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("OsUpdatesEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("UpdateFailedEvents")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Platform");
+
+                    b.ToTable("agent_setting_defaults");
                 });
 
             modelBuilder.Entity("PNMTD.Models.Db.AgentSettingsEntity", b =>
@@ -4016,6 +4085,9 @@ namespace PNMTD.Data.Migrations
                     b.Property<int>("Interval")
                         .HasColumnType("integer");
 
+                    b.Property<string>("LastAnswers")
+                        .HasColumnType("jsonb");
+
                     b.Property<DateTime>("LastChecked")
                         .HasColumnType("timestamp with time zone");
 
@@ -4049,6 +4121,9 @@ namespace PNMTD.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("ActualPriority")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ActualValue")
                         .HasColumnType("text");
 
@@ -4066,6 +4141,9 @@ namespace PNMTD.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("NumOfFailuresInARow")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Priority")
                         .HasColumnType("integer");
 
                     b.Property<int>("RecordType")
@@ -6804,6 +6882,9 @@ namespace PNMTD.Data.Migrations
                     b.Property<DateTime?>("LastPollAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("LastPollMilliseconds")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("LastSuccessAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -6815,6 +6896,9 @@ namespace PNMTD.Data.Migrations
 
                     b.Property<int>("LogUnmatched")
                         .HasColumnType("integer");
+
+                    b.Property<string>("LoginAlarms")
+                        .HasColumnType("jsonb");
 
                     b.Property<DateTime?>("LoginsFirstReadAt")
                         .HasColumnType("timestamp with time zone");
@@ -7714,6 +7798,9 @@ namespace PNMTD.Data.Migrations
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("Warnings")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
@@ -9017,11 +9104,393 @@ namespace PNMTD.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.RolloutEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CreatedByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("DoneCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("LinuxVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("Mode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("NeedsPerson")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Options")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("ResumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Servers")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("SkippedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("StartAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("StateAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("WindowsVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("State", "CreatedAt");
+
+                    b.ToTable("rollouts");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.RolloutLogEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("RolloutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SensorId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RolloutId", "At");
+
+                    b.ToTable("rollout_log");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.RolloutPresetEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ChangedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Options")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "Name")
+                        .IsUnique();
+
+                    b.ToTable("rollout_presets");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.RolloutTargetEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("BackAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<List<Guid>>("DiagnosticRuns")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<DateTime?>("DiagnosticsStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Failure")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FromVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid?>("ListsRunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTime?>("OfflineSince")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Outcome")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Packages")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("QuietUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RebootAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RebootRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RebootText")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Rebooted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RebootedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<List<string>>("Removals")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("RemovalsHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("Retried")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("RolloutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<List<string>>("ServicesBefore")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTime?>("StableAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("StableFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("StateAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("StateBefore")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ToVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid?>("UpdateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Wave")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuietUntil");
+
+                    b.HasIndex("SensorId", "State");
+
+                    b.HasIndex("RolloutId", "Wave", "Position");
+
+                    b.ToTable("rollout_targets");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.SensorAlarmEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AcknowledgedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AcknowledgedByName")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Code")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EndedBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("RaisedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndedAt");
+
+                    b.HasIndex("SensorId", "EndedAt");
+
+                    b.HasIndex("SensorId", "Kind", "Key")
+                        .IsUnique()
+                        .HasFilter("\"EndedAt\" IS NULL");
+
+                    b.ToTable("sensor_alarms");
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.SensorEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<int>("AcknowledgeCode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AcknowledgeMessage")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("Acknowledgeable")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime>("Created")
                         .HasColumnType("timestamp with time zone");
@@ -10579,6 +11048,15 @@ namespace PNMTD.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.AgentRemoteUpdateEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.SensorEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SensorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.AgentScriptRunEntity", b =>
                 {
                     b.HasOne("PNMTD.Models.Db.AgentScriptEntity", null)
@@ -11696,6 +12174,39 @@ namespace PNMTD.Data.Migrations
                         .WithMany()
                         .HasForeignKey("GlobalResponsibleId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.RolloutLogEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.RolloutEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RolloutId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.RolloutTargetEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.RolloutEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RolloutId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PNMTD.Models.Db.SensorEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SensorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.SensorAlarmEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.SensorEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SensorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PNMTD.Models.Db.SensorEntity", b =>

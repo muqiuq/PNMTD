@@ -43,12 +43,13 @@ public sealed record AuditWho(AuditActor Actor, Guid? UserId, string Username, s
     public static AuditWho From(HttpContext http)
     {
         var context = AuditContext.From(http);
-        var name = http.User.Identity?.IsAuthenticated == true ? http.User.Identity.Name ?? "" : "";
+        var actor = PNMTD.Auth.Actor.Of(http);
+        var name = actor.Username ?? "";
         if (Mcp.McpPrincipal.Reference(http.User) is { } token)
         {
-            return new AuditWho(AuditActor.Mcp, http.User.UserId(), name, token, context.IpAddress, context.UserAgent);
+            return new AuditWho(AuditActor.Mcp, actor.Id, name, token, context.IpAddress, context.UserAgent);
         }
-        return new AuditWho(AuditActor.User, http.User.UserId(), name, null, context.IpAddress, context.UserAgent);
+        return new AuditWho(AuditActor.User, actor.Id, name, null, context.IpAddress, context.UserAgent);
     }
 
     /// <summary>The request's user, or the CLI when there is no request.</summary>

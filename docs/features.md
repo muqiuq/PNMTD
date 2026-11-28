@@ -29,11 +29,15 @@ where to read more: the setup in [deploy/README.md](../deploy/README.md), and th
 
 Sensors are grouped in hosts. A host and each of its sensors have an importance, which notification rules can select by.
 
-- **Scripts and devices report over plain HTTP:** `/event/<token>/<code>/<message>`, a code from 0 to 399 for success and from 400
-  for a failure. The [README](../README.md#-reporting-to-pnmt) has examples.
+- **Scripts and devices report over plain HTTP:** `/event/<token>/<code>/<message>`, a code from 0 to 399 for success, from 900 to
+  999 for a warning, and any other for a failure. The [README](../README.md#-reporting-to-pnmt) has examples.
+- **A warning** shows amber on the dashboard, hosts and boards, and counts as up. Only notification rules with *Warnings* on send it.
 - **Heartbeats** that must arrive in time, and **ping checks**.
 - **Value checks** with regular expressions, and **several values in one JSON report**.
 - **Timespan conditions** such as "one success daily at 8".
+- **Acknowledging:** a plain sensor, a value check or a heartbeat can be set to be acknowledgeable. *Acknowledge…* on its page, after
+  a confirmation, writes an OK code (201 *Acknowledged* by default) with the person's name and an optional note. The sensor is OK
+  until its next event.
 - Every sensor has a write token and a read token, and its page shows copyable examples. The sensor API answers exactly as it did
   in v0.12, which a recorded contract checks on every build. The UI's *Documentation* page lists every status code and sensor type.
 
@@ -64,7 +68,18 @@ More: [deploy/README.md](../deploy/README.md#ssl-certificates) · [docs/ssl-cert
 
 ### DNS zones
 
-- A zone file is the reference, and every record is compared with what the resolvers answer.
+- **A zone file is the reference,** and every record is compared with what the resolvers answer, MX priorities included.
+- **The mismatches come first,** then the answers the zone file lacks (*Not in the zone file*), and all records folded below.
+- **Fixed where they show,** with *Monitoring: Edit*:
+  - a record's TTL and value edited in its row, or the record deleted;
+  - *Add record*, with *Look up* to fill in what the resolvers answer;
+  - the resolvers' answer accepted as the reference for a name and type, or an answer the zone file lacks added. Both take the last
+    check's answer, after a warning and a checkbox.
+- **PNMT changes its own copy of the zone file,** never the zone at your DNS provider. It reads BIND's syntax (`$ORIGIN`, `$TTL`,
+  `@`, relative names, comments, TXT in several strings), keeps comments and layout, and raises the SOA serial. Every change is in the
+  audit log.
+
+More: [docs/fix-run1-plan.md](fix-run1-plan.md) (§10)
 
 ### E-mail input
 
@@ -93,7 +108,8 @@ These are sensors too, notified like any other:
 - the uplink, with its history on its own page;
 - the AI and its budget;
 - the RouterOS and OS advisories;
-- Redmine and Zabbix.
+- Redmine and Zabbix;
+- the [rollouts](#the-agents-versions) that paused or stopped and wait for a person.
 
 The uplink check needs a remote endpoint. [examples/digitalocean_function.py](../examples/digitalocean_function.py) is one, for a
 [DigitalOcean Function](https://www.digitalocean.com/products/functions).
@@ -107,12 +123,15 @@ The uplink check needs a remote endpoint. [examples/digitalocean_function.py](..
     stand-in;
   - the message says why the person got it.
 - **What a rule covers:** everything of at least one importance, or a host, with exclusions.
-- **The Notification manager** shows what nothing covers, and the rules that reach nobody right now.
+- **Warnings** (900–999) are sent only by rules with *Warnings* on, which is off by default, with the subject *Warning*. For the
+  other rules a warning counts as OK, so a failure that turns into a warning is its end.
+- **The Notification manager** shows what nothing covers, the rules that reach nobody right now, and the sensors whose warnings no
+  rule sends.
 - **Pushover's priorities are a setting:** what a Low, Normal and High message is on the phone, up to Emergency, which repeats
   until it is acknowledged.
 
 More: [deploy/README.md](../deploy/README.md#notifications-to-people) ·
-[docs/notification-recipients-plan.md](notification-recipients-plan.md)
+[docs/notification-recipients-plan.md](notification-recipients-plan.md) · [docs/fix-run1-plan.md](fix-run1-plan.md) (§3)
 
 ---
 
@@ -133,8 +152,19 @@ For Windows Server 2016 to 2025, and Windows 10 Pro and 11.
 - **Diagnostics** (ping and DNS sets) run on the servers on a schedule or by hand. Each assignment is a sensor of its own.
 - **PowerShell scripts from PNMT** run only where a local administrator allowed them. They run as accounts whose passwords never
   reach PNMT, or reach it only encrypted to the server.
+- **Conditions, on the server's *Settings* tab:** bursts of failed logins (454 / 954), critical event log entries (453 / 953) and
+  logins (455 / 955) are each off, a warning or a failure.
+- **Alarms last until acknowledged:** what a condition raises keeps the sensor bad until someone with *Monitoring: Acknowledge*
+  acknowledges it, on the server's *Overview* or *Events* tab. A repeat adds to the open alarm.
+- **Login warnings** (off by default): successful or failed logins, of chosen kinds (remote, console, network), by every account or
+  admins only, except named accounts and source networks. PNMT's own script runs never raise one.
+- **Defaults for new servers** on *Admin → Servers → Defaults*, copied at the join. *Apply to existing servers…* previews each change
+  first.
+- **Reboots from PNMT,** where the agent's window allows them (off by default): at the server's next allowed time, or within a
+  minute. A reboot that waits can be cancelled in PNMT or on the server.
 
-More: [deploy/README.md](../deploy/README.md#windows) · [docs/windows-sensor-plan.md](windows-sensor-plan.md)
+More: [deploy/README.md](../deploy/README.md#windows) · [docs/windows-sensor-plan.md](windows-sensor-plan.md) ·
+[docs/fix-run1-plan.md](fix-run1-plan.md) (§5, §7)
 
 ### Linux servers
 
@@ -150,8 +180,14 @@ For Debian 12 and 13, and also Proxmox VE and Ubuntu LTS.
   - the journal's errors.
 - **Every `authorized_keys` file,** watched within seconds (see [the SSH key manager](#the-ssh-key-manager)).
 - **Bash scripts** run as named accounts, only where root allowed them.
+- **Conditions, alarms, login warnings and defaults** as on Windows (464 / 964, 463 / 963, 468 / 968; logins remote, console,
+  sudo and su, SFTP), plus unregistered SSH keys (465 / 965) and security updates pending for more than N days (462 / 962), which
+  last while they are pending.
+- **Reboots from PNMT,** as `config.yaml` allows them: **on by default, at 04:00 server time,** or at other times and days, or at any
+  time. A reboot that waits can be cancelled in PNMT or on the server.
 
-More: [deploy/README.md](../deploy/README.md#linux) · [docs/linux-sensor-plan.md](linux-sensor-plan.md)
+More: [deploy/README.md](../deploy/README.md#linux) · [docs/linux-sensor-plan.md](linux-sensor-plan.md) ·
+[docs/fix-run1-plan.md](fix-run1-plan.md) (§5, §7)
 
 ### OS updates on Linux servers
 
@@ -170,15 +206,24 @@ More: [deploy/README.md](../deploy/README.md#linux) · [docs/linux-sensor-plan.m
   - It downloads the public sources whole: Debian's and Ubuntu's trackers, CISA's KEV and FIRST's EPSS. Nothing about the fleet
     leaves PNMT.
   - A finding turns the server's sensor bad until the update is installed, or someone acknowledges it for 1, 7 or 30 days.
+- **The switches** (OS updates, high-risk alerts, failed-upgrade alerts) are on the server's *Settings* tab, with what `config.yaml`
+  allows. *Admin → Servers → Defaults* sets them for new servers.
+- **A reboot the upgrade needs** can be asked for on the tab, for the server's next allowed time. PNMT restarts no service.
+- **Rollouts over many servers** (*Servers: Run*), on *Admin → Servers → Rollouts*: an upgrade or a full upgrade in waves, after a
+  preview of each server's packages and removals.
+  - A canary first, then waves; each server is checked after its run (it ended, it stays stable, its state, its services).
+  - The rollout pauses at the first failure by default, and reboots only the servers that need it, at their next allowed time.
+  - Never together with an agent update on the same server.
 - **The dashboard's *OS updates* card** sums it up: the servers with updates, the security updates, the high-risk ones, failed runs
   and stale lists.
 
-More: [deploy/README.md](../deploy/README.md#os-updates-on-linux-servers) · [docs/linux-os-updates-plan.md](linux-os-updates-plan.md)
+More: [deploy/README.md](../deploy/README.md#os-updates-on-linux-servers) · [docs/linux-os-updates-plan.md](linux-os-updates-plan.md) ·
+[docs/fix-run1-plan.md](fix-run1-plan.md) (§8.4)
 
 ### The SSH key manager
 
 - **Each key has a name and belongs to a user,** so PNMT shows whose key let whom in.
-- **A key nobody registered** raises an event.
+- **A key nobody registered** raises an alarm, which lasts until someone acknowledges it.
 - **A departing colleague's keys** are removed from every server in one step, wherever the server's own
   `/etc/pnmt-agent/config.yaml` allows it.
 
@@ -188,9 +233,18 @@ More: [deploy/README.md](../deploy/README.md#os-updates-on-linux-servers) · [do
   GitHub or uploaded for a PNMT without internet.
 - **Both agents update from PNMT** with `update`. The download is checked against PNMT's signed manifest.
 - **They roll back automatically** when the new version doesn't run within 30 seconds, and by hand with `update --rollback`.
-- **Only the server starts an update:** PNMT has no button for it. Choosing a version only changes what the next update installs.
+- **Updates from PNMT, only where the server allows them:** `agent_update.remote` in Linux's `config.yaml`, or the *Remote* tab of
+  the Windows window, both off by default.
+  - ***Update to x.y.z*** on the server's *Agent* tab (*Servers: Manage*) starts a rollout of that one server, and shows its steps
+    and outcome.
+  - **Rollouts** update many servers' agents in waves, on *Admin → Servers → Rollouts* or from a selection in the servers list: a
+    canary, then waves of 5 with 2 at a time, each server back on the new version and stable for 10 minutes before the next. The
+    version is pinned at the start; by default the rollout pauses at the first failure or rollback.
+  - **A rollout is one kind,** agent updates or OS updates, and a server is in one running rollout at a time. Its page shows the
+    waves, each server's state and the timeline, live.
+- **Elsewhere only the server starts an update.** Choosing a version only changes what the next update installs.
 
-More: [docs/agent-update-plan.md](agent-update-plan.md)
+More: [docs/agent-update-plan.md](agent-update-plan.md) · [docs/fix-run1-plan.md](fix-run1-plan.md) (§8)
 
 ### MikroTik routers
 
@@ -198,6 +252,8 @@ For RouterOS 7.13 or later.
 
 - **Status and events from a read-only user.** One pasted join script creates the `pnmt` user, which may read but not change
   anything.
+- **Polled every 5 minutes by default:** *Poll every* takes 1, 5, 15 or 60 minutes, or anything up to 24 hours. Each poll opens one
+  SSH session and closes it (*WireGuard only* routers have none). The *Setup* tab and the status strip show how long the last one took and when the next comes.
 - **Configuration backups with diffs:**
   - on a schedule of their own, or off;
   - optionally encrypted one way with an age key that never reaches PNMT.
@@ -210,9 +266,13 @@ For RouterOS 7.13 or later.
 - **Custom WireGuard tunnels** give technicians WinBox and SSH access to the routers.
 - **Logins:** WinBox, WebFig, the API, SSH and the console, on the router's *Access* tab and watched by
   [the access watch](#the-access-watch).
+- **Login warnings** (off by default), in the router's settings: successful or failed logins, by way, except named accounts and
+  source networks, raise a warning (944) or a failure (444). The alarm lasts until someone acknowledges it on the router's *Events*
+  tab. PNMT's own logins never raise one, and *WireGuard only* routers have no log to read.
 
 More: [deploy/README.md](../deploy/README.md#mikrotik-routers-and-wireguard) · [docs/mikrotik-plan.md](mikrotik-plan.md) ·
-[docs/mikrotik-backup-plan.md](mikrotik-backup-plan.md) · [docs/mikrotik-join-options-plan.md](mikrotik-join-options-plan.md)
+[docs/mikrotik-backup-plan.md](mikrotik-backup-plan.md) · [docs/mikrotik-join-options-plan.md](mikrotik-join-options-plan.md) ·
+[docs/fix-run1-plan.md](fix-run1-plan.md) (§6)
 
 ### The network map
 
@@ -524,6 +584,7 @@ More: [docs/webui-migration-plan.md](webui-migration-plan.md)
 ### Users and rights
 
 - **Groups and rights:** a level per area (such as *View*, *Edit* and *Manage*), or the admin flag.
+- ***Monitoring: Acknowledge*** lets the people on call acknowledge sensors and alarms without changing them. *Edit* includes it.
 - **Two-factor authentication** with any authenticator app.
 - **Signing in:** the password at least every 30 days and the 2FA code once a day, both adjustable.
 - **Lockout,** and recovery scripts on the server.

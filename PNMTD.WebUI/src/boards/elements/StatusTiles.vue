@@ -3,10 +3,17 @@ import { computed } from 'vue'
 import { since } from '../time'
 import type { BoardElement, BoardElementData } from '../types'
 
-/** A large tile per chosen host or sensor (§7.1), coloured by its state, with since when it fails. */
+/** A large tile per chosen host or sensor (§7.1), coloured by its state (a warning amber), with since when it isn't OK. */
 const props = defineProps<{ element: BoardElement; data: BoardElementData; now: number }>()
-const tone = { Ok: 'ok', Failing: 'fail', NoData: 'none', Off: 'none', Missing: 'none' } as const
-const words = { Ok: 'OK', Failing: 'failing', NoData: 'no data', Off: 'off', Missing: 'removed' } as const
+const tone = { Ok: 'ok', Failing: 'fail', Warning: 'warn', NoData: 'none', Off: 'none', Missing: 'none' } as const
+const words = {
+  Ok: 'OK',
+  Failing: 'failing',
+  Warning: 'warning',
+  NoData: 'no data',
+  Off: 'off',
+  Missing: 'removed',
+} as const
 const columns = computed(() => `repeat(${props.element.settings.perRow ?? 3}, minmax(0, 1fr))`)
 </script>
 

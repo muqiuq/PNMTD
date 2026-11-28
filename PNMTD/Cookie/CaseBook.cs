@@ -130,6 +130,7 @@ public sealed class CaseBook(IDbContextFactory<PnmtdDbContext> dbs, IServiceScop
         ProblemGroup Group(string key, Guid? hostId, long? zabbixHostId, string name) =>
             groups.TryGetValue(key, out var g) ? g : groups[key] = new ProblemGroup(key, hostId, zabbixHostId, name, []);
 
+        // Failing sensors only: a warning opens no case (docs/fix-run1-plan.md §3.3), as it notifies only through rules that include it.
         foreach (var s in snapshot.Sensors.Values.Where(s => !s.IsContainer && s.State == SensorState.Failing))
         {
             Group($"host:{s.Info.HostId}", s.Info.HostId, null, s.Info.HostName).Members.Add(new CaseMember(CaseMember.Sensor, s.Info.Id.ToString(),

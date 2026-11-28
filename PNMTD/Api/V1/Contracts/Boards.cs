@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Zabbix;
 
@@ -372,20 +373,22 @@ public sealed record BoardElementData(
     BoardSensorMessage? SensorMessage = null,
     BoardImage? Image = null);
 
-public sealed record BoardSensorCounts(int Ok, int Failing, int NoData, int Ignored, int Disabled);
+public sealed record BoardSensorCounts(int Ok, int Failing, int NoData, int Ignored, int Disabled, int Warning = 0);
 
 /// <summary>A failing sensor (§7.7): never its token or details beyond the message, and the message only where the element says so.</summary>
 public sealed record BoardSensorRow(Guid Id, string Host, string Sensor, Importance Importance, DateTime? Since, string? Message);
 
+/// <summary>Warning: amber, as on the dashboard (docs/fix-run1-plan.md §3.3).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<BoardTileState>))]
-public enum BoardTileState { Ok, Failing, NoData, Off, Missing }
+public enum BoardTileState { Ok, Failing, NoData, Off, Missing, Warning }
 
 /// <summary>A status tile (§7.1): a host or sensor by name, its state and since when.</summary>
 public sealed record BoardTile(BoardTargetKind Kind, Guid Id, string Name, BoardTileState State, DateTime? Since);
 
-public sealed record BoardHostRow(Guid Id, string Name, HostState State, int Failing, double? Uptime30Days, UptimeSeries Days);
+public sealed record BoardHostRow(Guid Id, string Name, HostState State, int Failing, double? Uptime30Days, UptimeSeries Days, int Warning = 0);
 
-public sealed record BoardChangeRow(DateTime At, string Host, string Sensor, bool Success, string? Message);
+/// <summary><see cref="Kind"/>: the new code's, so that a change to a warning shows amber (docs/fix-run1-plan.md §3.3).</summary>
+public sealed record BoardChangeRow(DateTime At, string Host, string Sensor, bool Success, string? Message, CodeKind Kind = CodeKind.Success);
 
 public sealed record BoardUplink(bool Configured, bool Up, DateTime? Since, DateTime? LastRun);
 

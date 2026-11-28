@@ -7,7 +7,9 @@ namespace PNMTD.Sensor.Linux.Update;
 
 /// <summary>
 /// <c>pnmt-agent update [file] [--force] [--check] [--rollback]</c> (docs/linux-sensor-plan.md §4.1, §4.4; docs/agent-update-plan.md
-/// §6.2, §6.4). <b>Run by root on the server only</b>: PNMT has no message that starts it (§7).
+/// §6.2, §6.4). <b>Run by root on the server</b>, or, where config.yaml's <c>agent_update.remote</c> allows it, as
+/// <c>update --request &lt;id&gt;</c> in a transient unit the service starts when PNMT asks (docs/fix-run1-plan.md §8.2): nothing else in the
+/// service starts it.
 /// <list type="bullet">
 /// <item>Without a file: PNMT's signed manifest for Linux (<see cref="AgentUpdate"/>, the key pinned at the join, its expiry), the
 /// version Linux agents get, only when newer (or with <c>--force</c>); this architecture's file, checked against the manifest's
@@ -27,12 +29,17 @@ internal static class Updater
 
     private static readonly TimeSpan RunningWithin = TimeSpan.FromSeconds(30);
 
-    /// <summary>Downloads (or takes <paramref name="file"/>), checks and hands over to the new binary; answers its version.</summary>
-    public static async Task<string> UpdateAsync(string? file, bool force, IProgress<string> steps, CancellationToken ct)
+    /// <summary>
+    /// Downloads (or takes <paramref name="file"/>), checks and hands over to the new binary; answers its version. For an update PNMT
+    /// asked for: <paramref name="expected"/> is the version it asked for (PNMT's offer must still be it), and <paramref name="stage"/>
+    /// hears the steps PNMT follows (docs/fix-run1-plan.md §8.2).
+    /// </summary>
+    public static async Task<string> UpdateAsync(string? file, bool force, IProgress<string> steps, CancellationToken ct, string? expected = null,
+        Action<string>? stage = null)
     {
         var config = AgentFiles.ReadConfig();
         string candidate;
-        string? expected = null;
+        var asked = expected;
         string? source;
         string? temporary = null;
         if (file is not null)
@@ -51,6 +58,10 @@ internal static class Updater
                 throw new InvalidOperationException("Not joined: there is no PNMT to update from (pnmt-agent update <file> uses a file).");
             }
             var offer = await AgentUpdate.OfferAsync(config, AgentPlatform.Linux, AgentInfo.Architecture, AgentInfo.Version, steps, ct);
+            if (asked is not null && offer.Version != asked)
+            {
+                throw new InvalidOperationException($"PNMT offers {offer.Version} to Linux agents now, not {asked}: nothing was installed.");
+            }
             if (!offer.Newer && !force)
             {
                 // Not a failure: unattended runs of update exit 0 (L4).
@@ -58,6 +69,7 @@ internal static class Updater
                     ? $"Already up to date: this agent is {AgentInfo.Version}, newer than {offer.Version}, the version Linux agents get (--force installs it)."
                     : $"Already up to date: {AgentInfo.Version} (--force installs it again).");
             }
+            stage?.Invoke(AgentUpdateSteps.Downloading);
             var downloaded = await AgentUpdate.DownloadAsync(config, offer, Path.Combine(AgentInfo.StateFolder, "update"), f => LinuxPlatform.SecureFolder(f), steps, ct);
             candidate = temporary = downloaded.File;
             expected = downloaded.Version;
@@ -74,6 +86,8 @@ internal static class Updater
             }
             var newVersion = AgentUpdate.VersionOf(answer.Output, AgentInfo.Product)!;
             steps.Report($"{newVersion}: {source}");
+            stage?.Invoke(AgentUpdateSteps.Verified);
+            stage?.Invoke(AgentUpdateSteps.Installing);
             HandOver(candidate, newVersion, steps);
             return newVersion;
         }
@@ -149,7 +163,7 @@ internal static class Updater
         }
         if (install.ExitCode == AgentUpdate.RolledBackExitCode)
         {
-            throw new InvalidOperationException($"{version} did not start: back on {AgentInfo.Version}. Its log: journalctl -u {AgentInfo.Unit}.");
+            throw new RolledBackException($"{version} did not start: back on {AgentInfo.Version}. Its log: journalctl -u {AgentInfo.Unit}.");
         }
         if (!install.Ok)
         {

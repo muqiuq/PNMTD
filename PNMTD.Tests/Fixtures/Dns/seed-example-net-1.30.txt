@@ -1,0 +1,5 @@
+$ORIGIN example.net.
+$TTL 3600
+example.net.           3600 IN NS    ns1.example.org.
+example.net.           3600 IN A     198.51.100.20
+vpn.example.net.       3600 IN A     198.51.100.21

@@ -216,7 +216,8 @@ systemd-run --unit=pnmt-apt-<id> --description="PNMT: apt-get update" --quiet \
   - configuration files kept;
   - **needrestart's list** (`NEEDRESTART_MODE=l`, always): services still running old libraries, and a pending kernel. **PNMT restarts nothing (D4).** The tab shows the services, so a person can restart them;
   - `W:` and `E:` lines.
-- **A reboot required:** `/run/reboot-required` and `.pkgs`, and the newer kernel. **PNMT never reboots** (§13).
+- **A reboot required:** `/run/reboot-required` and `.pkgs`, and the newer kernel. **PNMT never reboots** (§13; since fix run 1 it
+  reboots when someone asks, at a time `config.yaml` allows: docs/fix-run1-plan.md §7).
 - **The agent simulates again and sends `os-updates` and `system` at once**, so the tab and the dashboard show the new state within seconds.
 
 **Update states**, from the exit code and `W:`/`Err:`/`E:` lines:
@@ -652,7 +653,8 @@ Migrations: `AddOsUpdates` (O1), `AddOsAdvisories` (O3), `AddOsAdvisoryItems` (O
    - **filter by kind:** update, upgrade, all;
    - **columns:** when, kind and mode, trigger (scheduled, the person, on the server, *outside PNMT*: unattended-upgrades or `apt` by `Requested-By`), duration, result chips (23 upgraded, 1 installed, 1 removed, 2 warnings), state;
    - **a row opens** the summary and **the full log** (`AptLog.vue`): monospace, search, *Download*, and the marker where it was shortened. *Mark handled* for a failed upgrade.
-6. **Settings**, for Servers: Manage:
+6. **Settings**, for Servers: Manage (since fix run 1 on the server's *Settings* tab, which this tab links to, and for new servers
+   on *Admin → Servers → Defaults*: docs/fix-run1-plan.md §5.5, §5.7):
    - the server's switches: OS updates, high-risk alerts, update-failure alerts;
    - **what `config.yaml` allows** on the server, line by line.
 
@@ -754,6 +756,10 @@ Migrations: `AddOsUpdates` (O1), `AddOsAdvisories` (O3), `AddOsAdvisoryItems` (O
 
 ## 13. Later, not in this plan
 
+> **Since fix run 1, PNMT reboots servers** (docs/fix-run1-plan.md §7): when someone asks (*Reboot…*, or *Reboot at the next allowed time* on the *OS updates* tab), at a time the `reboot` block of `config.yaml` allows. That right is **on by default, at 04:00**, not off as the line below proposed (fix-run1-plan §14.1, question 9). Restarting services stays as D4 decided.
+
+> **Since fix run 1, upgrading many servers in waves exists** (docs/fix-run1-plan.md §8.4): OS-update rollouts on *Admin → Servers → Rollouts* (Servers: Run), with a canary, checks after each server, a pause at the first failure, a reboot only where needed, and a page that follows them live. Upgrades on a schedule still don't: a rollout runs once, though it can start at a set time and keep to a window.
+
 - **Upgrades on a schedule**, per server or group, in maintenance windows, all or security only. This plan's runs, logs and dialog are built so that a schedule only adds a trigger.
 - **Upgrading many servers** from the dashboard card or *Admin → Servers*, one by one or in waves.
 - **Rebooting**, and **restarting the services** that needrestart names, after an upgrade. Each would be its own `config.yaml` right, off by default (D4).
@@ -773,7 +779,7 @@ Migrations: `AddOsUpdates` (O1), `AddOsAdvisories` (O3), `AddOsAdvisoryItems` (O
 | **D1** | `config.yaml`: on when the key is missing, an exception to "everything that changes something is off"? | **Yes**, as proposed, for the reasons in §3: fixed commands, the server's own packages. A refused file still grants nothing, and an explicit `false` is final |
 | **D2** | Who may start runs? | **A new level, Servers: Run**, as proposed, so an operator can install updates without being able to run scripts or revoke agents (Servers: Manage). It also covers acknowledging findings (D7) |
 | D3 | The default mode in the dialog | **Full upgrade on Proxmox VE** (its documentation requires it), **upgrade elsewhere**, as proposed |
-| **D4** | needrestart | **Report only.** Always `NEEDRESTART_MODE=l`, and **no setting restarts services**: the proposed `restart_services: auto` is dropped. The tab shows which services still run old libraries (§4.4) |
+| **D4** | needrestart | **Report only.** Always `NEEDRESTART_MODE=l`, and **no setting restarts services**: the proposed `restart_services: auto` is dropped. The tab shows which services still run old libraries (§4.4).<br>**Since fix run 1** (docs/fix-run1-plan.md §7), PNMT reboots a server when someone asks, at a time its `config.yaml` allows; services still restart only by hand |
 | D5 | A keyword hit in a text source without AI | **Important, no alert**, as proposed. KEV usually follows within days, and AI with verification can raise it sooner |
 | D6 | Is 466 on when the check is turned on? | **Yes**, with the server's switch to turn it off, as proposed |
 | **D7** (was Q1) | Can a high-risk finding be accepted without the upgrade? | **Yes: a finding can be acknowledged, and every acknowledgement is in the audit log** (§6.5). This plan's details:<ul><li>per server, with a required reason;</li><li>for 1, 7 or 30 days, at most `AcknowledgeMaxDays` (30), never forever;</li><li>it ends early when the evidence gets stronger, or when a person removes it</li></ul> |

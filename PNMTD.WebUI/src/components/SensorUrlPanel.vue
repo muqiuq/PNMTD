@@ -63,7 +63,7 @@ const examples = computed(() => {
       key: 'get',
       label: 'GET',
       code: `curl "${w.value}/200/backup%20done"`,
-      note: 'The code (200 is OK, from 400 a failure) and a message in the path. A / in the message needs Base64.',
+      note: 'The code (0–399 OK, 900–999 a warning, any other a failure) and a message in the path. A / in the message needs Base64.',
     },
     {
       key: 'post',

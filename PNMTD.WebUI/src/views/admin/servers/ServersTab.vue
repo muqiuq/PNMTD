@@ -18,7 +18,7 @@ import { connection, platformIcon, platforms, uptime } from './agentFormat'
  * The fleet of both platforms (docs/windows-sensor-plan.md §10.1; docs/linux-sensor-plan.md §11.1): the platform, state,
  * host, OS (for Linux the distribution and the kernel), agent, connection, remote access, audit gaps and diagnostics, Linux's
  * pending security updates, unregistered and retired keys still authorized, and whether its config.yaml allows key removal,
- * with filters. Add server makes a join token for an existing host.
+ * with filters. Add server makes a join token for an existing host; the servers picked start a rollout (docs/fix-run1-plan.md §8.4.1).
  */
 // ?platform=Linux&filter=outdated from other pages (the Versions tab's "the older ones").
 const route = useRoute()
@@ -28,6 +28,7 @@ const platform = ref<S['AgentPlatform'] | null>(
 type Filter =
   | ''
   | 'failing'
+  | 'warning'
   | 'offline'
   | 'unsupported'
   | 'outdated'
@@ -40,6 +41,7 @@ type Filter =
   | 'retiredKeys'
 const filterNames: Filter[] = [
   'failing',
+  'warning',
   'offline',
   'unsupported',
   'outdated',
@@ -54,7 +56,12 @@ const filterNames: Filter[] = [
 const filter = ref<Filter>(filterNames.find((f) => f === route.query.filter) ?? '')
 const filters = computed(() => ({
   platform: platform.value ?? undefined,
-  state: filter.value === 'failing' ? ('Failing' as S['SensorState']) : undefined,
+  state:
+    filter.value === 'failing'
+      ? ('Failing' as S['SensorState'])
+      : filter.value === 'warning'
+        ? ('Warning' as S['SensorState'])
+        : undefined,
   connected: filter.value === 'offline' ? false : undefined,
   unsupported: filter.value === 'unsupported' ? true : undefined,
   outdated: filter.value === 'outdated' ? true : undefined,
@@ -81,6 +88,8 @@ const table = useServerTable<Server>({
 const choices = [
   { label: 'All servers', value: '' },
   { label: 'Failing', value: 'failing' },
+  // docs/fix-run1-plan.md §3.3.
+  { label: 'Warning', value: 'warning' },
   { label: 'Offline', value: 'offline' },
   { label: 'Unsupported OS version', value: 'unsupported' },
   { label: 'Outdated agent', value: 'outdated' },
@@ -93,6 +102,19 @@ const choices = [
   { label: 'Retired keys still authorized (Linux)', value: 'retiredKeys' },
 ]
 const adding = ref(false)
+// docs/fix-run1-plan.md §8.4.1: the selection starts a rollout of these servers (OS updates take the Linux ones).
+const selected = ref<Server[]>([])
+const rolloutOf = (kind: S['RolloutKind']) => ({
+  name: 'rollout-new',
+  query: {
+    kind,
+    ids: selected.value
+      .filter((s) => kind === 'AgentUpdate' || s.platform === 'Linux')
+      .map((s) => s.sensorId)
+      .join(','),
+  },
+})
+const linuxSelected = computed(() => selected.value.some((s) => s.platform === 'Linux'))
 </script>
 
 <template>
@@ -116,9 +138,24 @@ const adding = ref(false)
         aria-label="Filter"
       />
       <span class="spacer" />
+      <template v-if="selected.length">
+        <span class="muted small">{{ selected.length }} selected</span>
+        <RouterLink :to="rolloutOf('AgentUpdate')">
+          <Button label="Update agents…" icon="pi pi-box" size="small" severity="secondary" />
+        </RouterLink>
+        <RouterLink v-if="linuxSelected" :to="rolloutOf('OsUpdate')">
+          <Button label="OS updates…" icon="pi pi-download" size="small" severity="secondary" />
+        </RouterLink>
+      </template>
       <Button label="Add server" icon="pi pi-plus" size="small" @click="adding = true" />
     </div>
-    <ListTable :table="table" what="servers" empty-text="No server yet: Add server makes a join token.">
+    <ListTable
+      v-model:selection="selected"
+      :table="table"
+      what="servers"
+      empty-text="No server yet: Add server makes a join token."
+    >
+      <Column selection-mode="multiple" style="width: 2.5rem" />
       <Column header="Server" field="host" sortable>
         <template #body="{ data }">
           <span class="line">

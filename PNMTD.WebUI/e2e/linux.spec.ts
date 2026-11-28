@@ -55,6 +55,7 @@ test('the fleet and every tab of a Linux server', async ({ page }) => {
     ['Diagnostics', 'branch connectivity'],
     ['Changes', 'deploy added to sudo'],
     ['Scripts', 'Scripts are not allowed'],
+    ['Settings', 'Bursts of failed logins'],
     ['Agent', 'The rights the server gives PNMT'],
   ]) {
     await tab(page, name).click()

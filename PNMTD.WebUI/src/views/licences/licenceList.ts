@@ -9,6 +9,7 @@ import {
   type MoneyAmount,
 } from '@/api/licenses'
 import { formatDay } from '@/format'
+import { isSuccessCode } from '@/api/statusCodes'
 
 /**
  * The Licences, Services and Hardware tabs' list (docs/licences-plan.md §8.3): its state in the URL, the search, the filters, the
@@ -389,7 +390,7 @@ export function addDays(day: string, days: number): string {
 
 export function stateOf(code: number | null | undefined): StateFilter | null {
   if (code === null || code === undefined) return null
-  if (code < 400) return 'ok'
+  if (isSuccessCode(code)) return 'ok'
   return code === 446 || code === 448 ? 'failing' : 'attention'
 }
 

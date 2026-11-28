@@ -15,6 +15,13 @@ describe('holds', () => {
     expect(holds(false, { Redmine: 'Link' }, 'Redmine', 'Manage')).toBe(false)
   })
 
+  it('puts Monitoring: Acknowledge between Details and Edit (docs/fix-run1-plan.md §4.2)', () => {
+    expect(holds(false, { Monitoring: 'Edit' }, 'Monitoring', 'Acknowledge')).toBe(true)
+    expect(holds(false, { Monitoring: 'Acknowledge' }, 'Monitoring', 'Details')).toBe(true)
+    expect(holds(false, { Monitoring: 'Acknowledge' }, 'Monitoring', 'Edit')).toBe(false)
+    expect(holds(false, { Monitoring: 'Details' }, 'Monitoring', 'Acknowledge')).toBe(false)
+  })
+
   it("never grants a level the area doesn't have, and the admin flag grants everything", () => {
     expect(holds(false, { Servers: 'Manage' }, 'Servers', 'View')).toBe(false)
     expect(holds(true, {}, 'Servers', 'Run')).toBe(true)

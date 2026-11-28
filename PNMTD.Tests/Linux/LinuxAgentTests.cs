@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PNMTD.Agents;
+using PNMTD.Alarms;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Auth;
 using PNMTD.Cli;
@@ -310,7 +311,7 @@ public sealed class LinuxAgentTests
     {
         var joined = await JoinAsync("web-failures");
         await (await app.Client(Roles.User).PutJsonAsync($"/api/v1/agents/servers/{joined.Grant.SensorId}/settings",
-            new AgentServerSettings(true, true, 5, false))).ReadAsync<AgentServerDetail>();
+            new ServerAlarmSettings { FailedLogins = AlarmLevel.Failure, FailedLoginThreshold = 5 })).ReadAsync<AgentServerDetail>();
         await using var session = await AgentHarness.OpenAsync(app, joined);
 
         // The internet's scanners: hundreds of tries for accounts that don't exist, from one source. Never 464.
@@ -341,8 +342,13 @@ public sealed class LinuxAgentTests
             Login(8006, "www", LogonKind.Sudo, LogonOutcome.Failure, null, null, reason: LinuxLogins.NotInSudoers, tty: "pts/2"),
             Login(8007, "jdoe", LogonKind.Ssh, LogonOutcome.Failure, "203.0.113.50", "password", reason: LinuxLogins.Lockout),
         ]), CancellationToken.None);
-        events = await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, joined.Grant.SensorId), e => e.Any(x => x.Message == "jdoe locked (from 203.0.113.50)"));
-        var messages = events.Where(e => e.Code == PNMTStatusCodes.LINUX_LOGIN_FAILURES).Select(e => e.Message!).ToList();
+        // docs/fix-run1-plan.md §5.2: an alarm each, and the condition names the newest and how many more are open.
+        events = await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, joined.Grant.SensorId),
+            e => e[0].Code == PNMTStatusCodes.LINUX_LOGIN_FAILURES && e[0].Message!.EndsWith("(and 3 more open)", StringComparison.Ordinal));
+        var alarms = await (await app.Client(Roles.Viewer).GetAsync($"/api/v1/sensors/{joined.Grant.SensorId}/alarms")).ReadAsync<SensorAlarmsView>();
+        var messages = alarms.Open.Select(a => a.Message).ToList();
+        CollectionAssert.Contains(messages, "jdoe locked (from 203.0.113.50)");
+        CollectionAssert.Contains(messages, "Failed logins from 203.0.113.9: at least 5 in 10 min (users: deploy, root)");
         CollectionAssert.Contains(messages, "Failed logins for philipp: at least 5 in 10 min (Sudo)");
         CollectionAssert.Contains(messages, "www: not in sudoers (sudo on pts/2)");
         Assert.IsFalse(messages.Any(m => m.Contains("198.51.100") || m.Contains(LinuxLogins.InvalidUser)), string.Join("\n", messages));
@@ -357,9 +363,10 @@ public sealed class LinuxAgentTests
         var joined = await JoinAsync("web-updates");
         var settingsUrl = $"/api/v1/agents/servers/{joined.Grant.SensorId}/settings";
         var user = app.Client(Roles.User);
-        Assert.AreEqual(HttpStatusCode.BadRequest, (await user.PutJsonAsync(settingsUrl, new AgentServerSettings(true, true, 10, false, true, true, 0))).StatusCode);
-        var detail = await (await user.PutJsonAsync(settingsUrl, new AgentServerSettings(true, true, 10, false, true, true, 7))).ReadAsync<AgentServerDetail>();
-        Assert.IsTrue(detail.Settings.SecurityUpdateEvents);
+        var on = new ServerAlarmSettings { SecurityUpdates = AlarmLevel.Failure, SecurityUpdateDays = 7 };
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await user.PutJsonAsync(settingsUrl, on with { SecurityUpdateDays = 0 })).StatusCode);
+        var detail = await (await user.PutJsonAsync(settingsUrl, on)).ReadAsync<AgentServerDetail>();
+        Assert.AreEqual(AlarmLevel.Failure, detail.Settings.SecurityUpdates);
         Assert.AreEqual(7, detail.Settings.SecurityUpdateDays);
         await using var session = await AgentHarness.OpenAsync(app, joined);
         await session.SendAsync(AgentMessageTypes.Section, AgentHarness.Section(SectionNames.System, SimulatedLinux.System("web-updates")), CancellationToken.None);
@@ -391,7 +398,7 @@ public sealed class LinuxAgentTests
         Assert.AreEqual(2, (await AgentHarness.EventsAsync(app, joined.Grant.SensorId)).Count(e => e.Code == PNMTStatusCodes.LINUX_SECURITY_UPDATES));
 
         // The switch off: none.
-        await (await user.PutJsonAsync(settingsUrl, new AgentServerSettings(true, true, 10, false, true, false, 7))).ReadAsync<AgentServerDetail>();
+        await (await user.PutJsonAsync(settingsUrl, on with { SecurityUpdates = AlarmLevel.Off })).ReadAsync<AgentServerDetail>();
         await session.SendAsync(AgentMessageTypes.Heartbeat, Beat(session, boot), CancellationToken.None);
         await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, joined.Grant.SensorId), e => e[0].Code == PNMTStatusCodes.LINUX_OK);
 
@@ -413,7 +420,7 @@ public sealed class LinuxAgentTests
     {
         var joined = await JoinAsync("web-changes");
         await (await app.Client(Roles.User).PutJsonAsync($"/api/v1/agents/servers/{joined.Grant.SensorId}/settings",
-            new AgentServerSettings(true, true, 10, true))).ReadAsync<AgentServerDetail>();
+            new ServerAlarmSettings { CriticalEntries = AlarmLevel.Failure })).ReadAsync<AgentServerDetail>();
         await using var session = await AgentHarness.OpenAsync(app, joined);
         await session.SendAsync(AgentMessageTypes.Section, AgentHarness.Section(SectionNames.Services, SimulatedLinux.Services()), CancellationToken.None);
         await session.SendAsync(AgentMessageTypes.Section, AgentHarness.Section(SectionNames.RemoteAccess, SimulatedLinux.RemoteAccess()), CancellationToken.None);

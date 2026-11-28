@@ -331,13 +331,13 @@ public sealed class AgentHub(
         }
         AgentLog.Add(db, agent.SensorId, name, AgentLogKind.Connected,
             $"Connected: agent {agent.AgentVersion} ({agent.Architecture}) on {agent.OsCaption} {agent.OsBuild}{(hello.Os.Supported ? "" : ", not a supported version")}"
-            + (rights is null ? "." : $"; rights on the server: {ServerRights.Describe(rights)}."),
+            + (rights is null ? "." : $"; rights on the server: {ServerRights.Describe(rights, agent.Platform)}."),
             rights is null ? new { hello.Capabilities } : new { hello.Capabilities, Rights = rights }, address);
         if (rightsChanged)
         {
             AgentLog.Add(db, agent.SensorId, name, AgentLogKind.Warning,
                 rights is null ? "The agent announced no rights any more: PNMT treats the server as granting nothing."
-                    : $"Rights changed on the server: {ServerRights.Describe(rights)}.",
+                    : $"Rights changed on the server: {ServerRights.Describe(rights, agent.Platform)}.",
                 new { Before = previousRights, After = rights }, address);
         }
         if (hello.Platform != agent.Platform)
@@ -350,6 +350,8 @@ public sealed class AgentHub(
         {
             AgentLog.Add(db, agent.SensorId, name, AgentLogKind.Crashed, "The agent restarted after a crash: its problems follow.", address: address);
         }
+        // docs/fix-run1-plan.md §8.2: the outcome of the last update PNMT asked for ends its request.
+        await AgentRemoteUpdates.HelloAsync(db, agent, hello, name, address, ct);
         await db.SaveChangesAsync(ct);
 
         var config = await AgentConfiguration.BuildAsync(db, keys, settings, agent.SensorId, ct, OsUpdatesSettings());
@@ -511,6 +513,10 @@ public sealed class AgentHub(
                 break;
             case AgentMessageTypes.OsChangelogs:
                 await OsUpdateRuns().ChangelogsAsync(connection, Read<OsChangelogsMessage>(body), ct);
+                break;
+            // docs/fix-run1-plan.md §8.2: an update's steps up to the restart.
+            case AgentMessageTypes.AgentUpdateProgress:
+                await services.GetRequiredService<AgentRemoteUpdates>().ProgressAsync(connection, Read<AgentUpdateProgress>(body), ct);
                 break;
             case AgentMessageTypes.Bye:
                 await Report().ByeAsync(connection, Read<Bye>(body), ct);

@@ -83,6 +83,9 @@ public sealed class McpToolsTests
         Assert.IsTrue(all.Where(t => t.NotAudited is not null).All(t => t.Kind == ToolKind.Write), "only a write can be a reaction");
         Assert.IsTrue(all.Where(t => t.Kind == ToolKind.Delete).All(t => t.Destructive || t.Kind == ToolKind.Delete));
         Assert.IsFalse(all.Any(t => t.Level == PNMTD.Auth.Rights.Level.Manage || t.Requires.Any(r => r.Level == PNMTD.Auth.Rights.Level.Manage)), "no Manage level");
+        // docs/fix-run1-plan.md §11: acknowledging is a person's, never MCP's or Cookie's.
+        Assert.IsFalse(all.Any(t => t.Level == PNMTD.Auth.Rights.Level.Acknowledge || t.Requires.Any(r => r.Level == PNMTD.Auth.Rights.Level.Acknowledge)
+            || t.AuditEvents.Contains(AuditEvents.SensorAcknowledged)), "no acknowledging");
         Assert.IsTrue(all.Where(t => t.Area is { } a && !t.CookieOnly).All(t => McpRights.Ceiling.ContainsKey(t.Area!.Value)), "every area is within MCP's ceiling");
         Assert.IsTrue(all.Where(t => t.CookieOnly).All(t => t.ForCookie), "a tool only for Cookie is Cookie's");
         Assert.IsTrue(all.Where(t => t.ForCookie).All(t => t.Kind == ToolKind.Read), "Cookie only reads");
@@ -109,6 +112,11 @@ public sealed class McpToolsTests
         Assert.IsFalse(write.IsAdmin || read.IsAdmin, "never the admin flag");
         Assert.AreEqual(PNMTD.Auth.Rights.Level.Edit, write.Levels[PNMTD.Auth.Rights.Area.Monitoring]);
         Assert.AreEqual(PNMTD.Auth.Rights.Level.Details, read.Levels[PNMTD.Auth.Rights.Area.Monitoring], "the read-only cap reaches Details, a reading level");
+        Assert.IsFalse(read.Has(PNMTD.Auth.Rights.Area.Monitoring, PNMTD.Auth.Rights.Level.Acknowledge), "Acknowledge sits above Details (docs/fix-run1-plan.md §4.2)");
+        var acknowledger = new PNMTD.Auth.Rights.UserRights(false, new Dictionary<PNMTD.Auth.Rights.Area, PNMTD.Auth.Rights.Level> { [PNMTD.Auth.Rights.Area.Monitoring] = PNMTD.Auth.Rights.Level.Acknowledge });
+        Assert.AreEqual(PNMTD.Auth.Rights.Level.Details, McpRights.For(acknowledger, McpTokenKind.Read).Levels[PNMTD.Auth.Rights.Area.Monitoring]);
+        Assert.AreEqual(PNMTD.Auth.Rights.Level.Acknowledge, McpRights.For(acknowledger, McpTokenKind.Write).Levels[PNMTD.Auth.Rights.Area.Monitoring],
+            "the write token keeps the user's level; no tool and no endpoint lets MCP acknowledge");
         Assert.IsFalse(read.Levels.ContainsKey(PNMTD.Auth.Rights.Area.Commands));
         foreach (var area in Enum.GetValues<PNMTD.Auth.Rights.Area>())
         {

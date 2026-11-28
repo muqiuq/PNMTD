@@ -180,8 +180,10 @@ public sealed class SshKeyManagerTests
 
         // Added: an unregistered key and a retired one (465 each), a registered active one (263); removed outside PNMT (263).
         await SendKeysAsync(app, session, sensor, Section(Root(unknown, retired), Deploy(active)));
-        var events = await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, sensor), e => e.Count >= 3);
-        var alerts = events.Where(e => e.Code == PNMTStatusCodes.LINUX_KEY_ADDED).Select(e => e.Message).ToList();
+        // docs/fix-run1-plan.md §5.2: an alarm per key, and the condition (465) after the change line.
+        var events = await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, sensor), e => e.Count >= 2 && e[0].Code == PNMTStatusCodes.LINUX_KEY_ADDED);
+        StringAssert.EndsWith(events[0].Message, "(and 1 more open)");
+        var alerts = (await (await app.Client(Roles.Viewer).GetAsync($"/api/v1/sensors/{sensor}/alarms")).ReadAsync<SensorAlarmsView>()).Open.Select(a => a.Message).ToList();
         CollectionAssert.AreEquivalent(new[]
         {
             $"root: unregistered key ssh-ed25519 {SshKeys.Short(unknown.Fingerprint)} 'jdoe@laptop' added to /root/.ssh/authorized_keys",
@@ -215,14 +217,18 @@ public sealed class SshKeyManagerTests
         var summary = await (await admin.GetAsync("/api/v1/ssh-keys/summary")).ReadAsync<SshKeySummary>();
         Assert.IsTrue(summary.Unregistered >= 1 && summary.RetiredStillAuthorized >= 1, AgentJson.Serialize(summary));
 
-        // A key file's mode is notable too; with the server's switch off, an unregistered key added writes no 465.
-        await (await app.Client(Roles.User).PutJsonAsync($"/api/v1/agents/servers/{sensor}/settings", new AgentServerSettings(true, true, 10, false, KeyAddedEvents: false)))
+        // A key file's mode is notable too; with the condition off, its alarms end and an unregistered key added raises none.
+        await (await app.Client(Roles.User).PutJsonAsync($"/api/v1/agents/servers/{sensor}/settings", new PNMTD.Alarms.ServerAlarmSettings { KeyAdded = AlarmLevel.Off }))
             .ReadAsync<AgentServerDetail>();
+        var ended = await (await app.Client(Roles.Viewer).GetAsync($"/api/v1/sensors/{sensor}/alarms")).ReadAsync<SensorAlarmsView>();
+        Assert.AreEqual(0, ended.Open.Count);
+        Assert.IsTrue(ended.Ended.All(a => a.EndedBy == SensorAlarmEntity.SettingOff) && ended.Ended.Count == 2);
+        Assert.AreEqual(PNMTStatusCodes.LINUX_OK, (await AgentHarness.EventsAsync(app, sensor))[0].Code, "the condition at once");
         var another = NewKey("another@laptop");
         await SendKeysAsync(app, session, sensor, Section(SshKeyTestKit.File("root", "/root/.ssh/authorized_keys", [unknown, retired, another], mode: "0664"), Deploy(active)));
         events = await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, sensor), e => e.Count(x => x.Code == PNMTStatusCodes.LINUX_CHANGED) == 2);
         Assert.AreEqual("root's /root/.ssh/authorized_keys: mode 0600 → 0664", events[0].Message);
-        Assert.AreEqual(2, events.Count(e => e.Code == PNMTStatusCodes.LINUX_KEY_ADDED), "the switch is off");
+        Assert.AreEqual(1, events.Count(e => e.Code == PNMTStatusCodes.LINUX_KEY_ADDED), "the condition is off");
     }
 
     [TestMethod]

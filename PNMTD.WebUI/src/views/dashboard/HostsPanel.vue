@@ -5,6 +5,7 @@ import SelectButton from 'primevue/selectbutton'
 import type { MenuItem } from 'primevue/menuitem'
 import { computed, ref } from 'vue'
 import type { S } from '@/api/resources'
+import { isProblem } from '@/api/statusCodes'
 import MoreMenu from '@/components/MoreMenu.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import UptimeBar from '@/components/UptimeBar.vue'
@@ -16,7 +17,7 @@ import { relativePath, subtreeIds } from '@/views/locations/locationTree'
 import { useLocations } from '@/views/locations/useLocations'
 
 /**
- * Every host at a glance (§5.5): failing first, then by name; a filter and sorting; rows with a
+ * Every host at a glance (§5.5): failing first, then warning (docs/fix-run1-plan.md §3.3), then by name; a filter and sorting; rows with a
  * 90-day bar that ends today, or dense tiles. Disabled hosts are counted and folded at the bottom.
  * On the dashboard, a filter by location, sub-locations included (docs/locations-knowledge-plan.md
  * §3.2). On a location's page (<code>base</code>), each host names the sub-location it belongs to,
@@ -48,7 +49,7 @@ const where = (host: S['DashboardHost']) =>
 
 const sort = ref<'state' | 'name' | 'uptime'>('state')
 const sorts = [
-  { label: 'Failing first', value: 'state' },
+  { label: 'Problems first', value: 'state' },
   { label: 'Name', value: 'name' },
   { label: 'Uptime (lowest first)', value: 'uptime' },
 ]
@@ -63,7 +64,16 @@ const view = computed({
   set: (value) => (preferences.hostsView = value),
 })
 
-const stateRank: Record<string, number> = { Failing: 0, NoData: 1, Ok: 2, Disabled: 3 }
+const stateRank: Record<string, number> = { Failing: 0, Warning: 1, NoData: 2, Ok: 3, Disabled: 4 }
+
+/** "2 failing", "1 warning", "2 failing, 1 warning"; undefined for a host without a problem. */
+function counted(host: S['DashboardHost']) {
+  const parts = [
+    host.failingCount ? `${host.failingCount} failing` : '',
+    host.warningCount ? `${host.warningCount} warning` : '',
+  ].filter(Boolean)
+  return isProblem(host.state) && parts.length ? parts.join(', ') : undefined
+}
 
 const matching = computed(() => {
   const text = filter.value.trim().toLowerCase()
@@ -137,13 +147,9 @@ const disabled = computed(() => sorted(matching.value.filter((h) => !h.enabled))
           <RouterLink
             :to="{ name: 'host', params: { id: host.id } }"
             class="row"
-            :class="{ failing: host.state === 'Failing' }"
+            :class="{ failing: isProblem(host.state) }"
           >
-            <StatusBadge
-              :status="host.state"
-              icon-only
-              :label="host.state === 'Failing' ? `${host.failingCount} failing` : undefined"
-            />
+            <StatusBadge :status="host.state" icon-only :label="counted(host)" />
             <span class="name ellipsis" :title="host.assignedLocation?.path ?? host.location ?? ''"
               >{{ host.name
               }}<span v-if="where(host)" class="where muted"
@@ -166,6 +172,7 @@ const disabled = computed(() => sorted(matching.value.filter((h) => !h.enabled))
             <span class="meta">
               <span>{{ formatPercent(host.uptime30Days) }}</span>
               <span v-if="host.failingCount" class="fail">{{ host.failingCount }} failing</span>
+              <span v-else-if="host.warningCount" class="warn">{{ host.warningCount }} warning</span>
             </span>
           </RouterLink>
         </li>
@@ -335,6 +342,11 @@ const disabled = computed(() => sorted(matching.value.filter((h) => !h.enabled))
   background: var(--pnmt-fail-soft);
 }
 
+.state-Warning {
+  border-left-color: var(--pnmt-warn);
+  background: var(--pnmt-warn-soft);
+}
+
 .state-NoData {
   border-left-color: var(--pnmt-none);
 }
@@ -353,6 +365,11 @@ const disabled = computed(() => sorted(matching.value.filter((h) => !h.enabled))
 
 .fail {
   color: var(--pnmt-fail);
+  font-weight: 600;
+}
+
+.warn {
+  color: var(--pnmt-warn);
   font-weight: 600;
 }
 

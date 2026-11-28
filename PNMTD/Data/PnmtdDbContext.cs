@@ -148,6 +148,10 @@ namespace PNMTD.Data
         public DbSet<AgentLoginEntity> AgentLogins { get; set; }
         public DbSet<AgentChangeEntity> AgentChanges { get; set; }
 
+        // Alarms (docs/fix-run1-plan.md §5.2, §5.7): sensors' open and ended alarms, and the servers' defaults per platform.
+        public DbSet<SensorAlarmEntity> SensorAlarms { get; set; }
+        public DbSet<AgentSettingDefaultsEntity> AgentSettingDefaults { get; set; }
+
         // SSH keys (docs/linux-sensor-plan.md §6.3–§6.5): the key manager, where each key is authorized, and the removals.
         public DbSet<SshKeyEntity> SshKeys { get; set; }
         public DbSet<SshKeyAuthorizationEntity> SshKeyAuthorizations { get; set; }
@@ -175,6 +179,15 @@ namespace PNMTD.Data
         public DbSet<OsCveRiskEntity> OsCveRisks { get; set; }
         public DbSet<OsPackageChangelogEntity> OsPackageChangelogs { get; set; }
         public DbSet<OsAdvisoryItemEntity> OsAdvisoryItems { get; set; }
+
+        // Agent updates PNMT asked for (docs/fix-run1-plan.md §8.2).
+        public DbSet<AgentRemoteUpdateEntity> AgentRemoteUpdates { get; set; }
+
+        // Rollouts (docs/fix-run1-plan.md §8.4.2).
+        public DbSet<RolloutEntity> Rollouts { get; set; }
+        public DbSet<RolloutTargetEntity> RolloutTargets { get; set; }
+        public DbSet<RolloutLogEntity> RolloutLog { get; set; }
+        public DbSet<RolloutPresetEntity> RolloutPresets { get; set; }
 
         // Locations (docs/locations-knowledge-plan.md §3, §4, §8.2).
         public DbSet<LocationEntity> Locations { get; set; }
@@ -669,6 +682,15 @@ namespace PNMTD.Data
                 e.HasIndex(c => new { c.SensorId, c.At });
                 e.HasIndex(c => c.At);
             });
+            // Alarms (docs/fix-run1-plan.md §5.2): one open alarm per kind and key; they go with their sensor.
+            modelBuilder.Entity<SensorAlarmEntity>(e =>
+            {
+                e.Property(a => a.Level).HasConversion<string>().HasMaxLength(16);
+                e.HasOne<SensorEntity>().WithMany().HasForeignKey(a => a.SensorId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(a => new { a.SensorId, a.Kind, a.Key }).IsUnique().HasFilter("\"EndedAt\" IS NULL");
+                e.HasIndex(a => new { a.SensorId, a.EndedAt });
+                e.HasIndex(a => a.EndedAt);
+            });
             // SSH keys (docs/linux-sensor-plan.md §9.3): joined by the fingerprint's value. A key's owner may be a user (set null
             // when the user goes); a server's authorizations go with it.
             modelBuilder.Entity<SshKeyEntity>(e =>
@@ -743,6 +765,44 @@ namespace PNMTD.Data
                 e.HasIndex(r => new { r.SensorId, r.ExternalId }).IsUnique().HasFilter("\"ExternalId\" IS NOT NULL");
                 e.HasIndex(r => r.State);
                 e.Ignore(r => r.Finished);
+            });
+            // docs/fix-run1-plan.md §8.2: a server's update requests go with it.
+            modelBuilder.Entity<AgentRemoteUpdateEntity>(e =>
+            {
+                e.Property(u => u.State).HasConversion<string>().HasMaxLength(16);
+                e.HasOne<SensorEntity>().WithMany().HasForeignKey(u => u.SensorId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(u => new { u.SensorId, u.RequestedAt });
+                e.HasIndex(u => new { u.State, u.StateAt });
+            });
+            // docs/fix-run1-plan.md §8.4.2: a rollout's servers and log go with it; a server's rows go with the server.
+            modelBuilder.Entity<RolloutEntity>(e =>
+            {
+                e.Property(r => r.Kind).HasConversion<string>().HasMaxLength(16);
+                e.Property(r => r.State).HasConversion<string>().HasMaxLength(16);
+                e.HasIndex(r => new { r.State, r.CreatedAt });
+                e.Ignore(r => r.Ended);
+            });
+            modelBuilder.Entity<RolloutTargetEntity>(e =>
+            {
+                e.Property(t => t.State).HasConversion<string>().HasMaxLength(16);
+                e.HasOne<RolloutEntity>().WithMany().HasForeignKey(t => t.RolloutId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<SensorEntity>().WithMany().HasForeignKey(t => t.SensorId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(t => new { t.RolloutId, t.Wave, t.Position });
+                e.HasIndex(t => new { t.SensorId, t.State });
+                e.HasIndex(t => t.QuietUntil);
+                e.Ignore(t => t.Ended);
+                e.Ignore(t => t.Active);
+            });
+            modelBuilder.Entity<RolloutLogEntity>(e =>
+            {
+                e.Property(l => l.Kind).HasConversion<string>().HasMaxLength(16);
+                e.HasOne<RolloutEntity>().WithMany().HasForeignKey(l => l.RolloutId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(l => new { l.RolloutId, l.At });
+            });
+            modelBuilder.Entity<RolloutPresetEntity>(e =>
+            {
+                e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(16);
+                e.HasIndex(p => new { p.Kind, p.Name }).IsUnique();
             });
             modelBuilder.Entity<OsUpdateLogChunkEntity>(e =>
             {

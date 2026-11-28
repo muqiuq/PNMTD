@@ -23,7 +23,7 @@ public sealed record AdvancedVerdict(int Code, string Key, string Message, IRead
 
     public int Warnings => Results.Count(r => r.Outcome == AdvancedOutcome.Warn);
 
-    public bool Success => Code <= 399;
+    public bool Success => StatusCodeRules.IsSuccess(Code);
 
     /// <summary>The state a person reads: ok, warning or failing.</summary>
     public string State => Code switch

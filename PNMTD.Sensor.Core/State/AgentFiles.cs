@@ -117,7 +117,8 @@ public static class AgentFiles
         }
     }
 
-    private static void WriteAtomic(string path, string text)
+    /// <summary>A temporary file next to it, then a rename; on Linux created 0600. For the state files that live elsewhere in tests too.</summary>
+    public static void WriteAtomic(string path, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + ".tmp";

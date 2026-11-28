@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
 
 namespace PNMTD.Api.V1.Contracts;
@@ -35,8 +36,14 @@ public sealed record UplinkStatus(bool Configured, bool IsUp, DateTime? LastRun,
 /// </summary>
 public sealed record TaskStatus(string Name, string Key, int IntervalSeconds, DateTime? LastRun, string State);
 
-/// <summary>A status code as the docs and the UI's code labels show it. Success: 399 or below.</summary>
-public sealed record StatusCodeInfo(int Code, string Name, bool Success, string Description);
+/// <summary>
+/// A status code as the docs and the UI's code labels show it. <see cref="Kind"/> by <see cref="StatusCodeRules"/>
+/// (docs/fix-run1-plan.md §3.1): 0 to 399 a success, 900 to 999 a warning, any other a failure. <see cref="Success"/>: a success.
+/// </summary>
+public sealed record StatusCodeInfo(int Code, string Name, bool Success, string Description)
+{
+    public CodeKind Kind => StatusCodeRules.KindOf(Code);
+}
 
 public sealed record SensorTypeInfo(SensorType Type, string Description, string? Parameters, bool CanCreate, bool UsesInterval);
 

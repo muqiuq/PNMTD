@@ -380,7 +380,7 @@ public sealed class LicenseQueries(PnmtdDbContext db, IOptionsMonitor<LicenseOpt
         var byProvider = providers.Count <= 11 ? providers : [.. providers.Take(10),
             new LicenseBar("", $"Other providers ({providers.Count - 10})", providers.Skip(10).Sum(p => p.Amount), providers.Skip(10).Sum(p => p.Items))];
 
-        var attention = items.Where(i => i.L.VerdictCode >= 400)
+        var attention = items.Where(i => NotOk(i.L.VerdictCode))
             .Select(i => (Item: i, Finding: Findings(i, today).FirstOrDefault()))
             .OrderBy(x => Rank(x.Item.L.VerdictCode ?? 0)).ThenBy(x => x.Finding?.On ?? DateOnly.MaxValue).ToList();
         var failing = items.Count(i => i.L.VerdictCode is PNMTStatusCodes.LICENSE_EXPIRED or PNMTStatusCodes.LICENSE_EOL);
@@ -407,11 +407,14 @@ public sealed class LicenseQueries(PnmtdDbContext db, IOptionsMonitor<LicenseOpt
 
         return new LicenseOverview(main, currencies, perMonth, perYear, PerCurrency(next12.Select(e => (e.Currency, e.Amount)), main),
             PerCurrency(next12.Where(e => e.IfRenewed).Select(e => (e.Currency, e.Amount)), main), spentThis, spentLast, today.Year,
-            items.Count(i => i.L.VerdictCode >= 400), failing, cancels.Count, cancels.Count > 0 ? cancels[0] : null, months, byCategory, byProvider,
+            items.Count(i => NotOk(i.L.VerdictCode)), failing, cancels.Count, cancels.Count > 0 ? cancels[0] : null, months, byCategory, byProvider,
             attention.Take(10).Select(x => new LicenseAttention(x.Item.L.Id, x.Item.L.Number, x.Item.Display, x.Item.L.Type, x.Item.L.Name,
                 x.Item.L.VerdictCode ?? 0, x.Finding?.Text ?? x.Item.L.VerdictMessage ?? "", x.Finding?.On)).ToList(), attention.Count, seats, worth, ends,
             items.Count);
     }
+
+    /// <summary>A verdict that needs attention: any code but a success (docs/fix-run1-plan.md §3.1); none yet is fine.</summary>
+    internal static bool NotOk(int? code) => code is { } c && !StatusCodeRules.IsSuccess(c);
 
     private static int Rank(int code) => code switch
     {
@@ -690,7 +693,7 @@ public sealed class LicenseQueries(PnmtdDbContext db, IOptionsMonitor<LicenseOpt
         return loaded.Items.Select(i => new LicenseLinkedItem(i.L.Id, i.L.Number, i.Display, i.L.Type, i.L.Name, i.L.VerdictCode, i.L.VerdictMessage,
                 i.L.ExpiresOn, i.L.Status, PerCurrency([(i.L.Currency, CostMath.PerMonth(i.Cost, today))], i.L.Currency).Where(m => m.Amount != 0).ToList(),
                 host is not null ? "host" : i.L.LocationId == location ? "location" : i.L.LocationId is not null && i.Hosts.Count == 0 ? "location" : "host"))
-            .OrderBy(i => i.VerdictCode >= 400 ? 0 : 1).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            .OrderBy(i => NotOk(i.VerdictCode) ? 0 : 1).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>An item sensor's summary (§5.3); null for any other sensor or while the feature is off.</summary>

@@ -1,4 +1,4 @@
-﻿using PNMTD.Lib.Models.Poco;
+﻿using PNMTD.Lib.Models;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -22,11 +22,12 @@ namespace PNMTD.Models.Db
 
         public string Source { get; set; }
 
+        /// <summary>A success, by <see cref="StatusCodeRules"/> (docs/fix-run1-plan.md §3.1): a warning isn't one.</summary>
         public bool IsSuccess
         {
             get
             {
-                return Code <= EventEntityPoco.END_OF_SUCCESS_CODES;
+                return StatusCodeRules.IsSuccess(Code);
             }
         }
 

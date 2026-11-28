@@ -38,7 +38,8 @@ public sealed record RouterEvent(int Code, string Message);
 /// <c>MaxConcurrentSessions</c> over all routers.
 /// <list type="bullet">
 /// <item>The sensor's state is the worst current condition, written at every poll; the dedupe keeps a
-/// steady state at two rows. Changes (241, 242, 244) are single events before it.</item>
+/// steady state at two rows. Changes (241, 242, 244) are single events before it. The condition is
+/// <see cref="RouterConditions"/>': 440, 441, 442, the open alarms (docs/fix-run1-plan.md §6.2), 240.</item>
 /// <item>Before the first successful login a router writes no events: it waits for its join script,
 /// and the Setup tab shows why (§4.3).</item>
 /// <item>440 only after the GracePeriod; 441 at once, because it does not heal by itself.</item>
@@ -179,6 +180,7 @@ public sealed class RouterPollService(
         var export = new ExportPlan(request.ForceExport || ExportDue(router, Clock.UtcNow), router.IncludeSecrets);
         PollResult result;
         await sessions.WaitAsync(ct);
+        var took = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             result = await ReadAsync(target, installation, o, export, ct);
@@ -187,7 +189,8 @@ public sealed class RouterPollService(
         {
             sessions.Release();
         }
-        return await RecordAsync(db, router, result, request, ct, tunnelAddress);
+        // docs/fix-run1-plan.md §6.1: one SSH session per poll; how long it took shows on the Setup tab and the status strip.
+        return await RecordAsync(db, router, result with { Milliseconds = (int)Math.Min(int.MaxValue, took.ElapsedMilliseconds) }, request, ct, tunnelAddress);
     }
 
     // --- for jobs (§7, §8): the same ways in, without the poll's bookkeeping ---------------------------------
@@ -285,8 +288,8 @@ public sealed class RouterPollService(
     private async Task<RouterPollOutcome> RecordTunnelAsync(PnmtdDbContext db, MikrotikRouterEntity router, bool fresh, DateTime? handshake,
         string tunnelAddress, DateTime now, CancellationToken ct)
     {
-        var events = new List<RouterEvent>();
         router.LastPollAt = now;
+        router.LastPollMilliseconds = null;
         if (fresh)
         {
             router.SetupState = MikrotikSetupState.Ready;
@@ -294,27 +297,24 @@ public sealed class RouterPollService(
             router.FailingSince = null;
             router.LastError = null;
             router.LastErrorCode = null;
-            events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_OK, "Tunnel up (WireGuard only)"));
         }
         else
         {
-            var error = NoHandshake(handshake, now);
-            router.LastError = error;
+            router.LastError = NoHandshake(handshake, now);
             router.LastErrorCode = PNMTStatusCodes.MIKROTIK_UNREACHABLE;
             if (router.LastSuccessAt is not null)
             {
                 router.FailingSince ??= now;
-                var grace = TimeSpan.FromSeconds(router.Sensor.GracePeriod > 0 ? router.Sensor.GracePeriod : DefaultGracePeriodSeconds);
-                if (now - router.FailingSince.Value >= grace)
-                {
-                    events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_UNREACHABLE, $"Unreachable: {error}"));
-                }
             }
         }
+        // docs/fix-run1-plan.md §6.2: 440 past the grace period, else what alarms are still open, else 240; nothing within the grace period.
+        var events = new List<RouterEvent>();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        foreach (var e in events)
+        if (fresh || RouterConditions.ProblemOf(router, now) is { Code: PNMTStatusCodes.MIKROTIK_UNREACHABLE })
         {
-            await SensorEventWriter.WriteAsync(db, router.SensorId, e.Code, e.Message, $"mikrotik:{tunnelAddress}", ct);
+            var condition = await RouterConditions.OfAsync(db, router.SensorId, RouterConditions.ProblemOf(router, now), RouterConditions.TunnelUp, ct);
+            events.Add(new RouterEvent(condition.Code, condition.Message));
+            await SensorEventWriter.WriteAsync(db, router.SensorId, condition.Code, condition.Message, Source(router, tunnelAddress), ct);
         }
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -353,6 +353,9 @@ public sealed class RouterPollService(
         public string? ExportError { get; init; }
 
         public bool ExportWithSecrets { get; init; }
+
+        /// <summary>How long the SSH session took; null when the poll didn't get to connect.</summary>
+        public int? Milliseconds { get; init; }
     }
 
     private static PollResult Failure(RouterFailureKind kind, string error, RouterHostKey? presented = null) =>
@@ -421,7 +424,11 @@ public sealed class RouterPollService(
         var events = new List<RouterEvent>();
         var previousSuccessAt = router.LastSuccessAt;
         router.LastPollAt = now;
+        router.LastPollMilliseconds = result.Milliseconds;
         var everLoggedIn = router.LastSuccessAt is not null || router.HostKeyPinnedAt is not null;
+        // The condition that closes the poll (docs/fix-run1-plan.md §6.2), after the change events; none within the grace period.
+        var closes = false;
+        string? okMessage = null;
 
         StoredExport? stored = null;
         if (result.Reading is { } r)
@@ -452,7 +459,9 @@ public sealed class RouterPollService(
                     router.LastBackupError = result.ExportError;
                 }
             }
-            events.AddRange(Success(db, router, r, result, now, stored));
+            (var changes, okMessage) = Success(db, router, r, result, now, stored);
+            events.AddRange(changes);
+            closes = true;
         }
         else
         {
@@ -468,29 +477,33 @@ public sealed class RouterPollService(
             }
             var denied = kind is RouterFailureKind.AuthenticationFailed or RouterFailureKind.HostKeyChanged;
             router.LastErrorCode = denied ? PNMTStatusCodes.MIKROTIK_ACCESS_DENIED : PNMTStatusCodes.MIKROTIK_UNREACHABLE;
-            if (everLoggedIn)
+            if (everLoggedIn && denied)
             {
-                if (denied)
-                {
-                    router.SetupState = MikrotikSetupState.NeedsAttention;
-                    events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_ACCESS_DENIED,
-                        kind == RouterFailureKind.AuthenticationFailed ? $"SSH login as {RouterPoll.UserName} refused" : error));
-                }
-                else
-                {
-                    var grace = TimeSpan.FromSeconds(sensor.GracePeriod > 0 ? sensor.GracePeriod : DefaultGracePeriodSeconds);
-                    if (now - router.FailingSince.Value >= grace)
-                    {
-                        events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_UNREACHABLE, $"Unreachable since {Time(router.FailingSince.Value, now)}: {error}"));
-                    }
-                }
+                router.SetupState = MikrotikSetupState.NeedsAttention;
             }
+            // 441 at once, 440 after the grace period (§5.2); before the first login, nothing.
+            closes = RouterConditions.ProblemOf(router, now) is { Code: PNMTStatusCodes.MIKROTIK_ACCESS_DENIED or PNMTStatusCodes.MIKROTIK_UNREACHABLE };
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        foreach (var e in events)
+        if (result.Reading is { } reading)
         {
-            await SensorEventWriter.WriteAsync(db, sensor.Id, e.Code, e.Message, Source(router, tunnelAddress), ct);
+            // The router's logins (docs/cookie-access-plan.md §4.2), read with the poll, and the login warnings they raise
+            // (docs/fix-run1-plan.md §6.2), before the condition that counts them. A failure there doesn't fail the poll.
+            await logins.StoreAsync(router.SensorId, reading, previousSuccessAt, ct);
+        }
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var source = Source(router, tunnelAddress);
+        foreach (var (e, i) in events.Select((e, i) => (e, i)))
+        {
+            // A moment before the condition, so it is the newest event even under a clock that doesn't move (PostgreSQL keeps microseconds).
+            var written = await SensorEventWriter.WriteAsync(db, sensor.Id, e.Code, e.Message, source, ct);
+            written.Created = written.Created.AddTicks(-10 * (events.Count - i));
+        }
+        if (closes)
+        {
+            var condition = await RouterConditions.OfAsync(db, sensor.Id, RouterConditions.ProblemOf(router, now), okMessage ?? "", ct);
+            events.Add(new RouterEvent(condition.Code, condition.Message));
+            await SensorEventWriter.WriteAsync(db, sensor.Id, condition.Code, condition.Message, source, ct);
         }
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -498,19 +511,15 @@ public sealed class RouterPollService(
         {
             logger.LogDebug("MikroTik {Sensor}: {Error}", sensor.Name, result.Error);
         }
-        else
-        {
-            // The router's logins (docs/cookie-access-plan.md §4.2), read with the poll; a failure there doesn't fail the poll.
-            await logins.StoreAsync(router.SensorId, result.Reading, previousSuccessAt, ct);
-        }
         var last = events.LastOrDefault();
         return new RouterPollOutcome(result.Reading is not null && last?.Code is not PNMTStatusCodes.MIKROTIK_ACCESS_DENIED,
             last?.Code ?? router.LastErrorCode, last?.Message ?? result.Error ?? "", result.Reading, result.Raw, events,
             Export: stored, ExportError: result.ExportAttempted ? result.ExportError : null);
     }
 
-    private static IEnumerable<RouterEvent> Success(PnmtdDbContext db, MikrotikRouterEntity router, RouterReading r, PollResult result, DateTime now,
-        StoredExport? stored)
+    /// <summary>What a successful poll read: the router row follows, and the change events (241 to 244) with 240's words.</summary>
+    private static (List<RouterEvent> Changes, string OkMessage) Success(PnmtdDbContext db, MikrotikRouterEntity router, RouterReading r, PollResult result,
+        DateTime now, StoredExport? stored)
     {
         var events = new List<RouterEvent>();
         if (router.HostKeyFingerprint is null && result.HostKey is { } key)
@@ -561,11 +570,11 @@ public sealed class RouterPollService(
 
         if (r.Version is { IsBelowFloor: true })
         {
+            // 441 closes the poll (RouterConditions); the changes of a router PNMT can't use wait.
             router.SetupState = MikrotikSetupState.NeedsAttention;
             router.LastErrorCode = PNMTStatusCodes.MIKROTIK_ACCESS_DENIED;
             router.LastError = $"RouterOS {version} is below {RouterOsVersion.Floor}";
-            events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_ACCESS_DENIED, router.LastError));
-            return events;
+            return (events, RouterConditions.OkMessage(r.VersionText, r.Channel, r.DisplayModel, null));
         }
         router.SetupState = MikrotikSetupState.Ready;
 
@@ -573,36 +582,26 @@ public sealed class RouterPollService(
         {
             events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_CONFIG_CHANGED, stored.Message()));
         }
-        var available = Available(db, r);
+        var available = r.Version is { } installed ? Available(db, installed, r.Channel) : null;
         if (available is not null && router.NotifiedUpdateVersion != available)
         {
             events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_UPDATE_AVAILABLE, $"{available} available on {r.Channel} ({version} installed)"));
             router.NotifiedUpdateVersion = available;
         }
-        if (router.BackupFailures >= 2 && router.BackupIntervalHours is not null)
-        {
-            // The current condition after 440 and 441 (§5.3): it stays until a backup succeeds. Not with the
-            // schedule off: a failed "Back up now" says so itself (docs/mikrotik-backup-plan.md §2.3).
-            events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_BACKUP_FAILED, $"Backups failing: {router.LastBackupError}"));
-            return events;
-        }
-        var model = r.DisplayModel is { Length: > 0 } m ? $" · {m}" : "";
-        var channel = r.Channel is { Length: > 0 } ch ? $" ({ch})" : "";
-        events.Add(new RouterEvent(PNMTStatusCodes.MIKROTIK_OK,
-            $"RouterOS {version}{channel}{model}{(available is null ? "" : $" · {available} available")}"));
-        return events;
+        // The condition (442, the alarms, 240) follows in RecordAsync (docs/fix-run1-plan.md §6.2).
+        return (events, RouterConditions.OkMessage(r.VersionText, r.Channel, r.DisplayModel, available));
     }
 
     /// <summary>The newest version of the router's channel when it is newer than the installed one (§5.4).</summary>
-    private static string? Available(PnmtdDbContext db, RouterReading r)
+    internal static string? Available(PnmtdDbContext db, RouterOsVersion installed, string? channel)
     {
-        if (r.Version is null || r.Channel is null)
+        if (channel is null)
         {
             return null;
         }
         var settings = db.MikrotikSettings.AsNoTracking().SingleOrDefault(s => s.Id == MikrotikSettingsEntity.SingletonId);
-        return VersionCatalog.Read(settings?.LatestVersions).TryGetValue(r.Channel, out var latest)
-            && RouterOsVersion.TryParse(latest.Version, out var v) && v > r.Version
+        return VersionCatalog.Read(settings?.LatestVersions).TryGetValue(channel, out var latest)
+            && RouterOsVersion.TryParse(latest.Version, out var v) && v > installed
             ? latest.Version
             : null;
     }

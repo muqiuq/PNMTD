@@ -1,0 +1,9 @@
+$ORIGIN example.org.
+$TTL 3600
+example.org.           3600 IN NS    ns1.example.org.
+example.org.           3600 IN MX    10 mail.example.org.
+example.org.           3600 IN A     203.0.113.10
+www.example.org.       3600 IN A     203.0.113.11
+www.example.org.       3600 IN AAAA  2001:db8::11
+mail.example.org.      3600 IN A     203.0.113.25
+example.org.           3600 IN TXT   "v=spf1 mx -all"

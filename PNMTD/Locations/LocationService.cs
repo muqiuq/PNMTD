@@ -103,17 +103,22 @@ public sealed partial class LocationService(
         return new LocationList(items, fields.Count);
     }
 
-    /// <summary>Failing when an enabled host fails, Ok when one is OK, otherwise NoData (§3.1): as a host is to its sensors.</summary>
+    /// <summary>
+    /// Failing when an enabled host fails, otherwise Warning when one warns (docs/fix-run1-plan.md §3.2), Ok when one is OK, otherwise
+    /// NoData (§3.1): as a host is to its sensors.
+    /// </summary>
     public static HostState StateOf(IEnumerable<DashboardHost> hosts)
     {
         var enabled = hosts.Where(h => h.Enabled).ToList();
         return enabled.Any(h => h.State == HostState.Failing) ? HostState.Failing
+            : enabled.Any(h => h.State == HostState.Warning) ? HostState.Warning
             : enabled.Any(h => h.State == HostState.Ok) ? HostState.Ok
             : HostState.NoData;
     }
 
     private static LocationHostCounts Counts(IReadOnlyCollection<DashboardHost> hosts, Guid locationId) =>
-        new(hosts.Count, hosts.Count(h => h.State == HostState.Failing), hosts.Count(h => h.AssignedLocation?.Id == locationId));
+        new(hosts.Count, hosts.Count(h => h.State == HostState.Failing), hosts.Count(h => h.AssignedLocation?.Id == locationId),
+            hosts.Count(h => h.State == HostState.Warning));
 
     // --- A location's page (§3.4) -------------------------------------------------------------------------------------
 

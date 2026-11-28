@@ -44,6 +44,12 @@ public class MikrotikRouterEntity
     /// <summary>Lines of the last read that spoke of a login but matched no pattern.</summary>
     public int LogUnmatched { get; set; }
 
+    /// <summary>
+    /// The login warnings (docs/fix-run1-plan.md §6.2, <see cref="Alarms.RouterLoginAlarmSettings"/>), as JSON; null: their defaults (off).
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string? LoginAlarms { get; set; }
+
     public MikrotikMode Mode { get; set; }
 
     /// <summary>The router's tunnel in the WireGuard modes (§3.2).</summary>
@@ -160,6 +166,12 @@ public class MikrotikRouterEntity
     public string? Reading { get; set; }
 
     public DateTime? LastPollAt { get; set; }
+
+    /// <summary>
+    /// How long the last poll's SSH session took (docs/fix-run1-plan.md §6.1): connecting, the poll script, and the export when one was
+    /// due. Null for <i>WireGuard only</i>, and for a poll that didn't get to connect.
+    /// </summary>
+    public int? LastPollMilliseconds { get; set; }
 
     public DateTime? LastSuccessAt { get; set; }
 

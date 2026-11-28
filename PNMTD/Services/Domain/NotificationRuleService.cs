@@ -101,15 +101,15 @@ public sealed class NotificationRuleService(PnmtdDbContext db, NotificationRecip
     /// <summary>The one projection of a rule for an item, with the names its label needs (§6.2).</summary>
     internal static readonly System.Linq.Expressions.Expression<Func<NotificationRuleEntity, RuleRow>> Row = r => new RuleRow(r.Id, r.Name, r.Recipient,
         r.Type, r.Enabled, r.SubscribedSensors.Count, r.Scopes.Count, r.RecipientKind, r.User != null ? r.User.DisplayName : null,
-        r.Group != null ? r.Group.Name : null);
+        r.Group != null ? r.Group.Name : null, r.Warnings);
 
     internal sealed record RuleRow(Guid Id, string Name, string? Recipient, NotificationRuleType Type, bool Enabled, int SensorCount, int ScopeCount = 0,
-        NotificationRecipientKind Kind = NotificationRecipientKind.Address, string? UserName = null, string? GroupName = null);
+        NotificationRecipientKind Kind = NotificationRecipientKind.Address, string? UserName = null, string? GroupName = null, bool Warnings = false);
 
     internal static NotificationRuleItem ToItem(RuleRow r, bool withSecrets, string? via = null)
     {
         var (label, provider) = NotificationProviders.Describe(r.Kind, r.Recipient, r.UserName, r.GroupName, withSecrets);
-        return new NotificationRuleItem(r.Id, r.Name, label, provider, r.Type, r.Enabled, r.SensorCount, r.ScopeCount, via, r.Kind);
+        return new NotificationRuleItem(r.Id, r.Name, label, provider, r.Type, r.Enabled, r.SensorCount, r.ScopeCount, via, r.Kind, r.Warnings);
     }
 
     /// <summary>The rules that cover the sensor (docs/ai-operations-plan.md §11.4): linked, or through a scope.</summary>
@@ -122,7 +122,7 @@ public sealed class NotificationRuleService(PnmtdDbContext db, NotificationRecip
             .Select(r => new
             {
                 Row = new RuleRow(r.Id, r.Name, r.Recipient, r.Type, r.Enabled, r.SubscribedSensors.Count, r.Scopes.Count, r.RecipientKind,
-                    r.User != null ? r.User.DisplayName : null, r.Group != null ? r.Group.Name : null),
+                    r.User != null ? r.User.DisplayName : null, r.Group != null ? r.Group.Name : null, r.Warnings),
                 Linked = r.SubscribedSensors.Any(l => l.SensorId == sensorId),
                 Excluded = r.Exclusions.Any(x => x.SensorId == sensorId),
                 Scopes = r.Scopes.Select(s => new { s.Kind, s.Importance, s.HostId, HostName = s.Host != null ? s.Host.Name : null }).ToList(),
@@ -168,7 +168,7 @@ public sealed class NotificationRuleService(PnmtdDbContext db, NotificationRecip
         return new NotificationRuleDetail(rule.Id, rule.Name, label, provider, rule.Type, rule.Enabled, await SensorsAsync(id, ct), scopes, exclusions,
             rule.RecipientKind, rule.User is { } u ? new Ref(u.Id, u.DisplayName) : null, rule.Group is { } g ? new Ref(g.Id, g.Name) : null,
             rule.ByEmail, rule.ByPushover, rule.Hours, new NotificationReach(resolved.People, resolved.Deliveries.Count, resolved.Who, resolved.Why),
-            rule.LastSentAt is { } at ? Instants.Utc(at) : null, rule.LastSentTo);
+            rule.LastSentAt is { } at ? Instants.Utc(at) : null, rule.LastSentTo, rule.Warnings);
     }
 
     public async Task<IReadOnlyList<LinkedSensor>> SensorsAsync(Guid id, CancellationToken ct)
@@ -349,6 +349,7 @@ public sealed class NotificationRuleService(PnmtdDbContext db, NotificationRecip
         rule.ByEmail = !person || request.ByEmail;
         rule.ByPushover = !person || request.ByPushover;
         rule.Hours = kind == NotificationRecipientKind.Responsible ? request.Hours : NotificationHours.Always;
+        rule.Warnings = request.Warnings;
     }
 
     /// <summary>The audit's summary names the person or group (§6.4), which the field changes show only as ids.</summary>

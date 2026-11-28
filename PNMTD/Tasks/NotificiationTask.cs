@@ -132,6 +132,9 @@ namespace PNMTD.Tasks
 
                 if (allPendingNotifications.Count == 0) return;
 
+                // docs/fix-run1-plan.md §8.4.1: a server's own sensor is quiet while a rollout updates it.
+                var quiet = PNMTD.Rollouts.RolloutQuiet.Load(dbContext, Clock.UtcNow);
+
                 logger.LogInformation(
                     $"Found {allPendingNotifications.Count} pending notifications");
 
@@ -191,11 +194,13 @@ namespace PNMTD.Tasks
                         oldStatusCode = lastEventForSensor.Code;
                     }
 
-                    if (pnm.NoAction == false && NotificationRuleTriggerLogic.Eval(pnm.NotitificationRule.Type, oldStatusCode, pnm.EventEntity.Code)
+                    if (pnm.NoAction == false
+                        && NotificationRuleTriggerLogic.Eval(pnm.NotitificationRule.Type, oldStatusCode, pnm.EventEntity.Code, pnm.NotitificationRule.Warnings)
                         && pnm.NotitificationRule.Enabled &&
                         pnm.EventEntity.Sensor.Enabled &&
                         !pnm.EventEntity.Sensor.Ignore &&
-                        pnm.EventEntity.Sensor.Parent.Enabled)
+                        pnm.EventEntity.Sensor.Parent.Enabled &&
+                        !PNMTD.Rollouts.RolloutQuiet.Covers(quiet, pnm.EventEntity.SensorId, pnm.EventEntity.Created))
                     {
                         var rule = pnm.NotitificationRule;
                         if (!resolvedByRule.TryGetValue(rule.Id, out var resolved))
@@ -214,7 +219,8 @@ namespace PNMTD.Tasks
                         }
                         else
                         {
-                            var emailSubject = pnm.EventEntity.IsSuccess ? "Resolved" : "Alert";
+                            // docs/fix-run1-plan.md §3.3.1: a warning is Warning for a rule that includes them, else back to OK.
+                            var emailSubject = NotificationRuleTriggerLogic.Subject(pnm.EventEntity.Code, rule.Warnings);
                             pnm.NoAction = false;
                             var messageShort = $"Host {pnm.EventEntity.Sensor.Parent.Name}, Sensor {pnm.EventEntity.Sensor.Name} is now State {pnm.EventEntity.Code}";
                             var messageLong = $"{messageShort}\n\n--- DATA ---\n{JsonSerializer.Serialize(eventEntityPoco)}";

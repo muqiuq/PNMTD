@@ -34,21 +34,24 @@ public sealed record Ref(Guid Id, string Name);
 
 /// <summary>
 /// A sensor's state, in this order of precedence: Disabled (it, its host or its ENCAPSULADED parent
-/// is disabled), Ignored, then NoData (no event yet), Failing (the last event's code is above 399)
-/// or Ok. Timespan sensors count only their evaluations (280/281/480/481); an ENCAPSULADED parent
-/// takes the worst state of its children.
+/// is disabled), Ignored, then NoData (no event yet), then the last event's code (docs/fix-run1-plan.md §3.2): Ok (0 to 399),
+/// Warning (900 to 999) or Failing (any other). Timespan sensors count only their evaluations (280/281/480/481); an ENCAPSULADED
+/// parent takes the worst state of its children: Failing, then Warning, then Ok.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SensorState>))]
-public enum SensorState { Ok, Failing, NoData, Ignored, Disabled }
+public enum SensorState { Ok, Failing, NoData, Ignored, Disabled, Warning }
 
-/// <summary>Disabled; Failing when any active sensor fails; Ok when one reports OK; otherwise NoData.</summary>
+/// <summary>
+/// Disabled; Failing when any active sensor fails; otherwise Warning when one warns (docs/fix-run1-plan.md §3.2); Ok when one
+/// reports OK; otherwise NoData.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<HostState>))]
-public enum HostState { Ok, Failing, NoData, Disabled }
+public enum HostState { Ok, Failing, NoData, Disabled, Warning }
 
 /// <summary>Sensors by state. ENCAPSULADED parents are not counted; their children are.</summary>
-public sealed record SensorCounts(int Ok, int Failing, int NoData, int Ignored, int Disabled)
+public sealed record SensorCounts(int Ok, int Failing, int NoData, int Ignored, int Disabled, int Warning = 0)
 {
-    public int Total => Ok + Failing + NoData + Ignored + Disabled;
+    public int Total => Ok + Warning + Failing + NoData + Ignored + Disabled;
 }
 
 /// <summary>One value per day from <see cref="Start"/> up to and including today (TZ), null where there is no data.</summary>

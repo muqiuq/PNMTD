@@ -8,6 +8,7 @@ import InputText from 'primevue/inputtext'
 import { computed, ref } from 'vue'
 import { api as v1, keys } from '@/api/resources'
 import CodeTag from '@/components/CodeTag.vue'
+import { codeKind, WARNING_OFFSET } from '@/api/statusCodes'
 import CopyField from '@/components/CopyField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { humanize, typeIcon, typeLabel, useRuleTypes, useSensorTypes, useStatusCodes } from '@/composables/useLookups'
@@ -48,7 +49,7 @@ const api = computed(() => [
   {
     title: 'Report an event (GET)',
     code: `curl "${base.value}/event/<write token>/200/backup%20done"`,
-    text: 'The code (0–399 is success, from 400 a failure) and a message in the path. 200 with the event id as JSON.',
+    text: 'The code (0–399 a success, 900–999 a warning, any other a failure) and a message in the path. 200 with the event id as JSON.',
   },
   {
     title: 'Report an event (POST)',
@@ -97,7 +98,24 @@ const protocol = useQuery({
 const udpText =
   'UDP nodes PNMT-UDP heartbeat datagram device id key token HMAC AES suite 230 231 232 460 port 5028 commands firmware OTA'
 const showUdp = computed(() => has(udpText, protocol.data.value?.endpoint))
-const visibleCodes = computed(() => codes.list.value.filter((c) => has(String(c.code), c.name, c.description)))
+/**
+ * The codes, a failure with its warning twin in one row (docs/fix-run1-plan.md §3.4): "454 / 954" when the catalog has both, the
+ * twin being the failure code plus 500.
+ */
+const codeRows = computed(() => {
+  const byCode = new Map(codes.list.value.map((c) => [c.code, c]))
+  const twinOf = (code: number) => {
+    const twin = byCode.get(code + WARNING_OFFSET)
+    return codeKind(code) === 'Failure' && twin && codeKind(twin.code) === 'Warning' ? twin : undefined
+  }
+  const paired = new Set(codes.list.value.map((c) => twinOf(c.code)?.code).filter((c) => c !== undefined))
+  return codes.list.value.filter((c) => !paired.has(c.code)).map((c) => ({ ...c, twin: twinOf(c.code) }))
+})
+const visibleCodes = computed(() =>
+  codeRows.value.filter((c) =>
+    has(String(c.code), c.name, c.description, c.twin && String(c.twin.code), c.twin?.name, c.twin?.description),
+  ),
+)
 const visibleTypes = computed(() => types.list.value.filter((t) => has(t.type, t.description, t.parameters)))
 const visibleRules = computed(() => ruleTypes.list.value.filter((r) => has(r.type, r.description)))
 </script>
@@ -177,16 +195,33 @@ const visibleRules = computed(() => ruleTypes.list.value.filter((r) => has(r.typ
 
     <section v-if="visibleCodes.length" class="panel" aria-labelledby="codes-title">
       <div id="codes-title" class="panel-header">Status codes</div>
+      <p class="panel-body ranges">
+        <CodeTag :code="200" compact /> 0–399 a success · <CodeTag :code="954" compact /> 900–999 a warning: the sensor
+        works, something needs a look; it counts as up, and only notification rules with <em>Warnings</em> send it ·
+        <CodeTag :code="500" compact /> any other code a failure (400–899, and 1000 and above). A condition that can be
+        a warning has its failure code plus 500: 454 / 954.
+      </p>
       <DataTable :value="visibleCodes" size="small" data-key="code">
-        <Column header="Code" style="width: 5rem">
-          <template #body="{ data }"><CodeTag :code="data.code" /></template>
+        <Column header="Code" style="width: 7rem">
+          <template #body="{ data }"
+            ><span class="pair"
+              ><CodeTag :code="data.code" /><template v-if="data.twin">
+                / <CodeTag :code="data.twin.code" /></template></span
+          ></template>
         </Column>
         <Column header="Name" style="width: 16rem">
           <template #body="{ data }"
             >{{ humanize(data.name) }} <span class="muted mono small">{{ data.name }}</span></template
           >
         </Column>
-        <Column field="description" header="Meaning" />
+        <Column header="Meaning">
+          <template #body="{ data }"
+            >{{ data.description
+            }}<template v-if="data.twin"
+              ><br /><span class="muted">{{ data.twin.code }}: {{ data.twin.description }}</span></template
+            ></template
+          >
+        </Column>
       </DataTable>
     </section>
 
@@ -223,6 +258,18 @@ const visibleRules = computed(() => ruleTypes.list.value.filter((r) => has(r.typ
 <style scoped>
 .intro {
   margin: 0 0 var(--pnmt-space-3);
+}
+
+.ranges {
+  margin: 0;
+  line-height: 1.8;
+}
+
+.pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  white-space: nowrap;
 }
 
 .api {

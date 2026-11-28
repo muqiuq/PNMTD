@@ -23,6 +23,7 @@ const detail = (patch: Partial<S['NotificationRuleDetail']>): S['NotificationRul
   byEmail: true,
   byPushover: true,
   hours: 'Always',
+  warnings: false,
   ...patch,
 })
 

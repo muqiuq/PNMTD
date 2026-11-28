@@ -334,6 +334,29 @@ const reachesNobody = (ruleId: string) =>
           </ul>
         </div>
       </section>
+      <!-- docs/fix-run1-plan.md §3.3.1, §3.5: warnings are sent only by rules with Warnings on. -->
+      <section
+        v-if="coverage.data.value && coverage.data.value.warningsUnsentCount"
+        class="panel"
+        aria-labelledby="warnings-title"
+      >
+        <div id="warnings-title" class="panel-header">Warnings no rule sends</div>
+        <div class="panel-body">
+          <p>
+            {{ coverage.data.value.warningsUnsentCount }} sensor(s) warn now or had a warning (900–999) in the last 90
+            days, and no enabled rule that covers them has <em>Warnings</em> on: their warnings reach nobody. Switch
+            <em>Warnings</em> on in a rule that covers them to send them.
+          </p>
+          <ul class="uncovered">
+            <li v-for="s in coverage.data.value.warningsUnsent ?? []" :key="s.sensorId">
+              <StatusBadge :status="s.state" icon-only />
+              <Tag :value="s.effectiveImportance" :severity="importanceSeverity(s.effectiveImportance)" />
+              <RouterLink :to="{ name: 'sensor', params: { id: s.sensorId } }">{{ s.sensorName }}</RouterLink>
+              <span class="muted small">{{ s.host.name }}</span>
+            </li>
+          </ul>
+        </div>
+      </section>
     </template>
 
     <Dialog

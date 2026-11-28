@@ -15,6 +15,8 @@ public static class MikrotikSetup
         services.AddSingleton<BackupDigestKey>();
         services.AddSingleton<RouterPollService>();
         services.AddSingleton<RouterPoller>();
+        // docs/fix-run1-plan.md §6.2: the alarm store's writer for MIKROTIK.
+        services.AddSingleton<Alarms.ISensorConditionWriter, RouterConditions>();
         services.AddSingleton<VersionCatalog>();
         services.AddSingleton<AdvisoryFeed>();
         services.AddSingleton<PNMTD.Ai.IAiWorkHandler, RouterOsRateHandler>();

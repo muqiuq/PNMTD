@@ -20,10 +20,15 @@ namespace PNMTD.Data
                     "Run that version, or restore the backup taken before the update.");
             }
             var pending = db.Database.GetPendingMigrations().ToList();
+            var gainsWarnings = pending.Count > 0 && WarningsUpgrade.Pending(db);
             if (pending.Count > 0)
             {
                 logger.LogInformation("Applying {Count} database migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
                 db.Database.Migrate();
+            }
+            if (gainsWarnings)
+            {
+                WarningsUpgrade.Log(db, logger);
             }
             db.RunCustomMigrations();
         }

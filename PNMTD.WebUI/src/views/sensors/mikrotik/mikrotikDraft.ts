@@ -1,4 +1,6 @@
+import type { ApiError } from '@/api/client'
 import type { S } from '@/api/resources'
+import { looksLikeNetwork, parseList } from '../agent/serverSettings'
 import { scheduleError, type BackupSchedule } from './backupSchedule'
 
 /**
@@ -17,7 +19,65 @@ export interface MikrotikDraft {
   managementAccess: boolean
   includeSecrets: boolean
   diagnostics: boolean
+  /** The login warnings (docs/fix-run1-plan.md §6.2). */
+  logins: RouterLoginsDraft
 }
+
+/** A router's login warnings as the form edits them (docs/fix-run1-plan.md §6.2): the lists as typed, one per line. */
+export interface RouterLoginsDraft {
+  level: S['AlarmLevel']
+  successful: boolean
+  failed: boolean
+  ways: S['RouterLoginWay'][]
+  exceptAccounts: string
+  exceptNetworks: string
+}
+
+/** The ways into a router, as RouterOS's log names them. */
+export const ROUTER_WAYS: { value: S['RouterLoginWay']; label: string }[] = [
+  { value: 'Winbox', label: 'WinBox' },
+  { value: 'WebFig', label: 'WebFig' },
+  { value: 'Api', label: 'API' },
+  { value: 'Ssh', label: 'SSH' },
+  { value: 'Telnet', label: 'Telnet' },
+  { value: 'Ftp', label: 'FTP' },
+  { value: 'Console', label: 'Console' },
+]
+
+/** Off, successful and failed, every way, no exceptions: a new router's, as the server's record has them. */
+export const newLoginsDraft = (): RouterLoginsDraft => ({
+  level: 'Off',
+  successful: true,
+  failed: true,
+  ways: ROUTER_WAYS.map((w) => w.value),
+  exceptAccounts: '',
+  exceptNetworks: '',
+})
+
+/** A copy of its own: the query's data is read only, and its lists must not be shared. */
+export function loginsDraftFrom(l: S['RouterLoginAlarmSettings'] | null | undefined): RouterLoginsDraft {
+  const d = newLoginsDraft()
+  return {
+    level: l?.level ?? d.level,
+    successful: l?.successful ?? d.successful,
+    failed: l?.failed ?? d.failed,
+    ways: [...(l?.ways ?? d.ways)],
+    exceptAccounts: (l?.exceptAccounts ?? []).join('\n'),
+    exceptNetworks: (l?.exceptNetworks ?? []).join('\n'),
+  }
+}
+
+export const loginsRequest = (d: RouterLoginsDraft): S['RouterLoginAlarmSettings'] => ({
+  level: d.level,
+  successful: d.successful,
+  failed: d.failed,
+  ways: ROUTER_WAYS.map((w) => w.value).filter((w) => d.ways.includes(w)),
+  exceptAccounts: parseList(d.exceptAccounts),
+  exceptNetworks: parseList(d.exceptNetworks),
+})
+
+/** The networks typed that aren't one, for the form's own check. */
+export const badNetworks = (d: RouterLoginsDraft) => parseList(d.exceptNetworks).filter((n) => !looksLikeNetwork(n))
 
 export const MODES: { value: S['MikrotikMode']; label: string; hint: string; needsGateway: boolean }[] = [
   {
@@ -51,7 +111,17 @@ export const MIKROTIK_FIELDS = [
   'mikrotik.sourceAddress',
   'mikrotik.backupIntervalHours',
   'mikrotik.managementAccess',
+  'mikrotik.logins.exceptAccounts',
+  'mikrotik.logins.exceptNetworks',
 ] as const
+
+/** The server's errors for the router's fields; a network's own (mikrotik.logins.exceptNetworks.2) shows with the list. */
+export function mikrotikErrors(e: ApiError): Record<string, string | undefined> {
+  const errors: Record<string, string | undefined> = Object.fromEntries(MIKROTIK_FIELDS.map((f) => [f, e.field(f)]))
+  const network = Object.entries(e.errors).find(([k]) => k.startsWith('mikrotik.logins.exceptNetworks.'))?.[1]?.[0]
+  errors['mikrotik.logins.exceptNetworks'] ??= network
+  return errors
+}
 
 /**
  * WireGuard + SSH by default where the gateway runs (§3.1), Direct SSH without it; the backup schedule the
@@ -68,6 +138,7 @@ export function newMikrotikDraft(wireGuard = false, backupIntervalHours: number 
     managementAccess: false,
     includeSecrets: false,
     diagnostics: false,
+    logins: newLoginsDraft(),
   }
 }
 
@@ -82,6 +153,7 @@ export function draftFromRouter(m: S['MikrotikRouterDetail']): MikrotikDraft {
     managementAccess: m.managementAccess,
     includeSecrets: m.includeSecrets,
     diagnostics: m.diagnostics,
+    logins: loginsDraftFrom(m.logins),
   }
 }
 
@@ -97,6 +169,7 @@ export function mikrotikRequestFromDraft(d: MikrotikDraft): S['MikrotikRouterReq
     managementAccess: direct ? false : d.managementAccess,
     includeSecrets: d.includeSecrets,
     diagnostics: d.diagnostics,
+    logins: loginsRequest(d.logins),
   }
 }
 
@@ -112,6 +185,9 @@ export function draftErrors(d: MikrotikDraft): Record<string, string | undefined
           : undefined,
     'mikrotik.sshPort': d.sshPort === null || d.sshPort < 1 || d.sshPort > 65535 ? 'Between 1 and 65535.' : undefined,
     'mikrotik.backupIntervalHours': scheduleError(d.backupIntervalHours),
+    'mikrotik.logins.exceptNetworks': badNetworks(d.logins).length
+      ? `Not a network such as 10.8.0.0/16 or 2001:db8::/32: ${badNetworks(d.logins).join(', ')}`
+      : undefined,
   }
 }
 

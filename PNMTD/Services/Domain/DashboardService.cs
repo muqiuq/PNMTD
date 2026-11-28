@@ -48,7 +48,7 @@ public sealed class DashboardService(
         return HostRows(hosts, snapshot, days, await locations.GetAsync(ct));
     }
 
-    /// <summary>Hosts: failing first, then by name; disabled ones last. Each with its location's path (§3.2).</summary>
+    /// <summary>Hosts: failing first, then warning (docs/fix-run1-plan.md §3.3), then by name; disabled ones last. Each with its location's path (§3.2).</summary>
     private static List<DashboardHost> HostRows(IEnumerable<HostRow> hosts, MonitoringSnapshot snapshot, UptimeTable days, LocationTreeSnapshot tree) =>
         hosts.Select(h =>
             {
@@ -57,9 +57,10 @@ public sealed class DashboardService(
                 var state = MonitoringSnapshot.HostStateOf(h.Enabled, sensors);
                 return new DashboardHost(h.Id, h.Name, h.Location, h.Enabled, state,
                     sensors.Count(s => s.IsActive && s.State == SensorState.Failing),
-                    days.AverageOverall(activeIds, 30), days.Series(days.Average(activeIds)), HostService.LocationOf(tree, h.LocationId));
+                    days.AverageOverall(activeIds, 30), days.Series(days.Average(activeIds)), HostService.LocationOf(tree, h.LocationId),
+                    sensors.Count(s => s.IsActive && s.State == SensorState.Warning));
             })
-            .OrderBy(h => HostService.StateOrder(h.State) == 0 ? 0 : h.Enabled ? 1 : 2)
+            .OrderBy(h => h.State switch { HostState.Failing => 0, HostState.Warning => 1, _ => h.Enabled ? 2 : 3 })
             .ThenBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -74,20 +75,22 @@ public sealed class DashboardService(
 
         var hostRows = HostRows(hosts, snapshot, days, await locations.GetAsync(ct));
 
-        // Problems: failing active sensors by host, the most important and then the longest-failing first
-        // (docs/ai-operations-plan.md §11.1).
-        var failing = active.Where(s => s.State == SensorState.Failing).ToList();
+        // Problems: failing and warning active sensors by host, the failing ones first (docs/fix-run1-plan.md §3.3), then the most
+        // important and the longest-failing (docs/ai-operations-plan.md §11.1).
+        var failing = active.Where(s => s.IsProblem).ToList();
         var hours = await reader.HoursAsync(failing.Select(s => s.Info.Id).ToList(), 24, ct);
         var problems = failing
             .GroupBy(s => (s.Info.HostId, s.Info.HostName))
             .Select(g => new ProblemHost(g.Key.HostId, g.Key.HostName, g
-                .OrderByDescending(s => s.Info.EffectiveImportance)
+                .OrderBy(s => s.State == SensorState.Failing ? 0 : 1)
+                .ThenByDescending(s => s.Info.EffectiveImportance)
                 .ThenBy(s => s.FailingSince ?? s.LastEventAt ?? now)
                 .ThenBy(s => s.Info.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(s => new ProblemSensor(s.Info.Id, s.Info.Name, s.Info.Type, s.LastCode, s.LastMessage, s.FailingSince,
-                    s.LastEventAt, hours.Values(s.Info.Id)))
+                    s.LastEventAt, hours.Values(s.Info.Id), s.State))
                 .ToList()))
-            .OrderByDescending(p => failing.Where(s => s.Info.HostId == p.Id).Max(s => s.Info.EffectiveImportance))
+            .OrderBy(p => p.Sensors.Any(s => s.State == SensorState.Failing) ? 0 : 1)
+            .ThenByDescending(p => failing.Where(s => s.Info.HostId == p.Id).Max(s => s.Info.EffectiveImportance))
             .ThenBy(p => p.Sensors.Min(s => s.FailingSince ?? s.LastEventAt ?? now))
             .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -99,7 +102,8 @@ public sealed class DashboardService(
             hostRows.Count(h => h.State == HostState.Ok),
             hostRows.Count(h => h.State == HostState.Failing),
             hostRows.Count(h => h.State == HostState.NoData),
-            hostRows.Count(h => h.State == HostState.Disabled));
+            hostRows.Count(h => h.State == HostState.Disabled),
+            hostRows.Count(h => h.State == HostState.Warning));
 
         var tasks = await system.TasksAsync(ct);
         var running = tasks.Where(t => t.State != "off").ToList();

@@ -10,10 +10,10 @@ using PNMTD.Sensor.Windows.State;
 namespace PNMTD.Sensor.Windows.Ui;
 
 /// <summary>
-/// The joined agent (docs/windows-sensor-plan.md §10.4), in four tabs (WMI: <see cref="WmiTab"/>). Status: the connection and the service, this server in
+/// The joined agent (docs/windows-sensor-plan.md §10.4), in five tabs (WMI: <see cref="WmiTab"/>). Status: the connection and the service, this server in
 /// PNMT with both keys, problems, diagnostics, the audit policy's gaps, and the actions. Scripts: whether PNMT may run scripts, the
-/// scripts registered here and the stored accounts (<see cref="ScriptsTab"/>). Log: the service's log file, following. Built
-/// once; every tick updates what changed and leaves inputs alone.
+/// scripts registered here and the stored accounts (<see cref="ScriptsTab"/>). Remote: reboots and updates from PNMT (<see cref="RemoteTab"/>,
+/// docs/fix-run1-plan.md §9.3). Log: the service's log file, following. Built once; every tick updates what changed and leaves inputs alone.
 /// </summary>
 internal sealed class StatusView : UserControl
 {
@@ -39,6 +39,7 @@ internal sealed class StatusView : UserControl
     private Button checkUpdate = null!;
     private Button doUpdate = null!;
     private Button rollBack = null!;
+    private Label remoteUpdates = null!;
     private PNMTD.Sensor.Core.Update.UpdateOffer? offer;
     private string? previousVersion;
     private bool updating;
@@ -77,6 +78,7 @@ internal sealed class StatusView : UserControl
         tabs = new TabControl { Dock = DockStyle.Fill, Font = Theme.Body, Padding = new Point(Theme.S(16), Theme.S(5)) };
         tabs.TabPages.Add(Tab("Status", BuildStatus()));
         tabs.TabPages.Add(Tab("Scripts", new ScriptsTab(logger)));
+        tabs.TabPages.Add(Tab("Remote", new RemoteTab(logger)));
         tabs.TabPages.Add(Tab("WMI", new WmiTab(logger)));
         logPage = Tab("Log", BuildLog());
         tabs.TabPages.Add(logPage);
@@ -136,6 +138,8 @@ internal sealed class StatusView : UserControl
         doUpdate.Enabled = false;
         rollBack.Visible = false;
         updateCard.Add(Kit.Row(checkUpdate, doUpdate, rollBack));
+        // docs/fix-run1-plan.md §9.3: whether PNMT may start one, set in the Remote tab.
+        remoteUpdates = updateCard.Add(Kit.Muted(""));
         previousVersion = Updater.PreviousVersion();
         Kit.Add(stack, updateCard);
 
@@ -487,6 +491,8 @@ internal sealed class StatusView : UserControl
 
     private void ShowUpdate()
     {
+        var remote = PNMTD.Sensor.Core.Rights.RemotePolicy.Read(PNMTD.Sensor.Core.Rights.RemotePolicy.PathIn(AgentInfo.StateFolder)).RemoteUpdate.Allowed;
+        Kit.SetText(remoteUpdates, $"PNMT may start updates: {(remote ? "yes" : "no")} (Remote tab)");
         if (updating)
         {
             return;

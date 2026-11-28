@@ -29,6 +29,7 @@ import {
   recipientDraft,
   recipientErrors,
   recipientRequest,
+  warningsHint,
 } from './ruleHelp'
 
 /**
@@ -198,6 +199,18 @@ const more = computed(() => [{ label: 'Delete rule…', icon: 'pi pi-trash', com
                 :save="(v) => save({ type: v as S['NotificationRuleType'] })"
               />
               <small class="field-hint block">{{ description }}</small>
+            </dd>
+            <dt>Warnings</dt>
+            <dd>
+              <InlineField
+                :value="rule.warnings"
+                type="bool"
+                label="Warnings"
+                field="warnings"
+                :readonly="!canWrite"
+                :save="(v) => save({ warnings: Boolean(v) })"
+              />
+              <small class="field-hint block">{{ warningsHint }}</small>
             </dd>
             <dt>Enabled</dt>
             <dd>

@@ -7,6 +7,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PNMTD.Agents;
+using PNMTD.Alarms;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Auth;
 using PNMTD.Cli;
@@ -398,7 +399,7 @@ public sealed class AgentTests
     {
         var joined = await AgentHarness.JoinAsync(app, (await AgentHarness.TokenAsync(admin, hostId, null)).Token, "SRV-BURST");
         await (await app.Client(Roles.User).PutJsonAsync($"/api/v1/agents/servers/{joined.Grant.SensorId}/settings",
-            new AgentServerSettings(true, true, 5, false))).ReadAsync<AgentServerDetail>();
+            new ServerAlarmSettings { FailedLogins = AlarmLevel.Failure, FailedLoginThreshold = 5 })).ReadAsync<AgentServerDetail>();
         await using var session = await AgentHarness.OpenAsync(app, joined);
         var now = DateTimeOffset.UtcNow;
         LoginRecord Failure(long id, string user, int count) => new("Security", id, now.AddSeconds(-30), now.AddSeconds(-1), count, LogonOutcome.Failure, "bad password",
@@ -413,7 +414,9 @@ public sealed class AgentTests
 
         await session.SendAsync(AgentMessageTypes.Access, new AccessBatch([new LoginRecord("Security", 2003, now, null, 1, LogonOutcome.Failure, "locked out", "jdoe",
             null, false, LogonKind.Lockout, null, null, null, "WS17", null, null, null)]), CancellationToken.None);
-        await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, joined.Grant.SensorId), e => e.Any(x => x.Message == "jdoe locked out (from WS17)"));
+        // docs/fix-run1-plan.md §5.2: the newest alarm, and how many more are open.
+        await AgentHarness.EventuallyAsync(() => AgentHarness.EventsAsync(app, joined.Grant.SensorId),
+            e => e[0].Code == PNMTStatusCodes.WINDOWS_LOGIN_FAILURES && e[0].Message == "jdoe locked out (from WS17) (and 1 more open)");
     }
 
     [TestMethod]

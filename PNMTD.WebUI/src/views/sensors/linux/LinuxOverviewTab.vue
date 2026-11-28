@@ -9,15 +9,20 @@ import RelativeTime from '@/components/RelativeTime.vue'
 import { connection, logKindLabel, logKindSeverity, logonKindLabel } from '@/views/admin/servers/agentFormat'
 import AgentOverviewPanels from '../agent/AgentOverviewPanels.vue'
 import AgentSessions from '../agent/AgentSessions.vue'
+import PendingReboot from '../agent/PendingReboot.vue'
+import RebootButton from '../agent/RebootButton.vue'
+import { rebootRightsText } from '../agent/remoteFormat'
 import { useLinuxSection } from '../agent/useAgentSection'
 import LinuxSystemPanel from './LinuxSystemPanel.vue'
+import SensorAlarmsPanel from '../alarms/SensorAlarmsPanel.vue'
 import { keyGlance, keyLabel, rightsSource, verdictSeverity } from './linuxFormat'
 
 /**
  * A Linux server's overview (docs/linux-sensor-plan.md §11.2): who is logged in now and the system (host, distribution,
  * kernel, uptime, updates, time, security, administrators); on the right the agent's state and problems, the remote access
  * summary, the last admin logins and elevations with their keys, the failed logins of 24 hours (scanners counted apart), the SSH
- * keys at a glance, the diagnostics and the last 5 changes. Logins and keys need the User role.
+ * keys at a glance, the diagnostics and the last 5 changes. Logins and keys need the User role. The agent's panel has the reboot
+ * PNMT asked for, with Cancel, and *Reboot…* (docs/fix-run1-plan.md §7.3).
  */
 const props = defineProps<{ server: S['AgentServerDetail']; canWrite: boolean }>()
 const id = toRef(() => props.server.server.sensorId)
@@ -42,6 +47,8 @@ const tab = (t: string) => ({ name: 'sensor', params: { id: id.value, tab: t } }
 <template>
   <div class="two-columns">
     <div class="column">
+      <!-- docs/fix-run1-plan.md §4.3: servers open here, so their open alarms are acknowledged here too. -->
+      <SensorAlarmsPanel :sensor-id="server.server.sensorId" quiet :show-ended="false" />
       <Message v-if="server.server.revoked" severity="error" :closable="false">
         The agent was revoked<template v-if="server.revokedReason">: {{ server.revokedReason }}</template
         >. Its key is deleted; a re-join token brings it back.
@@ -86,7 +93,14 @@ const tab = (t: string) => ({ name: 'sensor', params: { id: id.value, tab: t } }
               :severity="rightsSource(rights).severity"
             />
           </div>
-          <AgentUpdateHint :server="server.server" />
+          <AgentUpdateHint :server="server.server" :detail="server" />
+          <div v-if="server.remote" class="tag-line">
+            <PendingReboot v-if="server.remote.reboot.pending" :server="server" />
+            <span v-else class="small muted"
+              >Reboots from PNMT: {{ rebootRightsText(server.remote.reboot.rights) }}</span
+            >
+            <RebootButton :server="server" with-reason />
+          </div>
           <Message v-if="rights?.problem" severity="error" :closable="false" size="small">{{ rights.problem }}</Message>
           <p v-if="!server.recentProblems.length" class="muted small">No problems reported.</p>
           <ul v-else class="plain">

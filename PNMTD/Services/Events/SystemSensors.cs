@@ -31,6 +31,9 @@ public static class SystemSensorKeys
 
     /// <summary>The OS updates' high-risk check (docs/linux-os-updates-plan.md §5.4): its sources fresh, or 434.</summary>
     public const string OsAdvisories = "os-advisories";
+
+    /// <summary>Rollouts (docs/fix-run1-plan.md §8.4.2): 220, 935 for one paused after a failure, 435 for one stopped. Created with the first rollout.</summary>
+    public const string Rollouts = "rollouts";
 }
 
 /// <summary>A system sensor: its key, its name, its importance, and when it exists.</summary>
@@ -61,6 +64,8 @@ public sealed class SystemSensors(IDbContextFactory<PnmtdDbContext> dbs, IConfig
         new(SystemSensorKeys.Connectors, "3rd Party Connectors", Importance.High, _ => false),
         new(SystemSensorKeys.OsAdvisories, "OS advisories", Importance.High,
             c => c.GetValue("OsUpdates:Enabled", true) && c.GetValue("OsUpdates:Advisories:Enabled", false)),
+        // Not at start: the first rollout creates it.
+        new(SystemSensorKeys.Rollouts, "Rollouts", Importance.Normal, _ => false),
     ];
 
     private readonly ConcurrentDictionary<string, Guid> ids = new();

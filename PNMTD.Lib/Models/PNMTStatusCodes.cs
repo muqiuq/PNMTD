@@ -9,6 +9,9 @@ namespace PNMTD.Lib.Models
     public static class PNMTStatusCodes
     {
         public const int OK = 200;
+
+        /// <summary>A person acknowledged the sensor (docs/fix-run1-plan.md §4.2): the default of its acknowledgement code.</summary>
+        public const int ACKNOWLEDGED = 201;
         public const int ERROR = 500;
 
         public const int HEARTBEAT_MISSING = 460;
@@ -43,6 +46,10 @@ namespace PNMTD.Lib.Models
         public const int MIKROTIK_BACKUP_FAILED = 442;
         public const int MIKROTIK_UPDATE_FAILED = 443;
 
+        /// <summary>A login to the router, raised by its login setting (docs/fix-run1-plan.md §6.2): as a failure, or as a warning.</summary>
+        public const int MIKROTIK_LOGIN = 444;
+        public const int MIKROTIK_LOGIN_WARNING = 944;
+
         /// <summary>PNMT's own conditions, on its system sensors (docs/ai-operations-plan.md §4).</summary>
         public const int SYSTEM_OK = 220;
         public const int UPLINK_DOWN = 420;
@@ -75,6 +82,13 @@ namespace PNMTD.Lib.Models
         public const int OS_ADVISORIES_FAILING = 434;
 
         /// <summary>
+        /// Rollouts (docs/fix-run1-plan.md §8.4.2), on their system sensor: a rollout stopped after failures, or paused after a failure
+        /// and waiting for a person (a warning). No rollout needing a person is <see cref="SYSTEM_OK"/>.
+        /// </summary>
+        public const int ROLLOUT_STOPPED = 435;
+        public const int ROLLOUT_PAUSED = 935;
+
+        /// <summary>
         /// A Zabbix host attached as a sensor (docs/audit-redmine-zabbix-plan.md §7.7): no problem from its severity up, a problem,
         /// the host gone from Zabbix (deleted, disabled, out of the token's groups), an interface unavailable (when that fails it).
         /// </summary>
@@ -91,6 +105,15 @@ namespace PNMTD.Lib.Models
         public const int WINDOWS_AGENT_PROBLEM = 451;
         public const int WINDOWS_CRITICAL_EVENT = 453;
         public const int WINDOWS_LOGIN_FAILURES = 454;
+
+        /// <summary>
+        /// Windows servers' alarms (docs/fix-run1-plan.md §5.3, §5.4): a login raised by the server's login setting, and the warning
+        /// twins (the failure code plus 500) of the conditions that can be raised as a warning.
+        /// </summary>
+        public const int WINDOWS_LOGIN = 455;
+        public const int WINDOWS_CRITICAL_EVENT_WARNING = 953;
+        public const int WINDOWS_LOGIN_FAILURES_WARNING = 954;
+        public const int WINDOWS_LOGIN_WARNING = 955;
 
         /// <summary>
         /// Linux servers (docs/linux-sensor-plan.md §9.2): the heartbeat, a restart, a notable change, admin logins; the agent's
@@ -113,6 +136,17 @@ namespace PNMTD.Lib.Models
         public const int LINUX_UPDATES_INSTALLED = 265;
         public const int LINUX_HIGH_RISK_UPDATE = 466;
         public const int LINUX_UPDATE_FAILED = 467;
+
+        /// <summary>
+        /// Linux servers' alarms (docs/fix-run1-plan.md §5.3, §5.4): a login raised by the server's login setting, and the warning
+        /// twins (the failure code plus 500) of the conditions that can be raised as a warning.
+        /// </summary>
+        public const int LINUX_LOGIN = 468;
+        public const int LINUX_SECURITY_UPDATES_WARNING = 962;
+        public const int LINUX_CRITICAL_ENTRY_WARNING = 963;
+        public const int LINUX_LOGIN_FAILURES_WARNING = 964;
+        public const int LINUX_KEY_ADDED_WARNING = 965;
+        public const int LINUX_LOGIN_WARNING = 968;
 
         /// <summary>Diagnostics (docs/windows-sensor-plan.md §5.4): every check passed, or at least one failed.</summary>
         public const int DIAGNOSTICS_OK = 252;

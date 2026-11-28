@@ -78,7 +78,7 @@ const creating = ref(false)
 const fromTexts = ref(false)
 
 const hostsTitle = (i: LocationItem) =>
-  `${i.hosts.failing} failing of ${i.hosts.total}, sub-locations included; ${i.hosts.own} at this location itself`
+  `${i.hosts.failing} failing${i.hosts.warning ? `, ${i.hosts.warning} warning` : ''} of ${i.hosts.total}, sub-locations included; ${i.hosts.own} at this location itself`
 const fieldsTitle = (i: LocationItem) =>
   i.inheritedFields.length ? `Inherited: ${i.inheritedFields.join(', ')}` : 'None inherited'
 const open = (i: LocationItem) => router.push({ name: 'location', params: { id: i.id } })

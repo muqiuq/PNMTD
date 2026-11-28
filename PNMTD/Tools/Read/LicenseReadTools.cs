@@ -78,7 +78,7 @@ public static class LicenseReadTools
                 items = items.Where(r => r.VerdictCode is 446 or 448);
                 break;
             case "ok":
-                items = items.Where(r => r.VerdictCode is < 400);
+                items = items.Where(r => !LicenseQueries.NotOk(r.VerdictCode));
                 break;
         }
         if (OptionalText(args, "category", 60) is { } category)

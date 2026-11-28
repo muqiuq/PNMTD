@@ -6,7 +6,6 @@ using PNMTD.Lib.Agent;
 using PNMTD.Lib.Models;
 using PNMTD.Linux;
 using PNMTD.Models.Db;
-using PNMTD.Services.Events;
 
 namespace PNMTD.SshKeyManager;
 
@@ -15,7 +14,8 @@ namespace PNMTD.SshKeyManager;
 /// every <c>ssh-keys</c> section with a new hash, keyed by server, account, file and fingerprint so the first-seen and last-use times
 /// survive; the last use from SSH logins with the key; and the keys added and removed, named by their registration:
 /// <list type="bullet">
-/// <item>a key that isn't registered as active appears: <b>465</b> (the server's <see cref="AgentEntity.KeyAddedEvents"/>), "root:
+/// <item>a key that isn't registered as active appears: an alarm, <b>465</b> or 965 (the server's <i>unregistered SSH keys</i> condition,
+///   docs/fix-run1-plan.md §5.3), "root:
 ///   unregistered key ssh-ed25519 SHA256:Kq1f… 'jdoe@laptop' added to /root/.ssh/authorized_keys", "root: retired key Jan, old laptop
 ///   (jdoe) added again to …";</item>
 /// <item>a registered, active key added, any key removed (outside PNMT; PNMT's own removals are worded by
@@ -25,7 +25,7 @@ namespace PNMTD.SshKeyManager;
 /// </summary>
 public static class SshKeyAuthorizations
 {
-    /// <summary>465s for one section; more keys are summed up in one more.</summary>
+    /// <summary>Alarms (465) for one section, one per key; more keys are summed up in one more.</summary>
     public const int MaxEvents = 5;
 
     /// <summary>A removal of PNMT's that was sent or applied this recently explains a key gone from its file.</summary>
@@ -140,13 +140,13 @@ public static class SshKeyAuthorizations
     /// section it replaces, with 465 for keys that aren't registered as active. <paramref name="quiet"/>: rows only (a section that
     /// was stored before the key manager existed). The first section of a server says how many keys it found, and nothing per key.
     /// </summary>
-    public static async Task<List<AgentChange>> StoredAsync(PnmtdDbContext db, AgentEntity agent, SshKeysSection after, SshKeysSection? before, bool quiet,
-        DateTime now, CancellationToken ct)
+    public static async Task<(List<AgentChange> Changes, bool Raised)> StoredAsync(PnmtdDbContext db, AgentEntity agent, SshKeysSection after, SshKeysSection? before,
+        bool quiet, DateTime now, CancellationToken ct)
     {
         await SyncAsync(db, agent.SensorId, after, now, ct);
         if (quiet)
         {
-            return [];
+            return ([], false);
         }
         var fingerprints = after.Files.SelectMany(f => f.Keys).Concat(before?.Files.SelectMany(f => f.Keys) ?? []).Select(k => k.Fingerprint);
         var names = await SshKeyRegistry.ByFingerprintAsync(db, fingerprints, ct);
@@ -156,15 +156,15 @@ public static class SshKeyAuthorizations
             var files = after.Files.Count(f => f.Keys.Count > 0);
             var notActive = keys.Select(k => k.Fingerprint).Distinct().Count(f => !names.TryGetValue(f, out var key) || !key.Active);
             return
-            [
+            ([
                 new($"{keys.Count} {(keys.Count == 1 ? "key" : "keys")} found in {files} {(files == 1 ? "file" : "files")}"
                     + (notActive > 0 ? $" ({notActive} not registered as active)" : ""), false),
-            ];
+            ], false);
         }
 
         var (added, removed, options) = LinuxDiffers.SshKeyDeltas(before, after);
         var changes = new List<AgentChange>();
-        var alerts = new List<string>();
+        var alerts = new List<(string Fingerprint, string Message)>();
         foreach (var place in added)
         {
             var key = names.GetValueOrDefault(place.Key.Fingerprint);
@@ -179,7 +179,7 @@ public static class SshKeyAuthorizations
                 ? $"{place.Account}: unregistered key {place.Key.Type} {SshKeys.Short(place.Key.Fingerprint)}{SshKeyRegistry.Quoted(place.Key.Comment)} added to {place.Path}"
                 : $"{place.Account}: retired key {AgentAccessService.KeyName(place.Key.Fingerprint, key.Naming)} added again to {place.Path}";
             changes.Add(new(message, false, Key: place.Key.Fingerprint));
-            alerts.Add(message);
+            alerts.Add((place.Key.Fingerprint, message));
         }
         var gone = removed.Select(r => r.Key.Fingerprint).Distinct().ToList();
         var since = now - OwnRemovalWindow;
@@ -204,20 +204,26 @@ public static class SshKeyAuthorizations
             changes.Add(new($"{SshKeyRegistry.Describe(now2.Key.Fingerprint, now2.Key.Type, now2.Key.Comment, key)} in {SshKeyRegistry.File(now2.Account, now2.Path)}: "
                 + $"options {OptionsText(was.Key.Options)} → {OptionsText(now2.Key.Options)}", true, was.Key.Options, now2.Key.Options, now2.Key.Fingerprint));
         }
-        if (alerts.Count > 0 && agent.KeyAddedEvents && agent.Sensor.Enabled && agent.Sensor.Parent.Enabled)
+        // docs/fix-run1-plan.md §5.2, §5.3: an alarm per key (465, or 965 as a warning), until it is acknowledged; the caller writes the condition.
+        var level = Alarms.ServerAlarmSettings.Read(agent.AlarmSettings).KeyAdded;
+        var raised = false;
+        if (alerts.Count > 0 && level != AlarmLevel.Off && agent.Sensor.Enabled && agent.Sensor.Parent.Enabled)
         {
-            var source = AgentPlatformInfo.Linux.EventSource;
-            foreach (var alert in alerts.Take(MaxEvents))
+            var code = Alarms.ServerAlarmSettings.CodeAt(PNMTStatusCodes.LINUX_KEY_ADDED, level);
+            var distinct = alerts.DistinctBy(a => a.Fingerprint).ToList();
+            foreach (var alert in distinct.Take(MaxEvents))
             {
-                await SensorEventWriter.WriteAsync(db, agent.SensorId, PNMTStatusCodes.LINUX_KEY_ADDED, Cuts.Cut(alert, 1000), source, ct);
+                await Alarms.SensorAlarmService.RaiseAsync(db, agent.SensorId,
+                    new Alarms.AlarmRaise(Alarms.SensorAlarmKinds.KeyAdded, alert.Fingerprint, level, code, Cuts.Cut(alert.Message, 1000)), ct);
             }
-            if (alerts.Count > MaxEvents)
+            if (distinct.Count > MaxEvents)
             {
-                await SensorEventWriter.WriteAsync(db, agent.SensorId, PNMTStatusCodes.LINUX_KEY_ADDED,
-                    $"{agent.Hostname}: {alerts.Count - MaxEvents} more keys that aren't registered as active were added (see the SSH keys tab)", source, ct);
+                await Alarms.SensorAlarmService.RaiseAsync(db, agent.SensorId, new Alarms.AlarmRaise(Alarms.SensorAlarmKinds.KeyAdded, "more", level, code,
+                    $"{agent.Hostname}: {distinct.Count - MaxEvents} more keys that aren't registered as active were added (see the SSH keys tab)"), ct);
             }
+            raised = true;
         }
-        return changes;
+        return (changes, raised);
     }
 
     private static string OptionsText(IReadOnlyList<string> options) => options.Count == 0 ? "none" : Cuts.Cut(string.Join(",", options), 300);

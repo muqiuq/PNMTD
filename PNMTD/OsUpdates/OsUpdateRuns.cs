@@ -22,7 +22,7 @@ namespace PNMTD.OsUpdates;
 /// goes out for each successful upgrade PNMT ran; 467's message is kept by <see cref="OsUpdateConditions"/>.
 /// </summary>
 public sealed class OsUpdateRuns(IDbContextFactory<PnmtdDbContext> dbs, AgentKeyStore keys, IOptionsMonitor<OsUpdatesOptions> options,
-    OsUpdateConditions conditions, OsAdvisoryNudge nudge, ILogger<OsUpdateRuns> logger)
+    OsUpdateConditions conditions, OsAdvisoryNudge nudge, ServerConditions serverConditions, ILogger<OsUpdateRuns> logger)
 {
     /// <summary>The head a truncated log keeps (§5.3); the rest of <c>MaxLogBytes</c> is its end.</summary>
     public const long TruncatedHead = 1024 * 1024;
@@ -185,16 +185,26 @@ public sealed class OsUpdateRuns(IDbContextFactory<PnmtdDbContext> dbs, AgentKey
             }
             AgentLog.Add(db, connection.SensorId, connection.AgentName, run.State == OsUpdateState.Failed ? AgentLogKind.Warning : AgentLogKind.Request,
                 $"OS updates: {Describe(run, result.Summary)}", address: connection.Address);
+            var noted = false;
             if (run.Kind == OsUpdateKind.Upgrade && run.State is OsUpdateState.Succeeded or OsUpdateState.Warnings
                 && agent.Sensor.Enabled && agent.Sensor.Parent.Enabled)
             {
-                await SensorEventWriter.WriteAsync(db, agent.SensorId, PNMTStatusCodes.LINUX_UPDATES_INSTALLED,
-                    Cuts.Cut(InstalledMessage(agent.Hostname, run, result.Summary), 1000), AgentPlatformInfo.Of(AgentPlatform.Linux).EventSource, ct);
+                ServerConditions.Before(await SensorEventWriter.WriteAsync(db, agent.SensorId, PNMTStatusCodes.LINUX_UPDATES_INSTALLED,
+                    Cuts.Cut(InstalledMessage(agent.Hostname, run, result.Summary), 1000), AgentPlatformInfo.Of(AgentPlatform.Linux).EventSource, ct));
+                noted = true;
             }
             await db.SaveChangesAsync(ct);
             await PruneAsync(db, agent.SensorId, ct);
             await conditions.RefreshAsync(db, agent, ct);
             await db.SaveChangesAsync(ct);
+            if (noted)
+            {
+                // 265 is a note (docs/fix-run1-plan.md §5.2): a bad condition (an open alarm, 467) follows it, so the state stays bad.
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                await serverConditions.WriteAsync(db, agent.SensorId, new Alarms.ConditionWrite(OnlyIfProblem: true), ct);
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
             nudge.Sensor(agent.SensorId);
         }
         else

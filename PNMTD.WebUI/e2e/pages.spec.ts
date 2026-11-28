@@ -167,7 +167,10 @@ test('a host page, a sensor page and a zone, as on the seed', async ({ page }) =
 
   await open(page, '/dns-zones')
   await page.getByRole('link', { name: 'example.org' }).click()
-  await expect(page.getByText('Mismatches only (1)')).toBeVisible()
+  // The mismatches first, the answers the zone file lacks, all records folded (docs/fix-run1-plan.md §10.1, §10.5).
+  await expect(page.getByRole('table', { name: 'Mismatches' })).toBeVisible()
+  await expect(page.getByText('Not in the zone file')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'All records (9)' })).toHaveAttribute('aria-expanded', 'false')
   await shot(page, 'page-dns-zone')
 
   await open(page, '/notification-rules')

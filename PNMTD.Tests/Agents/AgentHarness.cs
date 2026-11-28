@@ -73,11 +73,11 @@ internal static class AgentHarness
     /// §4.6); <paramref name="capabilities"/>: what it announces (the simulator's Windows set by default).
     /// </summary>
     public static async Task<AgentSession> OpenAsync(TestApp app, Joined joined, ECDsa? key = null, AgentRightsSummary? rights = null,
-        IReadOnlyList<string>? capabilities = null)
+        IReadOnlyList<string>? capabilities = null, string version = "1.2.0", AgentLastUpdate? lastUpdate = null)
     {
         var pnmtd = AgentSigning.ImportPublicKey(joined.Response.SigningPublicKey)!;
-        var identity = new AgentIdentity(joined.Grant.AgentId, key ?? joined.Key, pnmtd, "http://localhost", "1.2.0", "x64", Os(joined.Platform),
-            capabilities ?? AgentSimulator.Capabilities, Platform: joined.Platform, Rights: rights);
+        var identity = new AgentIdentity(joined.Grant.AgentId, key ?? joined.Key, pnmtd, "http://localhost", version, "x64", Os(joined.Platform),
+            capabilities ?? AgentSimulator.Capabilities, Platform: joined.Platform, Rights: rights, LastUpdate: lastUpdate);
         var socket = await ConnectAsync(app);
         try
         {

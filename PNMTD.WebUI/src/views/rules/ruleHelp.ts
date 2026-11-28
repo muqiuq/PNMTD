@@ -152,3 +152,7 @@ export function reachText(rule: S['NotificationRuleDetail']): string {
   if ((rule.recipientKind ?? 'Address') === 'Address') return `1 message by ${providerLabel(rule.provider)}`
   return rule.reach?.who ?? ''
 }
+
+/** The Warnings switch's help (docs/fix-run1-plan.md §3.3.1). */
+export const warningsHint =
+  'Off: a warning (900–999) counts as OK for this rule and isn’t sent; a failure that turns into a warning is its end. On: a warning is sent like a failure, with the subject Warning.'

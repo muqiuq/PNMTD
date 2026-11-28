@@ -15,7 +15,8 @@ namespace PNMTD.Sensor.Core.Service;
 /// The connection loop never ends: any failure backs off (1 s doubling to 5 min, ±20 %) and reconnects; only a revocation (4403)
 /// stops it until the next join. A watchdog restarts the loop when no heartbeat went out for three intervals; above 300 MB the
 /// agent exits and the platform's service manager (Windows' recovery, systemd's <c>Restart=always</c>) starts it again. When the
-/// server's own rights change (<see cref="IAgentRightsSource"/>), it reconnects, so the hello announces them.
+/// server's own rights change (<see cref="IAgentRightsSource"/>), it reconnects, so the hello announces them; so it does when a
+/// feature's part of the hello changed (the last update's outcome, docs/fix-run1-plan.md §8.2).
 /// </summary>
 public sealed class AgentService(
     ILogger<AgentService> logger,
@@ -150,10 +151,13 @@ public sealed class AgentService(
         using var agentKey = platform.Keys.Open(current.KeyName);
         using var pnmtdKey = AgentSigning.ImportPublicKey(current.PnmtdKey) ?? throw new InvalidOperationException("agent.json holds no valid PNMTD key: re-join.");
         var url = new Uri(current.Url);
-        // The rights as they are now (docs/linux-sensor-plan.md §4.6); a later change reconnects (ReportAsync).
+        // The rights as they are now (docs/linux-sensor-plan.md §4.6), and the last update PNMT asked for (docs/fix-run1-plan.md §8.2);
+        // a later change of either reconnects (ReportAsync).
         var rightsVersion = rights?.Version;
+        var helloVersion = HelloVersion();
         var identity = new AgentIdentity(current.AgentId, agentKey, pnmtdKey, AgentSigning.Origin(url), platform.Version, platform.Architecture,
-            platform.ReadOs(), Capabilities(), EncryptionKey(current.AgentId), platform.Platform, rights?.Current.Summary());
+            platform.ReadOs(), Capabilities(), EncryptionKey(current.AgentId), platform.Platform, rights?.Current.Summary(),
+            extras.Select(f => f.LastUpdate).FirstOrDefault(u => u is not null));
 
         var socket = new ClientWebSocket();
         socket.Options.AddSubProtocol(AgentProtocol.Subprotocol);
@@ -173,7 +177,7 @@ public sealed class AgentService(
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var receiving = opened.RunAsync(this, stop.Token);
-        var reporting = ReportAsync(opened, rightsVersion, stop.Token);
+        var reporting = ReportAsync(opened, rightsVersion, helloVersion, stop.Token);
         var first = await Task.WhenAny(receiving, reporting);
         stop.Cancel();
         if (first == reporting)
@@ -224,8 +228,10 @@ public sealed class AgentService(
 
     private List<string> Capabilities() => [AgentCapabilities.Collect, .. extras.SelectMany(f => f.Capabilities)];
 
+    private int HelloVersion() => extras.Sum(f => f.HelloVersion);
+
     /// <summary>Heartbeats, sections, problems and the features' reports, while connected.</summary>
-    private async Task ReportAsync(AgentSession current, int? rightsVersion, CancellationToken ct)
+    private async Task ReportAsync(AgentSession current, int? rightsVersion, int helloVersion, CancellationToken ct)
     {
         var interval = TimeSpan.FromSeconds(Math.Clamp(current.Config.HeartbeatSeconds, 15, 600));
         var nextHeartbeat = DateTimeOffset.UtcNow;
@@ -235,6 +241,10 @@ public sealed class AgentService(
             if (rights is not null && rights.Version != rightsVersion)
             {
                 throw new RightsChangedException("The rights on the server changed");
+            }
+            if (HelloVersion() != helloVersion)
+            {
+                throw new RightsChangedException("The last update's outcome is known");
             }
             if (File.Exists(Paths.CollectNowFile))
             {
@@ -270,7 +280,8 @@ public sealed class AgentService(
             }
             if (DateTimeOffset.UtcNow >= nextHeartbeat)
             {
-                var heartbeat = sampler.Sample(current.Config.ConfigVersion, problems.TakeSinceHeartbeat(), sections.Hashes);
+                var heartbeat = extras.Aggregate(sampler.Sample(current.Config.ConfigVersion, problems.TakeSinceHeartbeat(), sections.Hashes),
+                    (sample, feature) => feature.OnHeartbeat(sample));
                 await current.SendAsync(AgentMessageTypes.Heartbeat, heartbeat, ct);
                 lastHeartbeatAt = lastSent = DateTimeOffset.UtcNow;
                 nextHeartbeat = lastSent + interval;
@@ -488,4 +499,13 @@ public interface IAgentFeature
     IEnumerable<DiagnosticsStatus> Diagnostics => [];
 
     IEnumerable<string> AuditGaps => [];
+
+    /// <summary>What this feature adds to a heartbeat (docs/fix-run1-plan.md §7.2: the pending reboot); most add nothing.</summary>
+    Heartbeat OnHeartbeat(Heartbeat heartbeat) => heartbeat;
+
+    /// <summary>The hello's last update PNMT asked for (docs/fix-run1-plan.md §8.2), from the feature that keeps it; null from the others.</summary>
+    AgentLastUpdate? LastUpdate => null;
+
+    /// <summary>Grows when what this feature adds to the hello changed: the service reconnects, as for the rights.</summary>
+    int HelloVersion => 0;
 }

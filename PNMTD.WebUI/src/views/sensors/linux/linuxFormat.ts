@@ -1,5 +1,6 @@
 import type { S } from '@/api/resources'
 import type { TagSeverity } from '@/views/admin/servers/agentFormat'
+import { rebootRightsText } from '../agent/remoteFormat'
 
 /** Labels, colours and checks for a Linux server's pages (docs/linux-sensor-plan.md §5, §6, §11). Pure, so they are tested. */
 
@@ -180,7 +181,8 @@ const list = (items: string[]) => items.join(', ')
 
 /**
  * The rights of config.yaml (§4.6) as rows, each with the line that would grant what is off: key removal and for whom, the
- * protected keys, the writable paths, scripts and as whom, the allowed hashes and the longest run, and what is collected.
+ * protected keys, the writable paths, scripts and as whom, the allowed hashes and the longest run, what is collected, and from an
+ * agent that reports them reboots and updates from PNMT (docs/fix-run1-plan.md §7.2, §8.1).
  */
 export function rightsRows(r: S['AgentRightsSummary']): Right[] {
   const rows: Right[] = [
@@ -248,5 +250,22 @@ export function rightsRows(r: S['AgentRightsSummary']): Right[] {
       grant: r.cronCommands ? null : 'collect: { cron_commands: true }',
     },
   )
+  if (r.reboot) {
+    const on = r.reboot.allowed && (r.reboot.anytime || r.reboot.at.length > 0)
+    rows.push({
+      label: 'Reboots from PNMT',
+      on,
+      value: rebootRightsText(r.reboot),
+      grant: !r.reboot.allowed ? 'reboot: { allowed: true }' : on ? null : 'reboot: { at: ["04:00"] }',
+    })
+  }
+  if (r.remoteUpdate) {
+    rows.push({
+      label: 'Updates from PNMT',
+      on: r.remoteUpdate.allowed,
+      value: r.remoteUpdate.allowed ? 'PNMT may update the agent' : 'off: only pnmt-agent update on the server',
+      grant: r.remoteUpdate.allowed ? null : 'agent_update: { remote: true }',
+    })
+  }
   return rows
 }

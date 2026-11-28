@@ -11,7 +11,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import { useActions } from '@/composables/useActions'
 import { humanize, useRuleTypes } from '@/composables/useLookups'
 import RuleRecipientFields from './RuleRecipientFields.vue'
-import { recipientDraft, recipientErrors, recipientRequest } from './ruleHelp'
+import { recipientDraft, recipientErrors, recipientRequest, warningsHint } from './ruleHelp'
 
 /**
  * A new notification rule (§5.6): whom it tells, an address, a user, a group or the responsible (docs/notification-recipients-plan.md
@@ -25,6 +25,8 @@ const name = ref('')
 const recipient = ref(recipientDraft())
 const type = ref<RuleType>('ONLY_FAILURES_ON_CHANGE_AND_BACK_TO_OK')
 const enabled = ref(true)
+// docs/fix-run1-plan.md §3.3.1: off by default.
+const warnings = ref(false)
 const errors = ref<Record<string, string | undefined>>({})
 const busy = ref(false)
 const description = computed(() => ruleTypes.list.value.find((t) => t.type === type.value)?.description)
@@ -43,6 +45,7 @@ async function submit() {
       name: name.value.trim(),
       type: type.value,
       enabled: enabled.value,
+      warnings: warnings.value,
       ...recipientRequest(recipient.value),
     })
     await invalidate([keys.rules])
@@ -88,6 +91,13 @@ async function submit() {
           option-value="type"
         />
         <small class="field-hint">{{ description }}</small>
+      </div>
+      <div class="field">
+        <div class="switch-row">
+          <ToggleSwitch v-model="warnings" input-id="rule-warnings" />
+          <label for="rule-warnings">Warnings</label>
+        </div>
+        <small class="field-hint">{{ warningsHint }}</small>
       </div>
       <div class="switch-row">
         <ToggleSwitch v-model="enabled" input-id="rule-enabled" />

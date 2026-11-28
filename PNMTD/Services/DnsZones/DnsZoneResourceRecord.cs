@@ -15,5 +15,8 @@ namespace PNMTD.Services.DnsZones
 
         public string Value { get; set; }
 
+        /// <summary>Where it is in the zone file it was read from (docs/fix-run1-plan.md §10.2).</summary>
+        public DnsZoneLine? Line { get; set; }
+
     }
 }

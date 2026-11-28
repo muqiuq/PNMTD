@@ -25,6 +25,12 @@ namespace PNMTD.Models.Db
 
         public NotificationRuleType Type { get; set; }
 
+        /// <summary>
+        /// Whether warnings (900 to 999) count as not OK for this rule (docs/fix-run1-plan.md §3.3.1): sent, with the subject Warning.
+        /// Off: a warning is OK for it, and its events aren't sent unless they end a failure.
+        /// </summary>
+        public bool Warnings { get; set; }
+
         public NotificationRecipientKind RecipientKind { get; set; } = NotificationRecipientKind.Address;
 
         /// <summary><see cref="NotificationRecipientKind.User"/>: the person. <see cref="NotificationRecipientKind.Responsible"/>: the stand-in user.</summary>

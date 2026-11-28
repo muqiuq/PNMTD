@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, hostRequest, keys, type S } from '@/api/resources'
+import { isProblem } from '@/api/statusCodes'
 import AuditHistory from '@/components/AuditHistory.vue'
 import CodeTag from '@/components/CodeTag.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -70,7 +71,8 @@ const canWrite = computed(() => session.can('Monitoring', 'Edit'))
 // Cookie's notes on the host (docs/cookie-object-notes-plan.md §6): the reader's, below the properties.
 const cookieNotes = useCookieNotes('host', () => id.value)
 
-const rank: Record<string, number> = { Failing: 0, NoData: 1, Ok: 2, Ignored: 3, Disabled: 4 }
+// docs/fix-run1-plan.md §3.3: warnings right after the failures.
+const rank: Record<string, number> = { Failing: 0, Warning: 1, NoData: 2, Ok: 3, Ignored: 4, Disabled: 5 }
 const sensors = computed(() =>
   [...(host.value?.sensors ?? [])].sort(
     (a, b) => (rank[a.state] ?? 9) - (rank[b.state] ?? 9) || a.name.localeCompare(b.name),
@@ -251,6 +253,7 @@ const more = computed(() => [
               Sensors
               <span class="muted counts">
                 {{ host.sensorCounts.ok }} ok · {{ host.sensorCounts.failing }} failing ·
+                <template v-if="host.sensorCounts.warning">{{ host.sensorCounts.warning }} warning · </template>
                 {{ host.sensorCounts.total }} in all
               </span>
             </div>
@@ -306,9 +309,9 @@ const more = computed(() => [
               <Column header="Last event" style="width: 7rem">
                 <template #body="{ data }"><RelativeTime :value="data.lastEventAt" /></template>
               </Column>
-              <Column header="Failing" style="width: 6rem">
+              <Column header="Not OK" style="width: 6rem">
                 <template #body="{ data }">
-                  <SinceText v-if="data.state === 'Failing'" :since="data.failingSince" />
+                  <SinceText v-if="isProblem(data.state)" :since="data.failingSince" />
                 </template>
               </Column>
             </DataTable>

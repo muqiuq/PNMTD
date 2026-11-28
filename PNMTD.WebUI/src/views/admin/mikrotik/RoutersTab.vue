@@ -29,11 +29,16 @@ import RouterBackupDialog from './RouterBackupDialog.vue'
  */
 const session = useSession()
 const adding = ref(false)
-const filter = ref<'' | 'update' | 'outdated' | 'failing'>('')
+const filter = ref<'' | 'update' | 'outdated' | 'failing' | 'warning'>('')
 const filters = computed(() => ({
   updateAvailable: filter.value === 'update' ? true : undefined,
   scriptOutdated: filter.value === 'outdated' ? true : undefined,
-  state: filter.value === 'failing' ? ('Failing' as S['SensorState']) : undefined,
+  state:
+    filter.value === 'failing'
+      ? ('Failing' as S['SensorState'])
+      : filter.value === 'warning'
+        ? ('Warning' as S['SensorState'])
+        : undefined,
 }))
 const table = useServerTable<S['MikrotikFleetItem'] & { id: string }>({
   key: [...keys.mikrotik, 'routers'],
@@ -79,6 +84,8 @@ const choices = [
   { label: 'Behind on updates', value: 'update' },
   { label: 'Script outdated', value: 'outdated' },
   { label: 'Failing', value: 'failing' },
+  // docs/fix-run1-plan.md §3.3.
+  { label: 'Warning', value: 'warning' },
 ]
 </script>
 

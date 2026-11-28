@@ -137,7 +137,8 @@ async function install() {
       </template>
       <small class="field-hint">
         It runs non-interactively in a unit of its own on the server, so an agent restart doesn't stop it. Local
-        configuration files are kept. PNMT never reboots and restarts no service.
+        configuration files are kept. PNMT restarts no service, and reboots only when asked to (Reboot…), at a time the
+        server allows.
       </small>
       <Message v-if="refused" severity="error" :closable="false" size="small">{{ refused }}</Message>
     </form>

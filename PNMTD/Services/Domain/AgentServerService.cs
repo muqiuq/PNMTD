@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PNMTD.Agents;
+using PNMTD.Alarms;
 using PNMTD.Api;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Auth;
@@ -29,6 +30,7 @@ public sealed class AgentServerService(
     IHttpContextAccessor accessor,
     IOptionsMonitor<AgentOptions> options,
     AgentDownloads downloads,
+    SensorAlarmService alarms,
     ILogger<AgentServerService> logger)
 {
     private static readonly string[] SortFields = ["name", "host", "state", "hostname", "lastseen", "os"];
@@ -137,43 +139,54 @@ public sealed class AgentServerService(
             {
             }
         }
+        // docs/fix-run1-plan.md §7.3, §8.3: reboots and updates from PNMT.
+        var remote = await AgentRemoteRules.ViewAsync(db, agent, items[0].Connected, items[0].ChosenVersion ?? ServerInfo.Version, heartbeat, ct);
         return new AgentServerDetail(items[0], agent.AgentId, agent.KeyFingerprint, key.Fingerprint, agent.JoinedAt, agent.ConnectedAt,
             agent.DisconnectedAt, agent.RemoteAddress, agent.Fqdn, agent.OsEdition, agent.OsDisplayVersion, agent.MachineId, agent.Capabilities,
             agent.ConfigVersion, settings.ConfigVersion, heartbeat,
-            new AgentServerSettings(agent.AdminLoginEvents, agent.FailedLoginEvents, agent.FailedLoginThreshold, agent.CriticalEvents,
-                agent.KeyAddedEvents, agent.SecurityUpdateEvents, agent.SecurityUpdateDays),
+            ServerAlarmSettings.Read(agent.AlarmSettings),
             problems, same, sections, agent.RevokedReason, agent.RevokedAt, agent.UninstalledAt, ServerInfo.Version,
-            ServerRights.Read(agent.Rights), agent.Platform == AgentPlatform.Linux ? agent.SecurityUpdatesSince : null);
+            ServerRights.Read(agent.Rights), agent.Platform == AgentPlatform.Linux ? agent.SecurityUpdatesSince : null, remote,
+            await Rollouts.RolloutLookup.ForServerAsync(db, id, ct));
     }
 
-    /// <summary>The switches (§4.7, §4.8); a Linux server's own too (docs/linux-sensor-plan.md §11.3). Audited.</summary>
-    public async Task<AgentServerDetail> SettingsAsync(Guid id, AgentServerSettings request, CancellationToken ct)
+    /// <summary>A server's conditions and login warnings (docs/fix-run1-plan.md §5.3, §5.4).</summary>
+    public async Task<ServerAlarmSettings> SettingsAsync(Guid id, CancellationToken ct)
     {
-        new ApiValidator()
-            .Check(request.FailedLoginThreshold is >= 2 and <= 1000, "failedLoginThreshold", "Between 2 and 1000 failed logins.")
-            .Check(request.SecurityUpdateDays is >= 1 and <= 365, "securityUpdateDays", "Between 1 and 365 days.")
-            .ThrowIfInvalid();
+        var agent = await db.Agents.AsNoTracking().Where(a => a.SensorId == id).Select(a => new { a.AlarmSettings }).SingleOrDefaultAsync(ct)
+            ?? throw ApiException.NotFound("Server");
+        return ServerAlarmSettings.Read(agent.AlarmSettings);
+    }
+
+    /// <summary>
+    /// Saves a server's conditions and login warnings (docs/fix-run1-plan.md §5.3, §5.4): a condition switched off ends its open alarms,
+    /// another level relevels them, and the condition is written at once. Linux's own rows are kept as they were on Windows. Audited.
+    /// </summary>
+    public async Task<AgentServerDetail> SettingsAsync(Guid id, ServerAlarmSettings request, CancellationToken ct)
+    {
+        var v = new ApiValidator();
+        var settings = request.Normalized(v);
+        v.ThrowIfInvalid();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var agent = await db.Agents.SingleOrDefaultAsync(a => a.SensorId == id, ct) ?? throw ApiException.NotFound("Server");
-        agent.AdminLoginEvents = request.AdminLoginEvents;
-        agent.FailedLoginEvents = request.FailedLoginEvents;
-        agent.FailedLoginThreshold = request.FailedLoginThreshold;
-        agent.CriticalEvents = request.CriticalEvents;
-        var linux = "";
-        if (agent.Platform == AgentPlatform.Linux)
+        var before = ServerAlarmSettings.Read(agent.AlarmSettings);
+        if (agent.Platform != AgentPlatform.Linux)
         {
-            agent.KeyAddedEvents = request.KeyAddedEvents;
-            agent.SecurityUpdateEvents = request.SecurityUpdateEvents;
-            agent.SecurityUpdateDays = request.SecurityUpdateDays;
-            linux = $", unregistered keys {On(request.KeyAddedEvents)}, security updates {On(request.SecurityUpdateEvents)} ({request.SecurityUpdateDays} days)";
+            settings = settings with { KeyAdded = before.KeyAdded, SecurityUpdates = before.SecurityUpdates, SecurityUpdateDays = before.SecurityUpdateDays };
         }
+        var changes = settings.Changes(before, agent.Platform);
+        var conditionChanged = await ServerSettingsChanges.ApplyAsync(db, agent, settings, ct);
         UdpViews.Audit(db, accessor, AuditEvents.AgentSettingsChanged,
-            $"{await AgentLog.NameAsync(db, id, ct)}: admin logins {On(request.AdminLoginEvents)}, failed-login bursts {On(request.FailedLoginEvents)} " +
-            $"({request.FailedLoginThreshold}), critical entries {On(request.CriticalEvents)}{linux}");
+            $"{await AgentLog.NameAsync(db, id, ct)}: {(changes.Count == 0 ? "no change" : string.Join("; ", changes))}");
         await db.SaveChangesAsync(ct);
+        if (conditionChanged)
+        {
+            await alarms.WriteConditionAsync(db, id, null, ct);
+            await db.SaveChangesAsync(ct);
+        }
+        await transaction.CommitAsync(ct);
         return await DetailAsync(id, ct);
     }
-
-    private static string On(bool value) => value ? "on" : "off";
 
     // --- WMI (§16), Windows' own -------------------------------------------------------------------------------------
 

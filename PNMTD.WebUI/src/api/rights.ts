@@ -15,7 +15,8 @@ export type Right = AreaLevel | 'admin' | { readonly anyOf: readonly AreaLevel[]
 
 /** Each area's levels in order: a level includes the ones before it. The server decides; this only spares dead ends. */
 export const levelOrder: Record<Area, readonly Level[]> = {
-  Monitoring: ['View', 'Details', 'Edit'],
+  // docs/fix-run1-plan.md §4.2: Acknowledge between Details and Edit; Edit includes it.
+  Monitoring: ['View', 'Details', 'Acknowledge', 'Edit'],
   Commands: ['Run'],
   Mail: ['Read'],
   Decisions: ['Decide'],

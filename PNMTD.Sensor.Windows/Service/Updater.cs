@@ -10,8 +10,9 @@ namespace PNMTD.Sensor.Windows.Service;
 
 /// <summary>
 /// The Windows agent's update (docs/agent-update-plan.md §6.2, §6.3): <c>pnmt-sensor.exe update [file] [--force] [--check]
-/// [--rollback]</c> and the window's <i>Update</i> card. <b>Run by an administrator on the machine only</b>: PNMT has no message
-/// that starts it (§7).
+/// [--rollback]</c> and the window's <i>Update</i> card. <b>Run by an administrator on the machine</b>, or, where the window's Remote tab
+/// allows it, as <c>update --request &lt;id&gt;</c> in a one-time scheduled task the service starts when PNMT asks (docs/fix-run1-plan.md
+/// §8.2): nothing else in the service starts it.
 /// <list type="bullet">
 /// <item><b>From the installed executable</b> (<c>C:\Program Files\PNMT Sensor\pnmt-sensor.exe</c>): PNMT's signed manifest for
 /// Windows (<see cref="AgentUpdate"/>), the version Windows agents get, only when newer (or with <c>--force</c>); this
@@ -37,9 +38,12 @@ internal static class Updater
     public static bool RunsInstalled => Same(AgentInfo.CurrentExecutable, AgentInfo.InstalledExecutable);
 
     /// <summary>
-    /// The update (§6.2). Answers the version now installed. <see cref="AlreadyUpToDateException"/> when PNMT offers nothing newer.
+    /// The update (§6.2). Answers the version now installed. <see cref="AlreadyUpToDateException"/> when PNMT offers nothing newer. For an
+    /// update PNMT asked for: <paramref name="asked"/> is the version it asked for (PNMT's offer must still be it), and
+    /// <paramref name="stage"/> hears the steps PNMT follows (docs/fix-run1-plan.md §8.2).
     /// </summary>
-    public static async Task<string> UpdateAsync(string? file, bool force, IProgress<string> steps, CancellationToken ct)
+    public static async Task<string> UpdateAsync(string? file, bool force, IProgress<string> steps, CancellationToken ct, string? asked = null,
+        Action<string>? stage = null)
     {
         string candidate;
         string? expected = null;
@@ -74,6 +78,10 @@ internal static class Updater
         {
             var config = AgentFiles.ReadConfig() ?? throw new InvalidOperationException("Not joined: there is no PNMT to update from (pnmt-sensor.exe update <file> uses a file).");
             var offer = await AgentUpdate.OfferAsync(config, AgentPlatform.Windows, AgentInfo.Architecture, AgentInfo.Version, steps, ct);
+            if (asked is not null && offer.Version != asked)
+            {
+                throw new InvalidOperationException($"PNMT offers {offer.Version} to Windows agents now, not {asked}: nothing was installed.");
+            }
             if (!offer.Newer && !force)
             {
                 throw new AlreadyUpToDateException(offer.Older
@@ -81,6 +89,7 @@ internal static class Updater
                     : $"Already up to date: {AgentInfo.Version} (--force installs it again).");
             }
             // The update folder inherits the state folder's rights: SYSTEM and Administrators only.
+            stage?.Invoke(AgentUpdateSteps.Downloading);
             var downloaded = await AgentUpdate.DownloadAsync(config, offer, AgentInfo.UpdateFolder, f =>
             {
                 WindowsPlatform.Secure();
@@ -99,6 +108,8 @@ internal static class Updater
                 throw new InvalidOperationException($"{candidate} is not installed: {problem}.");
             }
             steps.Report($"{version}: {source}");
+            stage?.Invoke(AgentUpdateSteps.Verified);
+            stage?.Invoke(AgentUpdateSteps.Installing);
             HandOver(candidate, version!, steps);
             return version!;
         }
@@ -190,7 +201,7 @@ internal static class Updater
         }
         if (exitCode == AgentUpdate.RolledBackExitCode)
         {
-            throw new InvalidOperationException($"{version} did not start: back on {AgentInfo.Version}. Its log is in {AgentInfo.LogFolder}.");
+            throw new RolledBackException($"{version} did not start: back on {AgentInfo.Version}. Its log is in {AgentInfo.LogFolder}.");
         }
         if (exitCode != 0)
         {

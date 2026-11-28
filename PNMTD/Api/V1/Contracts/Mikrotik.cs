@@ -38,9 +38,19 @@ public sealed class MikrotikRouterRequest
     public bool IncludeSecrets { get; init; }
 
     public bool Diagnostics { get; init; }
+
+    /// <summary>
+    /// The login warnings (docs/fix-run1-plan.md §6.2): Off, Warning (944) or Failure (444); successful, failed; the ways; except accounts
+    /// and source networks. Null leaves them as they are; a new router starts off. <i>WireGuard only</i> routers have no log to read.
+    /// </summary>
+    public Alarms.RouterLoginAlarmSettings? Logins { get; init; }
 }
 
-/// <summary><c>SensorDetail.mikrotik</c>: the settings, the setup state, and the latest reading.</summary>
+/// <summary>
+/// <c>SensorDetail.mikrotik</c>: the settings, the setup state, and the latest reading. <see cref="Logins"/>: the login warnings
+/// (docs/fix-run1-plan.md §6.2). <see cref="LastPollMilliseconds"/>: how long the last poll's SSH session took, and
+/// <see cref="NextPollAt"/> when the poller takes the router next, with its jitter (§6.1); null while the sensor is off.
+/// </summary>
 public sealed record MikrotikRouterDetail(
     MikrotikMode Mode,
     MikrotikSetupState SetupState,
@@ -76,6 +86,7 @@ public sealed record MikrotikRouterDetail(
     IReadOnlyList<string> Warnings,
     MikrotikScriptOptions ScriptOptions,
     IReadOnlyList<MikrotikScriptDifference> Differences,
+    Alarms.RouterLoginAlarmSettings Logins,
     DateTime? LastExportAt = null,
     int BackupFailures = 0,
     string? LastBackupError = null,
@@ -86,7 +97,9 @@ public sealed record MikrotikRouterDetail(
     MikrotikUpdateMethod UpdateMethod = MikrotikUpdateMethod.Download,
     bool UpdateCheckStorage = true,
     bool LowStorage = false,
-    ReleaseSeverity? SecurityFix = null);
+    ReleaseSeverity? SecurityFix = null,
+    int? LastPollMilliseconds = null,
+    DateTime? NextPollAt = null);
 
 /// <summary>A router's tunnel as the gateway sees it (§3.2): its address and key, the last handshake, where it comes from.</summary>
 public sealed record MikrotikTunnel(

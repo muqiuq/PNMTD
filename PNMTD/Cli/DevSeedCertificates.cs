@@ -2,6 +2,7 @@ using PNMTD.Certificates;
 using PNMTD.Data;
 using PNMTD.Dev;
 using PNMTD.Lib.Certificates;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Models.Db;
 
@@ -121,7 +122,7 @@ internal static class DevSeedCertificates
                 row.LastCode = verdict.Code;
                 row.LastVerdictKey = verdict.Key;
                 row.AnnouncedVersionId = current.Id;
-                if (verdict.Code >= 400)
+                if (!StatusCodeRules.IsSuccess(verdict.Code))
                 {
                     sensor.Ignore = true;
                     sensor.Notes = "Seeded as ignored, so that the demo's problems stay the six the dashboard counts (docs/ssl-certificate-plan.md §9).";

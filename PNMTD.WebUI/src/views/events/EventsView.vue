@@ -39,6 +39,8 @@ const ranges = [
 const statuses = [
   { label: 'All', value: '' },
   { label: 'Failed', value: 'failed' },
+  // docs/fix-run1-plan.md §3.1: 900 to 999; Failed is the failures only.
+  { label: 'Warning', value: 'warning' },
   { label: 'OK', value: 'ok' },
 ]
 const fromQuery = (k: string) => (typeof route.query[k] === 'string' ? (route.query[k] as string) : '')

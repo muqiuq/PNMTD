@@ -126,6 +126,8 @@ public partial class Program
         builder.Services.AddAgents(builder.Configuration);
         // OS updates on Linux servers (docs/linux-os-updates-plan.md): runs, logs, the high-risk check.
         builder.Services.AddOsUpdates(builder.Configuration);
+        // Rollouts: many servers updated in waves (docs/fix-run1-plan.md §8.4).
+        PNMTD.Rollouts.RolloutSetup.AddRollouts(builder.Services);
         builder.Services.AddFiles(builder.Configuration);
         builder.Services.AddAudit(builder.Configuration);
         builder.Services.AddRedmine(builder.Configuration);
@@ -232,6 +234,11 @@ public partial class Program
             builder.Services.AddHostedService(sp => sp.GetRequiredService<JobRunner>());
             // The network scan's worker (docs/network-map-plan.md §7.2): a scan someone started runs in any case.
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Network.NetworkScanner>());
+            // The rollouts' worker (docs/fix-run1-plan.md §8.4.2): Rollouts:Worker, as the background tasks by default (the tests run its rounds).
+            if (PNMTD.Rollouts.RolloutSetup.WorkerOn(builder.Configuration))
+            {
+                builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Rollouts.RolloutWorker>());
+            }
         }
 
         // Proxy: docker, addresses and networks, comma-separated (docs/connectors-plan.md §6.4). Parsed here, so a bad

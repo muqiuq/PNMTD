@@ -68,7 +68,8 @@ describe("Crepe's AI feature", () => {
       expect(text, where).not.toMatch(/from '@milkdown\/crepe'(?!\/)/)
       expect(text, where).not.toMatch(/new Crepe\(/)
     }
-  })
+    // It reads every source file, so it slows down as the UI grows: about 1 s alone, over 5 s under a full parallel run.
+  }, 20_000)
 
   it('is not among the features of the editor PNMT creates, and has no provider', async () => {
     const { handle } = await open('# Hello')

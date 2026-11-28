@@ -212,6 +212,9 @@ function sensor(a: S['AdvancedSensorDetail']): S['SensorDetail'] {
       reportUrl: 'https://pnmt.example.com/report',
     },
     advanced: a,
+    acknowledgeable: false,
+    acknowledgeCode: 201,
+    acknowledgeMessage: 'Acknowledged',
   }
 }
 

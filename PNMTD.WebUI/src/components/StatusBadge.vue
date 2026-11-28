@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-/** The states of §5.3: SensorState's five, and Degraded for health (uplink down, a task overdue). */
-export type Status = 'Ok' | 'Failing' | 'NoData' | 'Ignored' | 'Disabled' | 'Degraded'
+/**
+ * The states of §5.3: SensorState's, Warning among them (docs/fix-run1-plan.md §3.2), and Degraded for health (uplink down, a task
+ * overdue).
+ */
+export type Status = 'Ok' | 'Failing' | 'Warning' | 'NoData' | 'Ignored' | 'Disabled' | 'Degraded'
 
 const props = withDefaults(
   defineProps<{
@@ -18,6 +21,7 @@ const props = withDefaults(
 const looks: Record<Status, { icon: string; text: string; tone: string }> = {
   Ok: { icon: 'pi pi-check-circle', text: 'OK', tone: 'ok' },
   Failing: { icon: 'pi pi-times-circle', text: 'Failing', tone: 'fail' },
+  Warning: { icon: 'pi pi-exclamation-triangle', text: 'Warning', tone: 'warn' },
   NoData: { icon: 'pi pi-circle', text: 'No data', tone: 'none' },
   Ignored: { icon: 'pi pi-eye-slash', text: 'Ignored', tone: 'none' },
   Disabled: { icon: 'pi pi-power-off', text: 'Disabled', tone: 'none' },

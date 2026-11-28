@@ -22,7 +22,7 @@ public sealed record DashboardSummary(
     DnsSummary Dns,
     MailSummary Mail);
 
-public sealed record HostCounts(int Total, int Ok, int Failing, int NoData, int Disabled);
+public sealed record HostCounts(int Total, int Ok, int Failing, int NoData, int Disabled, int Warning = 0);
 
 /// <summary>The background tasks against their intervals (details: <c>/system/tasks</c>, admins only).</summary>
 public sealed record TaskSummary(int Ok, int Late, int NotRun, DateTime? LastRunAt);
@@ -32,10 +32,13 @@ public sealed record DnsSummary(int Zones, int Ok, int Mismatch, int Disabled);
 /// <summary>The IMAP mailbox: whether it is configured, when it was last read, and mail no rule has processed yet.</summary>
 public sealed record MailSummary(bool Configured, DateTime? LastCheckAt, int Unprocessed);
 
-/// <summary>A host with failing sensors, longest-failing first.</summary>
+/// <summary>A host with failing or warning sensors (docs/fix-run1-plan.md §3.3): hosts with a failing one first, then the most important.</summary>
 public sealed record ProblemHost(Guid Id, string Name, IReadOnlyList<ProblemSensor> Sensors);
 
-/// <summary>A failing sensor: the error, since when, and its last 24 hours (24 hourly values, oldest first).</summary>
+/// <summary>
+/// A failing or warning sensor (<see cref="State"/>), the failing ones first: the error, since when, and its last 24 hours (24 hourly
+/// values, oldest first; a warning counts as up).
+/// </summary>
 public sealed record ProblemSensor(
     Guid Id,
     string Name,
@@ -44,11 +47,13 @@ public sealed record ProblemSensor(
     string? Message,
     DateTime? FailingSince,
     DateTime? LastEventAt,
-    IReadOnlyList<double?> Last24Hours);
+    IReadOnlyList<double?> Last24Hours,
+    SensorState State = SensorState.Failing);
 
 /// <summary>
-/// A host row: failing hosts first, then by name; disabled hosts last. 90 days of uptime. <see cref="Location"/> is the
-/// host's text; <see cref="AssignedLocation"/> the location it is assigned to (docs/locations-knowledge-plan.md §3.2).
+/// A host row: failing hosts first, then warning ones (docs/fix-run1-plan.md §3.3), then by name; disabled hosts last. 90 days of
+/// uptime. <see cref="Location"/> is the host's text; <see cref="AssignedLocation"/> the location it is assigned to
+/// (docs/locations-knowledge-plan.md §3.2).
 /// </summary>
 public sealed record DashboardHost(
     Guid Id,
@@ -59,4 +64,5 @@ public sealed record DashboardHost(
     int FailingCount,
     double? Uptime30Days,
     UptimeSeries Days,
-    LocationRef? AssignedLocation = null);
+    LocationRef? AssignedLocation = null,
+    int WarningCount = 0);

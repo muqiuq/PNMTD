@@ -32,6 +32,8 @@ const router = useRouter()
 const states = [
   { label: 'All', value: '' },
   { label: 'Failing', value: 'Failing' },
+  // docs/fix-run1-plan.md §3.3: hosts with a warning sensor and none failing.
+  { label: 'Warning', value: 'Warning' },
   { label: 'No data', value: 'NoData' },
   { label: 'Disabled', value: 'Disabled' },
 ]
@@ -151,10 +153,13 @@ const table = useServerTable<S['HostListItem']>({
         <template #body="{ data }">
           <span
             class="counts"
-            :title="`${data.sensors.ok} ok · ${data.sensors.failing} failing · ${data.sensors.total} in all`"
+            :title="`${data.sensors.ok} ok · ${data.sensors.failing} failing · ${data.sensors.warning} warning · ${data.sensors.total} in all`"
           >
             <span class="ok">{{ data.sensors.ok }}</span> /
             <span :class="{ fail: data.sensors.failing }">{{ data.sensors.failing }}</span> /
+            <template v-if="data.sensors.warning"
+              ><span class="warn">{{ data.sensors.warning }}</span> /
+            </template>
             <span>{{ data.sensors.total }}</span>
           </span>
         </template>
@@ -205,6 +210,11 @@ const table = useServerTable<S['HostListItem']>({
 
 .fail {
   color: var(--pnmt-fail);
+  font-weight: 600;
+}
+
+.warn {
+  color: var(--pnmt-warn);
   font-weight: 600;
 }
 

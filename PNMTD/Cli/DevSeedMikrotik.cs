@@ -74,6 +74,8 @@ internal static class DevSeedMikrotik
                 SerialNumber = reading.SerialNumber, Architecture = reading.Architecture, Version = reading.VersionText, Channel = "stable",
                 FirmwareCurrent = reading.FirmwareCurrent, FirmwareUpgrade = reading.FirmwareUpgrade, BootedAt = now.AddDays(-plan.Uptime),
                 Reading = JsonSerializer.Serialize(reading, VersionCatalog.Json), LastPollAt = now.AddMinutes(-4), LastSuccessAt = now.AddMinutes(-4),
+                // The last poll's SSH session (docs/fix-run1-plan.md §6.1): under a second or two, a little longer for a router up for long.
+                LastPollMilliseconds = 640 + 13 * plan.Uptime,
                 NotifiedUpdateVersion = plan.Version == "7.25.1" ? null : "7.25.1", Created = now.AddDays(-60),
             };
             db.MikrotikRouters.Add(router);

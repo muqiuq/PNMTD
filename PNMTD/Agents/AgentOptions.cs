@@ -92,6 +92,9 @@ public sealed class AgentOptions
 
     public int KeepAgentLogDays { get; set; } = 365;
 
+    /// <summary>Alarms that ended (docs/fix-run1-plan.md §5.2) are kept this many days; open ones stay until they end.</summary>
+    public int KeepAlarmsDays { get; set; } = 180;
+
     /// <summary>
     /// How long a key removal waits for an offline server (docs/linux-sensor-plan.md §6.5, §9.5): sent when it connects, expired
     /// after this many days.

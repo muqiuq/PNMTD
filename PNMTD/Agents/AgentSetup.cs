@@ -18,9 +18,16 @@ public static class AgentSetup
         services.AddSingleton<AgentReportService>();
         services.AddSingleton<AgentChanges>();
         services.AddSingleton<AgentAccessService>();
+        // docs/fix-run1-plan.md §5.2: the servers' condition, also the alarm store's writer for WINDOWS and LINUX.
+        services.AddSingleton<ServerConditions>();
+        services.AddSingleton<Alarms.ISensorConditionWriter>(sp => sp.GetRequiredService<ServerConditions>());
+        services.AddSingleton<Alarms.SensorAlarmService>();
         services.AddSingleton<Diagnostics.DiagnosticsRunner>();
         services.AddSingleton<AgentScriptResults>();
         services.AddSingleton<SshKeyManager.SshKeyRemovals>();
+        // Reboots and agent updates PNMT asks for (docs/fix-run1-plan.md §7.3, §8.3).
+        services.AddSingleton<ServerReboots>();
+        services.AddSingleton<AgentRemoteUpdates>();
         services.AddSingleton<AgentMaintenanceTask>();
         services.AddSingleton<AgentDownloads>();
         services.AddSingleton<AgentReleaseCatalog>();

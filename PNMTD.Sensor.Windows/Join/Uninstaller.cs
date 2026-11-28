@@ -26,6 +26,8 @@ internal static class Uninstaller
         {
             done.Add($"The scheduled tasks in \\PNMT Sensor\\ could not be deleted: {e.Message}");
         }
+        // The finished updates PNMT asked for (docs/fix-run1-plan.md §8.2) leave their one-time tasks until the service removes them.
+        new Service.TaskUpdateLauncher().CleanUp();
         var config = AgentFiles.ReadConfig();
         if (config is not null)
         {

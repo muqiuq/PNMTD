@@ -29,7 +29,8 @@ Each feature in detail: **[docs/features.md](docs/features.md)**.
 - **[Advanced sensors](docs/features.md#advanced-sensors):** an app POSTs any JSON, and rules decide whether it's OK, without
   code.
 - **[SSL certificates](docs/features.md#ssl-certificates):** expiry and changes of any `host:port`, with private CAs and pinning.
-- **[DNS zones](docs/features.md#dns-zones):** every record of a zone file is compared with what the resolvers answer.
+- **[DNS zones](docs/features.md#dns-zones):** every record of a zone file is compared with what the resolvers answer, and
+  fixed where it differs.
 - **[E-mail input](docs/features.md#e-mail-input):** reports from Veeam, HyperBackup, Zabbix and others become sensor events.
 - **[IoT nodes over UDP](docs/features.md#iot-nodes-over-udp):** a signed heartbeat in 9 bytes, with encryption, commands and
   firmware updates.
@@ -39,7 +40,8 @@ Each feature in detail: **[docs/features.md](docs/features.md)**.
 ### 🖥️ Servers and the network
 
 - **[Windows](docs/features.md#windows-servers-and-pcs) and [Linux servers](docs/features.md#linux-servers):** one agent each
-  reports the system, its services, every way in and every login. Scripts run only where the server allows them.
+  reports the system, its services, every way in and every login. Scripts, reboots and agent updates from PNMT run only where
+  the server allows them.
 - **[OS updates on Linux](docs/features.md#os-updates-on-linux-servers):** pending packages, installs from PNMT, and alerts for
   fixes of exploited vulnerabilities.
 - **[The SSH key manager](docs/features.md#the-ssh-key-manager):** whose key let whom in, and a departing colleague's keys
@@ -115,7 +117,7 @@ Every sensor has a write token and a read token, which its page in the UI shows 
 token is the secret.
 
 ```sh
-# report: a code (0–399 is success, from 400 a failure) and a message
+# report: a code (0–399 is success, 900–999 a warning, any other a failure) and a message
 curl "https://pnmt.example.com/event/<write token>/200/backup%20done"
 curl --data "backup done, 12.4 GB" "https://pnmt.example.com/event/<write token>/200"
 

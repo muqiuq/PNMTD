@@ -201,15 +201,14 @@ public class AgentEntity
 
     public DateTime? LastProblemAt { get; set; }
 
-    // --- the server's event switches (§4.7, §4.8) ---------------------------------------------------------
+    // --- the server's conditions (docs/fix-run1-plan.md §5.3; the seven event switches before FixRun1ServerAlarms) ----------
 
-    public bool AdminLoginEvents { get; set; } = true;
-
-    public bool FailedLoginEvents { get; set; } = true;
-
-    public int FailedLoginThreshold { get; set; } = 10;
-
-    public bool CriticalEvents { get; set; }
+    /// <summary>
+    /// The conditions and login warnings (<see cref="Alarms.ServerAlarmSettings"/>), as JSON; null: its defaults. A join copies the
+    /// platform's defaults (§5.7).
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string? AlarmSettings { get; set; }
 
     /// <summary>Windows only. WMI (§16): built-in queries switched off or with another timeout, and own queries, as JSON (<see cref="Lib.Agent.WmiConfig"/>).</summary>
     public string? WmiSettings { get; set; }
@@ -222,15 +221,6 @@ public class AgentEntity
     /// </summary>
     [Column(TypeName = "jsonb")]
     public string? Rights { get; set; }
-
-    /// <summary>Linux: 465 for a key that isn't registered as active (§6.3). Stored now, used from L5 on.</summary>
-    [AuditPlain("a setting")]
-    public bool KeyAddedEvents { get; set; } = true;
-
-    /// <summary>Linux: 462 when security updates have been pending longer than <see cref="SecurityUpdateDays"/> (§9.2). Off by default.</summary>
-    public bool SecurityUpdateEvents { get; set; }
-
-    public int SecurityUpdateDays { get; set; } = 7;
 
     /// <summary>Linux: when the system section first reported pending security updates; cleared when none are pending.</summary>
     public DateTime? SecurityUpdatesSince { get; set; }
@@ -309,6 +299,14 @@ public class AgentEntity
 
     /// <summary>Windows: from the access section, for the list: what the audit policy and the logs miss (§4.7).</summary>
     public int AuditGaps { get; set; }
+
+    /// <summary>
+    /// The reboot PNMT asked for that the server waits for (<see cref="Lib.Agent.PendingReboot"/>, docs/fix-run1-plan.md §7.2), as JSON: from
+    /// the agent's ack, then from each heartbeat until the boot. Null when none is pending.
+    /// </summary>
+    [AuditIgnore]
+    [Column(TypeName = "jsonb")]
+    public string? PendingReboot { get; set; }
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<AgentLogKind>))]

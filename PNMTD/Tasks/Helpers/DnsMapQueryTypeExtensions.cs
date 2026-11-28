@@ -17,6 +17,7 @@ namespace PNMTD.Tasks.Helpers
             if (dnsZoneResourceType == DnsZoneResourceType.PTR) return QueryType.PTR;
             if (dnsZoneResourceType == DnsZoneResourceType.SRV) return QueryType.SRV;
             if (dnsZoneResourceType == DnsZoneResourceType.SOA) return QueryType.SOA;
+            if (dnsZoneResourceType == DnsZoneResourceType.CAA) return QueryType.CAA;
             throw new ArgumentException($"No mapping found for DnsZoneResourceType {dnsZoneResourceType}");
         }
 

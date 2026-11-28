@@ -44,6 +44,19 @@ public sealed record AgentPlatformInfo(
 
     public static bool IsAgentType(SensorType type) => type is SensorType.WINDOWS or SensorType.LINUX;
 
+    /// <summary>A login raised by the login warnings (docs/fix-run1-plan.md §5.4): 455, 468; their warning twins 955, 968.</summary>
+    public int LoginCode => Platform == AgentPlatform.Linux ? PNMTStatusCodes.LINUX_LOGIN : PNMTStatusCodes.WINDOWS_LOGIN;
+
+    /// <summary>The failure code of an alarm kind's condition (docs/fix-run1-plan.md §5.3); its warning twin is 500 more.</summary>
+    public int CodeOf(string kind) => kind switch
+    {
+        Alarms.SensorAlarmKinds.FailedLogins => LoginFailuresCode,
+        Alarms.SensorAlarmKinds.CriticalEntry => CriticalCode,
+        Alarms.SensorAlarmKinds.KeyAdded => PNMTStatusCodes.LINUX_KEY_ADDED,
+        Alarms.SensorAlarmKinds.Login => LoginCode,
+        _ => ProblemCode,
+    };
+
     /// <summary>
     /// Stable from heartbeat to heartbeat, so they collapse by the dedupe: "SRV01: Windows Server 2019 Standard 17763, agent 1.3.0";
     /// "web-01: Debian GNU/Linux 12 (bookworm), kernel 6.1.0-28-amd64, agent 1.3.0" (the build is the kernel's release there).

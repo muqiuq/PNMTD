@@ -11,5 +11,8 @@
         SOA = 50,
         PTR = 60,
         SRV = 70,
+
+        /// <summary>Certification authority authorization, new in the record editor (docs/fix-run1-plan.md §10.5).</summary>
+        CAA = 80,
     }
 }

@@ -202,7 +202,9 @@ const kernel = /^(linux-image-|linux-(generic|virtual|signed|lowlatency)|proxmox
 export function planNotes(packages: Pick<Package, 'name'>[], mode: S['OsUpgradeMode'], proxmox: boolean): string[] {
   const notes: string[] = []
   if (packages.some((p) => kernel.test(p.name))) {
-    notes.push("A new kernel: the server needs a reboot afterwards, which PNMT doesn't do.")
+    notes.push(
+      "A new kernel: the server needs a reboot afterwards. PNMT reboots only when asked, at the server's next allowed time: Reboot…, or an OS-update rollout with a reboot.",
+    )
   }
   if (packages.some((p) => p.name === 'openssh-server')) {
     notes.push('openssh-server is upgraded: SSH sessions stay, sshd restarts.')

@@ -1,12 +1,17 @@
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using PNMTD.Api;
 using PNMTD.Api.V1.Contracts;
+using PNMTD.Audit;
+using PNMTD.Auth;
 using PNMTD.Data;
 using PNMTD.Lib.Helper;
 using PNMTD.Lib.Logic.IntervalDescriptions;
+using PNMTD.Lib.Models;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Models.Db;
+using PNMTD.Services.Events;
 
 namespace PNMTD.Services.Domain;
 
@@ -39,13 +44,15 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         return Paging.Page(list, query);
     }
 
+    /// <summary>Failing first, then warning (docs/fix-run1-plan.md §3.3), no data, OK, ignored, disabled.</summary>
     internal static int StateOrder(SensorState state) => state switch
     {
         SensorState.Failing => 0,
-        SensorState.NoData => 1,
-        SensorState.Ok => 2,
-        SensorState.Ignored => 3,
-        _ => 4,
+        SensorState.Warning => 1,
+        SensorState.NoData => 2,
+        SensorState.Ok => 3,
+        SensorState.Ignored => 4,
+        _ => 5,
     };
 
     private static SensorListItem ToListItem(SensorStatus s) => new(s.Info.Id, new Ref(s.Info.HostId, s.Info.HostName),
@@ -84,7 +91,53 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
             sensor.Type == SensorType.ADVANCED ? await advanced.DetailAsync(id, ct) : null,
             // docs/licences-plan.md §5.3, §5.4: the item a sensor stands for, the items linked to it; nothing while the feature is off.
             sensor.Type == SensorType.LICENSE && Licenses.LicenseSetup.Enabled(configuration) ? await licenses.SensorSummaryAsync(id, ct) : null,
-            Licenses.LicenseSetup.Enabled(configuration) ? await licenses.LinkedItemsAsync(id, ct) : []);
+            Licenses.LicenseSetup.Enabled(configuration) ? await licenses.LinkedItemsAsync(id, ct) : [],
+            sensor.Acknowledgeable, sensor.AcknowledgeCode, sensor.AcknowledgeMessage);
+    }
+
+    public const int MaxAcknowledgeMessage = 200;
+
+    public const int MaxAcknowledgeNote = 500;
+
+    /// <summary>
+    /// Acknowledges a sensor (docs/fix-run1-plan.md §4.2): its acknowledgement code, with "Acknowledged by Anna Muster (amuster)" and the
+    /// note, from <c>acknowledge:amuster</c>. Written by the event writer, not the sensor API, so VALUECHECK's expression doesn't
+    /// recompute the code. The sensor is OK until its next event. Never through MCP (or Cookie, which acts through it).
+    /// </summary>
+    public async Task<SensorDetail> AcknowledgeAsync(Guid id, SensorAcknowledgeRequest request, ClaimsPrincipal user, bool withSecrets, CancellationToken ct)
+    {
+        var sensor = await db.Sensors.AsNoTracking().Where(s => s.Id == id)
+            .Select(s => new { s.Name, s.Type, s.Acknowledgeable, s.AcknowledgeCode, s.AcknowledgeMessage, s.ParentId, Host = s.Parent.Name, s.Parent.LocationId })
+            .SingleOrDefaultAsync(ct) ?? throw ApiException.NotFound("Sensor");
+        AuditLog.Target(AuditTarget.Sensor(id, $"{sensor.Host} / {sensor.Name}", sensor.ParentId, sensor.LocationId));
+        var actor = Actor.Of(user);
+        if (Mcp.McpPrincipal.IsMcp(user) || actor.Username is null)
+        {
+            throw ApiException.Forbidden("Only a person, signed in to PNMT, acknowledges a sensor.");
+        }
+        if (!request.Confirmed)
+        {
+            throw new ApiException(StatusCodes.Status400BadRequest, "confirmation_required",
+                "Acknowledging needs the explicit confirmation (confirmed: true): it doesn't fix the cause.");
+        }
+        var note = Text.Trimmed(request.Note);
+        new ApiValidator().Check(note is null || note.Length <= MaxAcknowledgeNote, "note", $"At most {MaxAcknowledgeNote} characters.").ThrowIfInvalid();
+        if (!sensor.Acknowledgeable || !sensor.Type.CanAcknowledge())
+        {
+            throw ApiException.Conflict("not_acknowledgeable", "This sensor can't be acknowledged: its configuration doesn't allow it.");
+        }
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var last = await db.Events.Where(e => e.SensorId == id).OrderByDescending(e => e.Created).Select(e => (int?)e.Code).FirstOrDefaultAsync(ct);
+        if (last is not { } code || StatusCodeRules.IsSuccess(code))
+        {
+            throw ApiException.Conflict("nothing_to_acknowledge", "The sensor is OK already: there is nothing to acknowledge.");
+        }
+        var message = $"{sensor.AcknowledgeMessage} by {actor.Label}" + (note is null ? "" : $": {note}");
+        await SensorEventWriter.WriteAsync(db, id, sensor.AcknowledgeCode, message, "acknowledge:" + actor.Username, ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        AuditLog.Summary($"{sensor.Host} / {sensor.Name}: acknowledged with {sensor.AcknowledgeCode}, was {code}" + (note is null ? "" : $"; note: \"{note}\""));
+        return await GetAsync(id, withSecrets, ct);
     }
 
     /// <summary>Many sensors' importance at once (docs/ai-operations-plan.md §11.1); null: their hosts'.</summary>
@@ -250,6 +303,8 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         udp.Changed();
         // A router's tunnel follows its sensor's Enabled and its mode.
         await mikrotik.NotifyGatewayAsync(ct, always: sensor.Type == SensorType.MIKROTIK);
+        // Its condition, when its login warnings ended or relevelled open alarms (docs/fix-run1-plan.md §6.2).
+        await mikrotik.WriteConditionAsync(sensor.Id, ct);
         if (sensor.Type == SensorType.ZABBIX)
         {
             await zabbix.EvaluateAsync(sensor.Id, ct);
@@ -395,6 +450,11 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         v.Check(request.TextId is null || request.TextId.Length <= 200, "textId", "At most 200 characters.");
         v.Check(request.Notes is null || request.Notes.Length <= UdpNodeService.MaxNotes, "notes", $"At most {UdpNodeService.MaxNotes} characters.");
         v.Check(request.Importance is null || Enum.IsDefined(request.Importance.Value), "importance", "Low, Normal, High, or none for the host's.");
+        // docs/fix-run1-plan.md §4.2: an acknowledgement writes a success.
+        v.Check(request.AcknowledgeCode is null or >= 0 and <= StatusCodeRules.SuccessMax, "acknowledgeCode",
+            $"A success code, 0 to {StatusCodeRules.SuccessMax}.");
+        v.Check(request.AcknowledgeMessage is null || Text.Trimmed(request.AcknowledgeMessage) is { Length: <= MaxAcknowledgeMessage }, "acknowledgeMessage",
+            $"1 to {MaxAcknowledgeMessage} characters.");
         if (request.Type == SensorType.UDP_NODE)
         {
             var node = existing is null ? null : await db.UdpNodes.AsNoTracking().SingleOrDefaultAsync(n => n.SensorId == existing.Id, ct);
@@ -408,6 +468,9 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
             mikrotik.Validate(request.Mikrotik, router, v);
             v.Check(request.Interval >= Mikrotik.RouterPoller.MinimumIntervalSeconds, "interval",
                 $"A MikroTik router is polled at most every {Mikrotik.RouterPoller.MinimumIntervalSeconds} seconds: an interval of {Mikrotik.RouterPoller.MinimumIntervalSeconds} or more.");
+            // docs/fix-run1-plan.md §6.1: and at least once a day.
+            v.Check(request.Interval <= Mikrotik.RouterPoller.MaximumIntervalSeconds, "interval",
+                $"A MikroTik router is polled at least once a day: an interval of {Mikrotik.RouterPoller.MaximumIntervalSeconds} seconds (24 h) or less.");
         }
         if (request.Type == SensorType.ZABBIX)
         {
@@ -484,5 +547,9 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         // As on hosts: blank is null, otherwise exactly as typed (line breaks matter).
         sensor.Notes = Text.Trimmed(request.Notes) is null ? null : request.Notes;
         sensor.Importance = request.Importance;
+        // docs/fix-run1-plan.md §4.2: left out, unchanged; only the types of §4.1 can be acknowledgeable.
+        sensor.Acknowledgeable = request.Type.CanAcknowledge() && (request.Acknowledgeable ?? sensor.Acknowledgeable);
+        sensor.AcknowledgeCode = request.AcknowledgeCode ?? sensor.AcknowledgeCode;
+        sensor.AcknowledgeMessage = Text.Trimmed(request.AcknowledgeMessage) ?? sensor.AcknowledgeMessage;
     }
 }

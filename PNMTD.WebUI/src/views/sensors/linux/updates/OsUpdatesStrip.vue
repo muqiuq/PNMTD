@@ -5,6 +5,8 @@ import Tag from 'primevue/tag'
 import { computed, toRef } from 'vue'
 import type { S } from '@/api/resources'
 import RelativeTime from '@/components/RelativeTime.vue'
+import PendingReboot from '../../agent/PendingReboot.vue'
+import RebootButton from '../../agent/RebootButton.vue'
 import { useLinuxSection } from '../../agent/useAgentSection'
 import {
   installBlocked,
@@ -22,9 +24,15 @@ import {
  * A server's OS updates at a glance (docs/linux-os-updates-plan.md §10.1 1): the pending updates with the security and high-risk
  * ones, the lists' age and the next daily update, the last upgrade, a pending reboot, unattended-upgrades, and the services
  * needrestart says still run old libraries, only reported (D4). *Refresh lists* and *Install updates…* for Servers: Run; a
- * disabled one says why.
+ * disabled one says why. A pending reboot offers *Reboot at the next allowed time* (docs/fix-run1-plan.md §7.3), or shows the
+ * one PNMT asked for.
  */
-const props = defineProps<{ view: S['OsUpdatesView']; canRun: boolean; refreshing: boolean }>()
+const props = defineProps<{
+  view: S['OsUpdatesView']
+  canRun: boolean
+  refreshing: boolean
+  server?: S['AgentServerDetail']
+}>()
 const emit = defineEmits<{ refresh: []; install: [] }>()
 const id = toRef(() => props.view.sensorId)
 // unattended-upgrades is the system section's (docs/linux-sensor-plan.md §5.2), shared with the overview.
@@ -130,6 +138,17 @@ const last = computed(() => props.view.lastUpgrade)
             <Tag value="reboot pending" severity="warn" />
             <span v-if="view.rebootPackages.length" class="small muted"> for {{ view.rebootPackages.join(', ') }}</span>
             <div v-if="kernel" class="small muted">{{ kernel }}</div>
+            <div v-if="server?.remote" class="line reboot">
+              <PendingReboot v-if="server.remote.reboot.pending" :server="server" />
+              <RebootButton
+                v-else
+                :server="server"
+                :label="
+                  server.remote.reboot.rights?.anytime ? 'Reboot within a minute' : 'Reboot at the next allowed time'
+                "
+                with-reason
+              />
+            </div>
           </dd>
         </template>
         <template v-if="restart">
@@ -174,6 +193,10 @@ const last = computed(() => props.view.lastUpgrade)
   flex-wrap: wrap;
   align-items: center;
   gap: var(--pnmt-space-1) var(--pnmt-space-2);
+}
+
+.line.reboot {
+  margin-top: var(--pnmt-space-1);
 }
 
 .reason {

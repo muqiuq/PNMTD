@@ -94,6 +94,7 @@ test('the admin page, Add server and every tab of a server', async ({ page }) =>
     ['Changes', 'Service AnyDesk added'],
     ['Scripts', 'Registered on this server'],
     ['WMI', 'MSStorageDriver_FailurePredictStatus'],
+    ['Settings', 'Bursts of failed logins'],
     ['Agent', "PNMTD's key"],
   ]) {
     await tab(page, name).click()

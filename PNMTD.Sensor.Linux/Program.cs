@@ -9,6 +9,7 @@ using PNMTD.Sensor.Core.Collectors;
 using PNMTD.Sensor.Core.Diagnostics;
 using PNMTD.Sensor.Core.Join;
 using PNMTD.Sensor.Core.Logging;
+using PNMTD.Sensor.Core.Reboot;
 using PNMTD.Sensor.Core.Resilience;
 using PNMTD.Sensor.Core.Rights;
 using PNMTD.Sensor.Core.Service;
@@ -45,6 +46,16 @@ internal static class Program
                                        lists the backups of removed keys; with one, shows what comes back, asks,
                                        and puts the file back with its owner's rights
         pnmt-agent config check        checks /etc/pnmt-agent/config.yaml and prints the rights it grants
+        pnmt-agent config reboot on|off|anytime
+        pnmt-agent config reboot at 04:00[,22:30] [--days sat,sun]
+                                       whether PNMT may reboot this server, and when: a reboot PNMT asks for waits
+                                       for the next of these local times (every day without --days). Edits only
+                                       config.yaml's reboot block, its comments kept; the service applies it at once
+        pnmt-agent config remote-update on|off
+                                       whether PNMT may update this agent (config.yaml's agent_update.remote): signed
+                                       with PNMT's key from the join, rolled back if it doesn't run within 30 s
+        pnmt-agent reboot [status|cancel]
+                                       the reboot PNMT asked for and when it happens; cancel takes it back
         pnmt-agent collect [<section>] collects once and prints the sections as JSON (for support)
         pnmt-agent collect-now         asks the running service to collect everything now
         pnmt-agent log [-n <lines>] [-f]
@@ -68,8 +79,8 @@ internal static class Program
         """;
 
     private static readonly string[] Commands =
-        ["join", "status", "keys", "config", "collect", "collect-now", "log", "os-updates", "update", "uninstall", "service", "install-unit", "update-install",
-            "internal"];
+        ["join", "status", "keys", "config", "reboot", "collect", "collect-now", "log", "os-updates", "update", "uninstall", "service", "install-unit",
+            "update-install", "internal"];
 
     /// <summary>The hidden commands the agent starts as a key file's owner (setpriv, §6.5): they run without root, and need none.</summary>
     private static readonly string[] AsOwnerCommands = ["rewrite-keys", "write-keys"];
@@ -107,6 +118,8 @@ internal static class Program
                 "status" => Status(),
                 "keys" => Keys(args[1..]),
                 "config" when args is [_, "check"] => ConfigCheck(),
+                "config" => ConfigCommand(args[1..]),
+                "reboot" => RebootCommand(args[1..]),
                 "collect" => Collect(args[1..]),
                 "collect-now" => CollectNow(),
                 "log" => Log(args[1..]),
@@ -206,6 +219,11 @@ internal static class Program
         // OS updates (docs/linux-os-updates-plan.md §4): the os-updates section, the daily apt-get update, and the runs PNMT asks for.
         services.AddSingleton<Collector, OsUpdatesCollector>();
         services.AddSingleton<IAgentFeature, OsUpdatesFeature>();
+        // Reboots and updates PNMT asks for (docs/fix-run1-plan.md §7, §8): reboot.v1 and update.remote.v1, as config.yaml allows them.
+        services.AddSingleton<IRebooter, LinuxRebooter>();
+        services.AddSingleton<IUpdateLauncher, SystemdUpdateLauncher>();
+        services.AddSingleton<IAgentFeature, RebootFeature>();
+        services.AddSingleton<IAgentFeature, RemoteUpdateFeature>();
         services.AddSingleton<SectionScheduler>();
         services.AddSingleton<IHeartbeatSampler, LinuxHeartbeatSampler>();
         services.AddSingleton<AgentService>();
@@ -394,8 +412,27 @@ internal static class Program
             }
         }
         Console.WriteLine($"Rights:      {RightsLine(rights)}");
+        // docs/fix-run1-plan.md §9.1: the reboot PNMT asked for, and whether PNMT may update this agent.
+        Console.WriteLine($"Reboot:      {PendingLine(new RebootStore(AgentInfo.StateFolder).Read()) ?? "none pending"} (PNMT: {RebootLine(rights.Reboot)})");
+        Console.WriteLine($"Updates:     {UpdateLine(rights.RemoteUpdate)}");
         return status?.Connected == true ? 0 : 1;
     }
+
+    /// <summary>"allowed at 04:00, every day (local time, Europe/Zurich; next 2026-11-29 04:00)", "off": what config.yaml's reboot block allows.</summary>
+    private static string RebootLine(RebootRights reboot) =>
+        !reboot.Allowed ? "off (pnmt-agent config reboot on allows them)"
+        : reboot.Anytime ? "allowed at any time, with a minute's notice"
+        : reboot.Next(DateTimeOffset.Now, TimeZoneInfo.Local) is { } next
+            ? $"allowed {LocalSchedule.Describe(reboot.At, reboot.Days)} (local time, {TimeZoneInfo.Local.Id}; next {next.LocalDateTime:yyyy-MM-dd HH:mm})"
+            : "allowed, but at no time (pnmt-agent config reboot at 04:00 sets one)";
+
+    private static string UpdateLine(RemoteUpdateRights update) => update.Allowed
+        ? "PNMT may update this agent (agent_update.remote); pnmt-agent update works too"
+        : "only here, with pnmt-agent update (pnmt-agent config remote-update on lets PNMT start it)";
+
+    private static string? PendingLine(PendingReboot? pending) => pending is null ? null
+        : $"at {pending.At.LocalDateTime:yyyy-MM-dd HH:mm}, asked for in PNMT by {pending.By} on {pending.RequestedAt.LocalDateTime:yyyy-MM-dd HH:mm}"
+          + (pending.Reason is { } reason ? $" ({reason})" : "") + (pending.StartedAt is not null ? "; shutdown is counting down" : "");
 
     private static string RightsLine(AgentRights rights) => rights.Source switch
     {
@@ -442,12 +479,92 @@ internal static class Program
         Console.WriteLine($"Collect:        sudo's command lines {(rights.Collect.SudoCommands ? "yes" : "no")}; crontab lines in full {(rights.Collect.CronCommands ? "yes" : "no")}");
         // docs/linux-os-updates-plan.md §3: on unless this file says false (D1).
         Console.WriteLine($"OS updates:     {rights.OsUpdates.Describe()}");
+        // docs/fix-run1-plan.md §9.1: reboots and updates from PNMT.
+        Console.WriteLine($"Reboots:        {RebootLine(rights.Reboot)}");
+        Console.WriteLine($"Agent updates:  {UpdateLine(rights.RemoteUpdate)}");
         Console.WriteLine($"Log level:      {(config.Debug ? "debug" : "info")}");
         foreach (var warning in rights.Warnings)
         {
             Console.WriteLine($"Warning:        {warning}");
         }
         return 0;
+    }
+
+    /// <summary>
+    /// <c>config reboot …</c> and <c>config remote-update …</c> (docs/fix-run1-plan.md §9.1): each edits its own block of config.yaml with
+    /// the line-based writer, which keeps every comment; the file stays root's and is written atomically; the service's watch applies it
+    /// and reconnects, so PNMT learns it at once.
+    /// </summary>
+    private static int ConfigCommand(string[] args)
+    {
+        string? Expect(bool ok, string what) => ok ? null : what;
+        AgentRights rights;
+        switch (args)
+        {
+            case ["reboot", "on"]:
+                rights = ConfigYamlEdit.Apply("reboot", [("allowed", "true")], r => Expect(r.Reboot.Allowed, "reboot.allowed is not true"));
+                break;
+            case ["reboot", "off"]:
+                rights = ConfigYamlEdit.Apply("reboot", [("allowed", "false")], r => Expect(!r.Reboot.Allowed, "reboot.allowed is not false"));
+                break;
+            case ["reboot", "anytime"]:
+                rights = ConfigYamlEdit.Apply("reboot", [("allowed", "true"), ("anytime", "true")],
+                    r => Expect(r.Reboot is { Allowed: true, Anytime: true }, "reboot.anytime is not true"));
+                break;
+            case ["reboot", "at", var list, .. var rest] when rest is [] or ["--days", _]:
+                if (RebootArguments.Parse(list, rest is [_, var named] ? named : null, out var at, out var on) is { } wrong)
+                {
+                    return Error($"pnmt-agent config reboot at: {wrong}", 2);
+                }
+                rights = ConfigYamlEdit.Apply("reboot",
+                    [("allowed", "true"), ("anytime", "false"), ("at", ConfigYamlEdit.List(at.Select(LocalSchedule.Text), quoted: true)),
+                        ("days", ConfigYamlEdit.List(on.Select(LocalSchedule.DayName), quoted: false))],
+                    r => Expect(r.Reboot is { Allowed: true, Anytime: false } && r.Reboot.At.SequenceEqual(at) && r.Reboot.Days.Order().SequenceEqual(on.Order()),
+                        "reboot.at or reboot.days read back differently"));
+                break;
+            case ["remote-update", var state] when state is "on" or "off":
+                rights = ConfigYamlEdit.Apply("agent_update", [("remote", state == "on" ? "true" : "false")],
+                    r => Expect(r.RemoteUpdate.Allowed == (state == "on"), "agent_update.remote read back differently"));
+                break;
+            default:
+                return Error(Usage, 2);
+        }
+        var what = args[0] == "reboot" ? $"reboots {RebootLine(rights.Reboot)}" : $"agent updates: {UpdateLine(rights.RemoteUpdate)}";
+        Journal.Write($"{AgentInfo.ConfigFile} changed by pnmt-agent config {string.Join(' ', args)}: {what}.", warning: true);
+        return Print($"{AgentInfo.ConfigFile}: {what}. " + (Systemd.IsActive()
+            ? "The service applies it within seconds and tells PNMT."
+            : "The service applies it when it runs."), 0);
+    }
+
+    /// <summary>
+    /// <c>reboot [status|cancel]</c> (docs/fix-run1-plan.md §9.1): the reboot PNMT asked for, from <c>state/reboot.json</c>; cancel takes it
+    /// back (and stops shutdown's countdown), and the next heartbeat tells PNMT.
+    /// </summary>
+    private static int RebootCommand(string[] args)
+    {
+        var store = new RebootStore(AgentInfo.StateFolder);
+        var pending = store.Read();
+        switch (args)
+        {
+            case [] or ["status"]:
+                Console.WriteLine($"Reboots:     {RebootLine(ConfigYaml.Read().Rights.Reboot)}");
+                Console.WriteLine($"Pending:     {PendingLine(pending) ?? "none"}");
+                return 0;
+            case ["cancel"]:
+                if (pending is null)
+                {
+                    return Print("No reboot is pending.", 0);
+                }
+                if (pending.StartedAt is not null && new LinuxRebooter().Cancel() is { } problem)
+                {
+                    return Error($"The countdown could not be stopped: {problem}", 1);
+                }
+                store.Delete();
+                Journal.Write($"The reboot PNMT asked for (by {pending.By}) was cancelled on the server.", warning: true);
+                return Print($"Cancelled the reboot at {pending.At.LocalDateTime:yyyy-MM-dd HH:mm} that {pending.By} asked for; PNMT sees it with the next heartbeat.", 0);
+            default:
+                return Error(Usage, 2);
+        }
     }
 
     /// <summary>§4.1: <c>keys</c> prints the files and keys as the agent sees them; <c>keys restore</c> lists or puts back a backup (§6.5).</summary>
@@ -916,6 +1033,10 @@ internal static class Program
     /// </summary>
     private static int Update(string[] args)
     {
+        if (args is ["--request", var id])
+        {
+            return RemoteUpdate(id);
+        }
         if (args is ["--check"])
         {
             var (line, code) = Updater.CheckAsync(new Steps(true), CancellationToken.None).GetAwaiter().GetResult();
@@ -945,6 +1066,27 @@ internal static class Program
         }
         // The new binary wrote the journal: this process runs from a replaced file and loads nothing new from here on.
         return Print($"Updated {AgentInfo.Product} from {before} to {after}; the service runs again.", 0);
+    }
+
+    /// <summary>
+    /// Hidden: <c>update --request &lt;id&gt;</c>, started by the service in a transient unit when PNMT asked for an update and config.yaml
+    /// allows it (docs/fix-run1-plan.md §8.2). The same update as on the command line, to the version PNMT asked for; its steps and its
+    /// outcome go to the state folder, from where the service tells PNMT.
+    /// </summary>
+    private static int RemoteUpdate(string id)
+    {
+        if (!Guid.TryParse(id, out var requestId))
+        {
+            return Error(Usage, 2);
+        }
+        var files = new RemoteUpdateFiles(AgentInfo.StateFolder);
+        // The journal's code is loaded before the new version replaces this program (nothing new may be loaded from it after).
+        Journal.Write($"{AgentInfo.Product} {AgentInfo.Version}: the update PNMT asked for ({requestId:N}) starts.");
+        var steps = new Steps(false);
+        var (code, line) = RemoteUpdateRun.RunAsync(files, requestId,
+            (version, stage) => Updater.UpdateAsync(null, force: true, steps, CancellationToken.None, version, stage)).GetAwaiter().GetResult();
+        Journal.Write(line, warning: code != 0);
+        return code == 0 ? Print(line, 0) : Error(line, code);
     }
 
     private static int Uninstall(string[] args)

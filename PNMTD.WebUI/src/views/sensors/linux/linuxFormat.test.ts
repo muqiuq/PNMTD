@@ -209,6 +209,29 @@ describe('rightsRows', () => {
     })
   })
 
+  it('adds reboots and updates from PNMT when the agent reports them (docs/fix-run1-plan.md §7.2, §8.1)', () => {
+    const rows = rightsRows(
+      rights({
+        reboot: { allowed: true, anytime: false, at: ['04:00'], days: ['sat', 'sun'] },
+        remoteUpdate: { allowed: false },
+      }),
+    )
+    expect(rows.find((r) => r.label === 'Reboots from PNMT')).toMatchObject({
+      on: true,
+      value: 'at 04:00 on sat and sun',
+      grant: null,
+    })
+    expect(rows.find((r) => r.label === 'Updates from PNMT')).toMatchObject({
+      on: false,
+      grant: 'agent_update: { remote: true }',
+    })
+    expect(
+      rightsRows(rights({ reboot: { allowed: false, anytime: false, at: ['04:00'], days: [] } })).find(
+        (r) => r.label === 'Reboots from PNMT',
+      )?.grant,
+    ).toBe('reboot: { allowed: true }')
+  })
+
   it('says where the rights come from', () => {
     expect(rightsSource({ source: 'refused' }).severity).toBe('danger')
     expect(rightsSource({ source: 'defaults' }).label).toBe('defaults: no config.yaml')

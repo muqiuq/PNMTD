@@ -13,6 +13,7 @@ import RelativeTime from '@/components/RelativeTime.vue'
 import { useServerTable } from '@/composables/useServerTable'
 import ConnectorCallDialog from './ConnectorCallDialog.vue'
 import { duration, isActive, modeLabel, outcomeLabel, stateSeverity } from './connectorFormat'
+import { isProblem } from '@/api/statusCodes'
 
 /**
  * *Calls*, the area's main view (docs/connectors-plan.md §13.2): every call of every connector, the active ones first, as the worker
@@ -137,8 +138,8 @@ const runningFor = (c: S['ConnectorCallItem']) =>
       <div v-if="figures.data.value.sensor" class="figure sensor">
         <RouterLink :to="{ name: 'sensor', params: { id: figures.data.value.sensor.id } }">
           <Tag
-            :value="figures.data.value.sensorState === 'Failing' ? 'refusals reported' : 'nothing reported'"
-            :severity="figures.data.value.sensorState === 'Failing' ? 'danger' : 'success'"
+            :value="isProblem(figures.data.value.sensorState) ? 'refusals reported' : 'nothing reported'"
+            :severity="isProblem(figures.data.value.sensorState) ? 'danger' : 'success'"
           />
         </RouterLink>
         <span v-if="figures.data.value.sensorMessage" class="small">{{ figures.data.value.sensorMessage }}</span>

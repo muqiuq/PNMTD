@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ApiError } from '@/api/client'
 import type { S } from '@/api/resources'
 import {
   acknowledgedDifferences,
@@ -6,6 +7,7 @@ import {
   draftErrors,
   draftFromRouter,
   mayAcknowledge,
+  mikrotikErrors,
   mikrotikRequestFromDraft,
   newMikrotikDraft,
   openDifferences,
@@ -68,6 +70,55 @@ describe('the router draft', () => {
     expect(changeHints(r, draftFromRouter(r))).toEqual([])
     expect(changeHints(r, { ...draftFromRouter(r), diagnostics: true })[0]).toContain('pnmt-read')
     expect(changeHints(r, { ...draftFromRouter(r), address: '192.0.2.2' })[0]).toContain('host key')
+  })
+})
+
+describe('the login warnings (docs/fix-run1-plan.md §6.2)', () => {
+  const logins: S['RouterLoginAlarmSettings'] = {
+    level: 'Warning',
+    successful: false,
+    failed: true,
+    ways: ['Ssh', 'Winbox'],
+    exceptAccounts: ['backup'],
+    exceptNetworks: ['10.8.0.0/16'],
+  }
+
+  it('start off, every way, and leave the read-only detail alone', () => {
+    const fresh = newMikrotikDraft().logins
+    expect(fresh.level).toBe('Off')
+    expect(fresh.ways).toHaveLength(7)
+    const detail = router({ logins })
+    const draft = draftFromRouter(detail)
+    draft.logins.ways.push('Api')
+    expect(detail.logins.ways).toEqual(['Ssh', 'Winbox'])
+    expect(draft.logins.exceptNetworks).toBe('10.8.0.0/16')
+  })
+
+  it('send the lists one per line, the ways in order', () => {
+    const d = draftFromRouter(router({ logins }))
+    const request = mikrotikRequestFromDraft({
+      ...d,
+      address: '192.0.2.1',
+      logins: { ...d.logins, exceptAccounts: ' backup \nBackup\nsvc', exceptNetworks: '10.8.0.0/16, 192.0.2.7' },
+    })
+    expect(request.logins).toEqual({
+      level: 'Warning',
+      successful: false,
+      failed: true,
+      ways: ['Winbox', 'Ssh'],
+      exceptAccounts: ['backup', 'svc'],
+      exceptNetworks: ['10.8.0.0/16', '192.0.2.7'],
+    })
+  })
+
+  it('check the networks, and show the server’s error for one with the list', () => {
+    const d = { ...newMikrotikDraft(), address: 'gw', logins: { ...newMikrotikDraft().logins, exceptNetworks: 'vpn' } }
+    expect(draftErrors(d)['mikrotik.logins.exceptNetworks']).toContain('vpn')
+    const e = new ApiError(400, {
+      code: 'validation_failed',
+      errors: { 'mikrotik.logins.exceptNetworks.1': ['"vpn" is not an address or a network'] },
+    })
+    expect(mikrotikErrors(e)['mikrotik.logins.exceptNetworks']).toContain('vpn')
   })
 })
 

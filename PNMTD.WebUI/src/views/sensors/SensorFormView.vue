@@ -29,7 +29,9 @@ import {
   newCertificateDraft,
   parseAddress,
 } from './certificate/certificate'
-import { draftErrors, MIKROTIK_FIELDS, mikrotikRequestFromDraft, newMikrotikDraft } from './mikrotik/mikrotikDraft'
+import { draftErrors, mikrotikErrors, mikrotikRequestFromDraft, newMikrotikDraft } from './mikrotik/mikrotikDraft'
+import PollEveryField from './mikrotik/PollEveryField.vue'
+import { connectionText, pollError } from './mikrotik/pollInterval'
 import UdpNodeFields from './udp/UdpNodeFields.vue'
 import { KEY_BYTES, newUdpDraft, secretError, TOKEN_BYTES, udpRequest } from './udp/udpDraft'
 
@@ -236,13 +238,15 @@ async function submit() {
           : undefined,
     interval: isCertificate.value
       ? intervalError(interval.value)
-      : isAdvanced.value
-        ? interval.value && interval.value < 30
-          ? 'At least 30 seconds, or no expectation.'
-          : undefined
-        : info.value?.usesInterval && !interval.value
-          ? 'In seconds, more than 0.'
-          : undefined,
+      : isMikrotik.value
+        ? pollError(interval.value)
+        : isAdvanced.value
+          ? interval.value && interval.value < 30
+            ? 'At least 30 seconds, or no expectation.'
+            : undefined
+          : info.value?.usesInterval && !interval.value
+            ? 'In seconds, more than 0.'
+            : undefined,
     notes: notes.value.length > 4000 ? `At most 4000 characters (${notes.value.length}).` : undefined,
     'udp.allowedSuites': isUdp.value && !udp.value.allowedSuites.length ? 'Allow at least one suite.' : undefined,
     'udp.key': isUdp.value && udp.value.manual ? (secretError(udp.value.key, KEY_BYTES) ?? undefined) : undefined,
@@ -324,7 +328,7 @@ async function submit() {
         textId: e.field('textId'),
         notes: e.field('notes'),
         ...Object.fromEntries(udpFields.map((f) => [f, e.field(f)])),
-        ...Object.fromEntries(MIKROTIK_FIELDS.map((f) => [f, e.field(f)])),
+        ...mikrotikErrors(e),
         'zabbix.zabbixHostId': e.field('zabbix.zabbixHostId'),
         'zabbix.minSeverity': e.field('zabbix.minSeverity'),
         ...Object.fromEntries(CERTIFICATE_FIELDS.map((f) => [f, e.field(f)])),
@@ -391,7 +395,18 @@ async function submit() {
         <small v-if="errors.parameters" class="field-error">{{ errors.parameters }}</small>
         <small v-else class="field-hint">{{ parameterHint }}</small>
       </div>
-      <div v-if="info?.usesInterval && !isCertificate && !isAdvanced" class="field">
+      <div v-if="isMikrotik" class="field">
+        <label for="sensor-interval">Poll every</label>
+        <PollEveryField
+          :model-value="interval ?? undefined"
+          input-id="sensor-interval"
+          :invalid="!!errors.interval"
+          @update:model-value="(v: number | undefined) => (interval = v ?? null)"
+        />
+        <small v-if="errors.interval" class="field-error">{{ errors.interval }}</small>
+        <small v-else class="field-hint">{{ connectionText(mikrotik.mode) }}; from 1 minute to 24 hours.</small>
+      </div>
+      <div v-else-if="info?.usesInterval && !isCertificate && !isAdvanced" class="field">
         <label for="sensor-interval">Interval (seconds)</label>
         <InputNumber
           v-model="interval"
@@ -406,9 +421,7 @@ async function submit() {
             ? 'How often PNMTD pings.'
             : isUdp
               ? 'How often the node reports: 600 is every 10 min.'
-              : isMikrotik
-                ? 'How often PNMTD polls the router: 300 is every 5 min, 60 at least.'
-                : 'How often a report must arrive: 86400 is daily.'
+              : 'How often a report must arrive: 86400 is daily.'
         }}</small>
       </div>
       <div v-if="heartbeat && !isAdvanced" class="field">

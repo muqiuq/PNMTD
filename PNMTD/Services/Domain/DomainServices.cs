@@ -21,6 +21,7 @@ public static class DomainServicesSetup
         services.AddSingleton<DashboardCache>();
         services.AddScoped<NotificationRuleService>();
         services.AddScoped<DnsZoneService>();
+        services.AddSingleton<PNMTD.Services.DnsZones.IDnsLookups, PNMTD.Services.DnsZones.DnsLookups>();
         services.AddScoped<MailService>();
         services.AddScoped<KeyValueService>();
         services.AddScoped<SystemService>();
@@ -49,6 +50,9 @@ public static class DomainServicesSetup
         services.AddScoped<AgentServerService>();
         services.AddScoped<DiagnosticsSetService>();
         services.AddScoped<AgentScriptService>();
+        // Alarms (docs/fix-run1-plan.md §5.6) and the servers' defaults (§5.7).
+        services.AddScoped<SensorAlarmApiService>();
+        services.AddScoped<AgentDefaultsService>();
         // OS updates on Linux servers (docs/linux-os-updates-plan.md §9).
         services.AddScoped<OsUpdatesService>();
         // The SSH key manager (docs/linux-sensor-plan.md §6.4, §10).

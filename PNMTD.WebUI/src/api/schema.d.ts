@@ -1754,7 +1754,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServerAlarmSettings"];
+                        "text/json": components["schemas"]["ServerAlarmSettings"];
+                        "text/plain": components["schemas"]["ServerAlarmSettings"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -1766,9 +1789,9 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["AgentServerSettings"];
-                    "text/json": components["schemas"]["AgentServerSettings"];
-                    "application/*+json": components["schemas"]["AgentServerSettings"];
+                    "application/json": components["schemas"]["ServerAlarmSettings"];
+                    "text/json": components["schemas"]["ServerAlarmSettings"];
+                    "application/*+json": components["schemas"]["ServerAlarmSettings"];
                 };
             };
             responses: {
@@ -2766,6 +2789,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/servers/{id}/reboot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ServerRebootRequest"];
+                    "text/json": components["schemas"]["ServerRebootRequest"];
+                    "application/*+json": components["schemas"]["ServerRebootRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServerRebootResult"];
+                        "text/json": components["schemas"]["ServerRebootResult"];
+                        "text/plain": components["schemas"]["ServerRebootResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/servers/{id}/reboot/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/servers/{id}/agent-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AgentRemoteUpdateRequest"];
+                    "text/json": components["schemas"]["AgentRemoteUpdateRequest"];
+                    "application/*+json": components["schemas"]["AgentRemoteUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRemoteUpdateItem"];
+                        "text/json": components["schemas"]["AgentRemoteUpdateItem"];
+                        "text/plain": components["schemas"]["AgentRemoteUpdateItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/mail/backfill": {
         parameters: {
             query?: never;
@@ -3073,6 +3221,308 @@ export interface paths {
                         "application/json": components["schemas"]["DebugAiResult"][];
                         "text/json": components["schemas"]["DebugAiResult"][];
                         "text/plain": components["schemas"]["DebugAiResult"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sensors/{id}/alarms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SensorAlarmsView"];
+                        "text/json": components["schemas"]["SensorAlarmsView"];
+                        "text/plain": components["schemas"]["SensorAlarmsView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sensors/{id}/alarms/{alarmId}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    alarmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SensorAlarmAcknowledgeRequest"];
+                    "text/json": components["schemas"]["SensorAlarmAcknowledgeRequest"];
+                    "application/*+json": components["schemas"]["SensorAlarmAcknowledgeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SensorAlarmsView"];
+                        "text/json": components["schemas"]["SensorAlarmsView"];
+                        "text/plain": components["schemas"]["SensorAlarmsView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sensors/{id}/alarms/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SensorAlarmAcknowledgeRequest"];
+                    "text/json": components["schemas"]["SensorAlarmAcknowledgeRequest"];
+                    "application/*+json": components["schemas"]["SensorAlarmAcknowledgeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SensorAlarmsView"];
+                        "text/json": components["schemas"]["SensorAlarmsView"];
+                        "text/plain": components["schemas"]["SensorAlarmsView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentSettingDefaults"][];
+                        "text/json": components["schemas"]["AgentSettingDefaults"][];
+                        "text/plain": components["schemas"]["AgentSettingDefaults"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/defaults/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["schemas"]["AgentPlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AgentSettingDefaultsRequest"];
+                    "text/json": components["schemas"]["AgentSettingDefaultsRequest"];
+                    "application/*+json": components["schemas"]["AgentSettingDefaultsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentSettingDefaults"];
+                        "text/json": components["schemas"]["AgentSettingDefaults"];
+                        "text/plain": components["schemas"]["AgentSettingDefaults"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/defaults/{platform}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["schemas"]["AgentPlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AgentDefaultsApplyRequest"];
+                    "text/json": components["schemas"]["AgentDefaultsApplyRequest"];
+                    "application/*+json": components["schemas"]["AgentDefaultsApplyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentDefaultsPreview"];
+                        "text/json": components["schemas"]["AgentDefaultsPreview"];
+                        "text/plain": components["schemas"]["AgentDefaultsPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/defaults/{platform}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["schemas"]["AgentPlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AgentDefaultsApplyRequest"];
+                    "text/json": components["schemas"]["AgentDefaultsApplyRequest"];
+                    "application/*+json": components["schemas"]["AgentDefaultsApplyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentDefaultsPreview"];
+                        "text/json": components["schemas"]["AgentDefaultsPreview"];
+                        "text/plain": components["schemas"]["AgentDefaultsPreview"];
                     };
                 };
             };
@@ -9750,6 +10200,163 @@ export interface paths {
             };
         };
         post?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    zoneVersion?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                    recordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns-zones/{id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DnsRecordAddRequest"];
+                    "text/json": components["schemas"]["DnsRecordAddRequest"];
+                    "application/*+json": components["schemas"]["DnsRecordAddRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DnsRecord"];
+                        "text/json": components["schemas"]["DnsRecord"];
+                        "text/plain": components["schemas"]["DnsRecord"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns-zones/{id}/records/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DnsRecordAcceptRequest"];
+                    "text/json": components["schemas"]["DnsRecordAcceptRequest"];
+                    "application/*+json": components["schemas"]["DnsRecordAcceptRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DnsZoneDetail"];
+                        "text/json": components["schemas"]["DnsZoneDetail"];
+                        "text/plain": components["schemas"]["DnsZoneDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns-zones/{id}/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DnsLookupRequest"];
+                    "text/json": components["schemas"]["DnsLookupRequest"];
+                    "application/*+json": components["schemas"]["DnsLookupRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DnsLookupResult"];
+                        "text/json": components["schemas"]["DnsLookupResult"];
+                        "text/plain": components["schemas"]["DnsLookupResult"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -22288,6 +22895,482 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rollouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    kind?: components["schemas"]["RolloutKind"];
+                    state?: components["schemas"]["RolloutState"];
+                    page?: number;
+                    pageSize?: number;
+                    sort?: string;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedOfRolloutItem"];
+                        "text/json": components["schemas"]["PagedOfRolloutItem"];
+                        "text/plain": components["schemas"]["PagedOfRolloutItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RolloutRequest"];
+                    "text/json": components["schemas"]["RolloutRequest"];
+                    "application/*+json": components["schemas"]["RolloutRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutDetail"];
+                        "text/json": components["schemas"]["RolloutDetail"];
+                        "text/plain": components["schemas"]["RolloutDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/running": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutItem"][];
+                        "text/json": components["schemas"]["RolloutItem"][];
+                        "text/plain": components["schemas"]["RolloutItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RolloutRequest"];
+                    "text/json": components["schemas"]["RolloutRequest"];
+                    "application/*+json": components["schemas"]["RolloutRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutPreview"];
+                        "text/json": components["schemas"]["RolloutPreview"];
+                        "text/plain": components["schemas"]["RolloutPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutDetail"];
+                        "text/json": components["schemas"]["RolloutDetail"];
+                        "text/plain": components["schemas"]["RolloutDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutDetail"];
+                        "text/json": components["schemas"]["RolloutDetail"];
+                        "text/plain": components["schemas"]["RolloutDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutDetail"];
+                        "text/json": components["schemas"]["RolloutDetail"];
+                        "text/plain": components["schemas"]["RolloutDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutDetail"];
+                        "text/json": components["schemas"]["RolloutDetail"];
+                        "text/plain": components["schemas"]["RolloutDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutDetail"];
+                        "text/json": components["schemas"]["RolloutDetail"];
+                        "text/plain": components["schemas"]["RolloutDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    kind?: components["schemas"]["RolloutKind"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutPresetItem"][];
+                        "text/json": components["schemas"]["RolloutPresetItem"][];
+                        "text/plain": components["schemas"]["RolloutPresetItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RolloutPresetRequest"];
+                    "text/json": components["schemas"]["RolloutPresetRequest"];
+                    "application/*+json": components["schemas"]["RolloutPresetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutPresetItem"];
+                        "text/json": components["schemas"]["RolloutPresetItem"];
+                        "text/plain": components["schemas"]["RolloutPresetItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rollouts/presets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RolloutPresetRequest"];
+                    "text/json": components["schemas"]["RolloutPresetRequest"];
+                    "application/*+json": components["schemas"]["RolloutPresetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolloutPresetItem"];
+                        "text/json": components["schemas"]["RolloutPresetItem"];
+                        "text/plain": components["schemas"]["RolloutPresetItem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sensors": {
         parameters: {
             query?: never;
@@ -22443,6 +23526,51 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sensors/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SensorAcknowledgeRequest"];
+                    "text/json": components["schemas"]["SensorAcknowledgeRequest"];
+                    "application/*+json": components["schemas"]["SensorAcknowledgeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SensorDetail"];
+                        "text/json": components["schemas"]["SensorDetail"];
+                        "text/plain": components["schemas"]["SensorDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -26750,6 +27878,29 @@ export interface components {
         AgentCollectRequest: {
             sections: null | string[];
         };
+        AgentDefaultsApplyRequest: {
+            panels: components["schemas"]["DefaultsPanel"][];
+            scope: components["schemas"]["DefaultsScope"];
+            /** Format: uuid */
+            locationId?: null | string;
+            sensorIds?: null | string[];
+            /** @default false */
+            confirmed: boolean;
+        };
+        AgentDefaultsChange: {
+            /** Format: uuid */
+            sensorId: string;
+            host: components["schemas"]["Ref"];
+            name: string;
+            changes: string[];
+        };
+        AgentDefaultsPreview: {
+            platform: components["schemas"]["AgentPlatform"];
+            /** Format: int32 */
+            servers: number;
+            changes: components["schemas"]["AgentDefaultsChange"][];
+            applied: boolean;
+        };
         AgentDownloadFetchRequest: {
             files: null | string[];
         };
@@ -26890,6 +28041,16 @@ export interface components {
         AgentLogKind: "Joined" | "Connected" | "Disconnected" | "AuthFailed" | "Revoked" | "Uninstalled" | "ConfigSent" | "Request" | "Problem" | "Crashed" | "Error" | "Warning";
         /** @enum {unknown} */
         AgentPlatform: "Windows" | "Linux";
+        AgentRebootView: {
+            capable: boolean;
+            rights: null | components["schemas"]["RebootRightsSummary"];
+            unavailable: null | string;
+            allow: string;
+            /** Format: date-time */
+            nextAt: null | string;
+            nextText: null | string;
+            pending: null | components["schemas"]["PendingRebootView"];
+        };
         AgentRejoinTokenRequest: {
             /** Format: int32 */
             validHours: null | number;
@@ -26900,6 +28061,41 @@ export interface components {
             /** Format: date-time */
             readAt: null | string;
             error: null | string;
+        };
+        AgentRemoteUpdateItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sensorId: string;
+            fromVersion: string;
+            toVersion: string;
+            state: components["schemas"]["AgentRemoteUpdateState"];
+            message: null | string;
+            requestedByName: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            stateAt: string;
+            /** Format: date-time */
+            finishedAt: null | string;
+        };
+        AgentRemoteUpdateRequest: {
+            version: string;
+        };
+        /** @enum {unknown} */
+        AgentRemoteUpdateState: "Requested" | "Refused" | "Downloading" | "Verified" | "Installing" | "Updated" | "RolledBack" | "Failed" | "Lost";
+        AgentRemoteUpdateView: {
+            capable: boolean;
+            allowed: boolean;
+            unavailable: null | string;
+            allow: string;
+            version: string;
+            current: null | components["schemas"]["AgentRemoteUpdateItem"];
+            last: null | components["schemas"]["AgentRemoteUpdateItem"];
+        };
+        AgentRemoteView: {
+            reboot: components["schemas"]["AgentRebootView"];
+            update: components["schemas"]["AgentRemoteUpdateView"];
         };
         AgentRequestResult: {
             ok: boolean;
@@ -26926,6 +28122,8 @@ export interface components {
             cronCommands: boolean;
             warnings?: null | string[];
             osUpdates?: null | components["schemas"]["OsUpdatesRightsSummary"];
+            reboot?: null | components["schemas"]["RebootRightsSummary"];
+            remoteUpdate?: null | components["schemas"]["RemoteUpdateRightsSummary"];
         };
         AgentScriptDetail: {
             /** Format: uuid */
@@ -27069,7 +28267,7 @@ export interface components {
             /** Format: int32 */
             currentConfigVersion: number;
             heartbeat: null | components["schemas"]["Heartbeat"];
-            settings: components["schemas"]["AgentServerSettings"];
+            settings: components["schemas"]["ServerAlarmSettings"];
             recentProblems: components["schemas"]["AgentLogItem"][];
             sameMachine: components["schemas"]["Ref"][];
             sections: components["schemas"]["AgentSectionInfo"][];
@@ -27082,6 +28280,8 @@ export interface components {
             rights?: null | components["schemas"]["AgentRightsSummary"];
             /** Format: date-time */
             securityUpdatesSince?: null | string;
+            remote?: null | components["schemas"]["AgentRemoteView"];
+            rollout?: null | components["schemas"]["RolloutRef"];
         };
         AgentServerItem: {
             /** Format: uuid */
@@ -27130,21 +28330,24 @@ export interface components {
             /** @default false */
             ahead: boolean;
         };
-        AgentServerSettings: {
-            adminLoginEvents: boolean;
-            failedLoginEvents: boolean;
-            /** Format: int32 */
-            failedLoginThreshold: number;
-            criticalEvents: boolean;
+        AgentSettingDefaults: {
+            platform: components["schemas"]["AgentPlatform"];
+            alarms: components["schemas"]["ServerAlarmSettings"];
+            osUpdatesEnabled: boolean;
+            highRiskEvents: boolean;
+            updateFailedEvents: boolean;
+            /** Format: date-time */
+            changedAt: null | string;
+            changedByName: null | string;
+        };
+        AgentSettingDefaultsRequest: {
+            alarms: components["schemas"]["ServerAlarmSettings"];
             /** @default true */
-            keyAddedEvents: boolean;
-            /** @default false */
-            securityUpdateEvents: boolean;
-            /**
-             * Format: int32
-             * @default 7
-             */
-            securityUpdateDays: number;
+            osUpdatesEnabled: boolean;
+            /** @default true */
+            highRiskEvents: boolean;
+            /** @default true */
+            updateFailedEvents: boolean;
         };
         AgentVersionChooseRequest: {
             windows: null | string;
@@ -27339,6 +28542,8 @@ export interface components {
         };
         /** @enum {unknown} */
         AiWorkState: "Queued" | "Running" | "WaitingRetry" | "WaitingBudget" | "Succeeded" | "Failed" | "Cancelled";
+        /** @enum {unknown} */
+        AlarmLevel: "Off" | "Warning" | "Failure";
         AppArmorInfo: {
             enabled: boolean;
             /** Format: int32 */
@@ -27864,6 +29069,7 @@ export interface components {
             sensor: string;
             success: boolean;
             message: null | string;
+            kind?: components["schemas"]["CodeKind"];
         };
         /** @enum {unknown} */
         BoardColour: "Green" | "Yellow" | "Red" | "Grey";
@@ -28067,6 +29273,11 @@ export interface components {
             /** Format: double */
             uptime30Days: null | number;
             days: components["schemas"]["UptimeSeries"];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            warning: number;
         };
         BoardImage: {
             /** Format: uuid */
@@ -28358,6 +29569,11 @@ export interface components {
             ignored: number;
             /** Format: int32 */
             disabled: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            warning: number;
         };
         BoardSensorMessage: {
             /** Format: uuid */
@@ -28427,7 +29643,7 @@ export interface components {
             since: null | string;
         };
         /** @enum {unknown} */
-        BoardTileState: "Ok" | "Failing" | "NoData" | "Off" | "Missing";
+        BoardTileState: "Ok" | "Failing" | "NoData" | "Off" | "Missing" | "Warning";
         /**
          * @default Hours24
          * @enum {unknown}
@@ -28770,6 +29986,11 @@ export interface components {
             currentPassword?: null | string;
             newPassword?: null | string;
         };
+        /**
+         * @default Success
+         * @enum {unknown}
+         */
+        CodeKind: "Success" | "Warning" | "Failure";
         /** @enum {unknown} */
         Confidence: "Low" | "Medium" | "High";
         /** @enum {unknown} */
@@ -29936,6 +31157,11 @@ export interface components {
             uptime30Days: null | number;
             days: components["schemas"]["UptimeSeries"];
             assignedLocation?: null | components["schemas"]["LocationRef"];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            warningCount: number;
         };
         DashboardSummary: {
             hosts: components["schemas"]["HostCounts"];
@@ -30063,6 +31289,10 @@ export interface components {
             /** Format: uuid */
             typeId?: null | string;
         };
+        /** @enum {unknown} */
+        DefaultsPanel: "Conditions" | "Logins" | "OsUpdates";
+        /** @enum {unknown} */
+        DefaultsScope: "All" | "Location" | "Selection";
         DefenderInfo: {
             realTimeProtection: null | boolean;
             /** Format: int32 */
@@ -30200,6 +31430,19 @@ export interface components {
             predictFailure: null | boolean;
             serialNumber?: null | string;
         };
+        DnsAnswerItem: {
+            value: string;
+            /** Format: int32 */
+            priority: null | number;
+            inZoneFile: boolean;
+            extra: boolean;
+        };
+        DnsAnswerSetItem: {
+            name: string;
+            recordType: components["schemas"]["DnsZoneResourceType"];
+            failed: boolean;
+            answers: components["schemas"]["DnsAnswerItem"][];
+        };
         DnsLogEntry: {
             /** Format: uuid */
             id: string;
@@ -30210,6 +31453,17 @@ export interface components {
             zoneName: null | string;
             entryType: components["schemas"]["DnsZoneLogEntryType"];
             message: string;
+        };
+        DnsLookupRequest: {
+            name?: null | string;
+            type?: null | components["schemas"]["DnsZoneResourceType"];
+        };
+        DnsLookupResult: {
+            name: string;
+            type: components["schemas"]["DnsZoneResourceType"];
+            failed: boolean;
+            error: null | string;
+            answers: components["schemas"]["DnsAnswerItem"][];
         };
         DnsParameters: {
             name: string;
@@ -30234,6 +31488,25 @@ export interface components {
             failuresInARow: number;
             /** Format: date-time */
             updated: null | string;
+            /** Format: int32 */
+            priority: null | number;
+            /** Format: int32 */
+            actualPriority: null | number;
+        };
+        DnsRecordAcceptRequest: {
+            name?: null | string;
+            type?: null | components["schemas"]["DnsZoneResourceType"];
+            confirmed?: boolean;
+            zoneVersion?: null | string;
+            values?: null | string[];
+        };
+        DnsRecordAddRequest: {
+            name?: null | string;
+            type?: null | components["schemas"]["DnsZoneResourceType"];
+            /** Format: int32 */
+            ttl?: null | number;
+            value?: null | string;
+            zoneVersion?: null | string;
         };
         /**
          * @default A
@@ -30241,7 +31514,11 @@ export interface components {
          */
         DnsRecordKind: "A" | "AAAA" | "CNAME" | "MX" | "TXT" | "SRV" | "PTR" | "NS" | "SOA";
         DnsRecordRequest: {
-            ignore?: boolean;
+            ignore?: null | boolean;
+            /** Format: int32 */
+            ttl?: null | number;
+            value?: null | string;
+            zoneVersion?: null | string;
         };
         DnsSummary: {
             /** Format: int32 */
@@ -30277,6 +31554,12 @@ export interface components {
             nextCheck: null | string;
             zoneFileContent: string;
             records: components["schemas"]["DnsRecord"][];
+            zoneVersion: string;
+            /** Format: int32 */
+            defaultTtl: number;
+            /** Format: date-time */
+            answersChecked: null | string;
+            answers: components["schemas"]["DnsAnswerSetItem"][];
         };
         DnsZoneItem: {
             /** Format: uuid */
@@ -30301,7 +31584,7 @@ export interface components {
             ignoredCount: number;
         };
         /** @enum {unknown} */
-        DnsZoneLogEntryType: "NEW_ENTRY" | "REMOVED_ENTRY" | "ENTRY_DISCREPANCY";
+        DnsZoneLogEntryType: "NEW_ENTRY" | "REMOVED_ENTRY" | "ENTRY_DISCREPANCY" | "ENTRY_ACCEPTED";
         DnsZoneRequest: {
             zoneFileContent?: null | string;
             /** Format: uuid */
@@ -30311,7 +31594,7 @@ export interface components {
             enabled?: boolean;
         };
         /** @enum {unknown} */
-        DnsZoneResourceType: "A" | "AAAA" | "CNAME" | "TXT" | "MX" | "SOA" | "PTR" | "SRV" | "NS";
+        DnsZoneResourceType: "A" | "AAAA" | "CNAME" | "TXT" | "MX" | "SOA" | "PTR" | "SRV" | "CAA" | "NS";
         DutySwitches: {
             /** @default false */
             firstAnswerReminder: boolean;
@@ -30367,6 +31650,7 @@ export interface components {
             /** Format: uuid */
             hostId: string;
             hostName: string;
+            kind?: components["schemas"]["CodeKind"];
         };
         EventLogSection: {
             entries: components["schemas"]["EventEntry"][];
@@ -30581,6 +31865,9 @@ export interface components {
             problemsSinceLast: number;
             hostname?: null | string;
             lastShutdown?: null | string;
+            pendingReboot?: null | components["schemas"]["PendingReboot"];
+            /** Format: date-time */
+            nextRebootAt?: null | string;
         };
         Holiday: {
             /** Format: date */
@@ -30599,6 +31886,11 @@ export interface components {
             noData: number;
             /** Format: int32 */
             disabled: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            warning: number;
         };
         HostDetail: {
             /** Format: uuid */
@@ -30657,7 +31949,7 @@ export interface components {
             importance?: components["schemas"]["Importance"];
         };
         /** @enum {unknown} */
-        HostState: "Ok" | "Failing" | "NoData" | "Disabled";
+        HostState: "Ok" | "Failing" | "NoData" | "Disabled" | "Warning";
         HoursPeriod: {
             from: string;
             to: string;
@@ -31153,7 +32445,7 @@ export interface components {
             lessons?: components["schemas"]["Lesson"][];
         };
         /** @enum {unknown} */
-        Level: "None" | "View" | "Edit" | "Manage" | "Run" | "Read" | "Decide" | "Link" | "Details" | "Use" | "Instruct" | "Message";
+        Level: "None" | "View" | "Edit" | "Manage" | "Run" | "Read" | "Decide" | "Link" | "Details" | "Use" | "Instruct" | "Message" | "Acknowledge";
         LicenseActivation: {
             /** Format: uuid */
             hostId: string;
@@ -32408,6 +33700,11 @@ export interface components {
             failing: number;
             /** Format: int32 */
             own: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            warning: number;
         };
         LocationList: {
             items: components["schemas"]["LocationListItem"][];
@@ -32492,6 +33789,17 @@ export interface components {
             problem: string;
             fix: null | string;
         };
+        LoginAlarmSettings: {
+            level?: components["schemas"]["AlarmLevel"];
+            successful?: boolean;
+            failed?: boolean;
+            kinds?: components["schemas"]["LoginGroup"][];
+            adminsOnly?: boolean;
+            exceptAccounts?: string[];
+            exceptNetworks?: string[];
+        };
+        /** @enum {unknown} */
+        LoginGroup: "Remote" | "Console" | "Network" | "Elevation" | "FileTransfer";
         LoginRequest: {
             username?: null | string;
             password?: null | string;
@@ -33549,6 +34857,7 @@ export interface components {
             warnings: string[];
             scriptOptions: components["schemas"]["MikrotikScriptOptions"];
             differences: components["schemas"]["MikrotikScriptDifference"][];
+            logins: components["schemas"]["RouterLoginAlarmSettings"];
             /** Format: date-time */
             lastExportAt?: null | string;
             /**
@@ -33572,6 +34881,10 @@ export interface components {
             /** @default false */
             lowStorage: boolean;
             securityFix?: null | components["schemas"]["ReleaseSeverity"];
+            /** Format: int32 */
+            lastPollMilliseconds?: null | number;
+            /** Format: date-time */
+            nextPollAt?: null | string;
         };
         MikrotikRouterRequest: {
             mode?: components["schemas"]["MikrotikMode"];
@@ -33585,6 +34898,7 @@ export interface components {
             managementAccess?: boolean;
             includeSecrets?: boolean;
             diagnostics?: boolean;
+            logins?: null | components["schemas"]["RouterLoginAlarmSettings"];
         };
         /** @enum {unknown} */
         MikrotikRunAs: "Pnmt" | "Admin";
@@ -34286,6 +35600,12 @@ export interface components {
             uncoveredLow: number;
             sensors: components["schemas"]["NotificationMatrixRow"][];
             rulesReachingNobody: components["schemas"]["NotificationRuleReach"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            warningsUnsentCount: number;
+            warningsUnsent?: null | components["schemas"]["NotificationMatrixRow"][];
         };
         NotificationGroupRef: {
             /** Format: uuid */
@@ -34375,6 +35695,8 @@ export interface components {
             /** Format: date-time */
             lastSentAt?: null | string;
             lastSentTo?: null | string;
+            /** @default false */
+            warnings: boolean;
         };
         NotificationRuleItem: {
             /** Format: uuid */
@@ -34393,6 +35715,8 @@ export interface components {
             scopeCount: number;
             via?: null | string;
             recipientKind?: components["schemas"]["NotificationRecipientKind"];
+            /** @default false */
+            warnings: boolean;
         };
         NotificationRuleReach: {
             rule: components["schemas"]["Ref"];
@@ -34411,6 +35735,7 @@ export interface components {
             byEmail?: boolean;
             byPushover?: boolean;
             hours?: components["schemas"]["NotificationHours"];
+            warnings?: boolean;
         };
         /** @enum {unknown} */
         NotificationRuleType: "ALWAYS" | "ONLY_ON_CHANGE" | "ONLY_FAILURES" | "ONLY_FAILURES_ON_CHANGE" | "ONLY_FAILURES_ON_CHANGE_AND_BACK_TO_OK";
@@ -35498,6 +36823,15 @@ export interface components {
             /** Format: int32 */
             totalCount: number;
         };
+        PagedOfRolloutItem: {
+            items: components["schemas"]["RolloutItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
         PagedOfSensorListItem: {
             items: components["schemas"]["SensorListItem"][];
             /** Format: int32 */
@@ -35613,6 +36947,31 @@ export interface components {
             findings: components["schemas"]["ScriptFinding"][];
             functions?: null | components["schemas"]["ScriptFunction"][];
         };
+        PendingReboot: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: date-time */
+            at: string;
+            by: string;
+            /** Format: date-time */
+            requestedAt: string;
+            reason?: null | string;
+            /** Format: date-time */
+            startedAt?: null | string;
+        };
+        PendingRebootView: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: date-time */
+            at: string;
+            atText: string;
+            by: string;
+            /** Format: date-time */
+            requestedAt: string;
+            reason: null | string;
+            /** Format: date-time */
+            startedAt: null | string;
+        };
         PersonProfile: {
             email: null | string;
             pushoverKey: null | string;
@@ -35715,6 +37074,7 @@ export interface components {
             /** Format: date-time */
             lastEventAt: null | string;
             last24Hours: (null | number)[];
+            state?: components["schemas"]["SensorState"];
         };
         ProcessorInfo: {
             name: string;
@@ -35735,6 +37095,12 @@ export interface components {
             clusterName: null | string;
             node: null | string;
             nodes: string[];
+        };
+        RebootRightsSummary: {
+            allowed: boolean;
+            anytime: boolean;
+            at: string[];
+            days: string[];
         };
         RedmineAttachmentItem: {
             /** Format: int32 */
@@ -36193,6 +37559,9 @@ export interface components {
             firewallProfiles: string[];
             notes: string[];
         };
+        RemoteUpdateRightsSummary: {
+            allowed: boolean;
+        };
         ResponsibilityBrief: {
             /** Format: uuid */
             id: string;
@@ -36537,6 +37906,299 @@ export interface components {
             level: components["schemas"]["Level"];
             allows: string;
         };
+        RolloutCounts: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            running: number;
+            /** Format: int32 */
+            waiting: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            skipped: number;
+        };
+        RolloutDetail: {
+            rollout: components["schemas"]["RolloutItem"];
+            options: components["schemas"]["RolloutOptions"];
+            servers: components["schemas"]["RolloutServers"];
+            windowsVersion: null | string;
+            linuxVersion: null | string;
+            targets: components["schemas"]["RolloutTargetView"][];
+            timeline: components["schemas"]["RolloutLogItem"][];
+            canAct: boolean;
+        };
+        RolloutItem: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["RolloutKind"];
+            name: string;
+            state: components["schemas"]["RolloutState"];
+            version: null | string;
+            mode: null | components["schemas"]["OsUpgradeMode"];
+            counts: components["schemas"]["RolloutCounts"];
+            createdByName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            startAt: null | string;
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            /** Format: date-time */
+            estimatedEnd: null | string;
+            needsPerson: boolean;
+            reason: null | string;
+        };
+        /** @enum {unknown} */
+        RolloutKind: "AgentUpdate" | "OsUpdate";
+        RolloutLogItem: {
+            /** Format: date-time */
+            at: string;
+            kind: components["schemas"]["RolloutLogKind"];
+            message: string;
+            /** Format: uuid */
+            sensorId: null | string;
+        };
+        /** @enum {unknown} */
+        RolloutLogKind: "Info" | "Server" | "Problem" | "Person";
+        /**
+         * @default WaitUntilEnd
+         * @enum {unknown}
+         */
+        RolloutOffline: "Skip" | "WaitUntilEnd" | "WaitHours";
+        /**
+         * @default Pause
+         * @enum {unknown}
+         */
+        RolloutOnFailure: "Pause" | "GoOn";
+        RolloutOptions: {
+            order?: components["schemas"]["RolloutOrder"];
+            /**
+             * Format: int32
+             * @default 1
+             */
+            canary: number;
+            /**
+             * Format: int32
+             * @default 5
+             */
+            waveSize: number;
+            /** @default false */
+            wavePercent: boolean;
+            /**
+             * Format: int32
+             * @default 2
+             */
+            concurrency: number;
+            /**
+             * Format: int32
+             * @default 10
+             */
+            pauseMinutes: number;
+            window?: null | components["schemas"]["RolloutWindow"];
+            /**
+             * Format: int32
+             * @default 5
+             */
+            backMinutes: number;
+            /**
+             * Format: int32
+             * @default 10
+             */
+            stableMinutes: number;
+            /** @default true */
+            stateCheck: boolean;
+            /** @default true */
+            servicesCheck: boolean;
+            /** @default false */
+            diagnosticsCheck: boolean;
+            reboot?: components["schemas"]["RolloutReboot"];
+            /** @default false */
+            onlyWhenNeeded: boolean;
+            /** @default true */
+            checksAfterReboot: boolean;
+            /** @default false */
+            warningsFail: boolean;
+            /**
+             * Format: int32
+             * @default 1
+             */
+            stopAfter: number;
+            /** @default false */
+            stopAfterPercent: boolean;
+            onFailure?: components["schemas"]["RolloutOnFailure"];
+            offline?: components["schemas"]["RolloutOffline"];
+            /**
+             * Format: int32
+             * @default 4
+             */
+            offlineHours: number;
+            /** @default false */
+            retry: boolean;
+            /** @default true */
+            quiet: boolean;
+            /**
+             * Format: int32
+             * @default 30
+             */
+            quietMinutes: number;
+            /** @default true */
+            report: boolean;
+            mode?: components["schemas"]["OsUpgradeMode"];
+            /** @default true */
+            listsFirst: boolean;
+            /** @default false */
+            includeRemovals: boolean;
+        };
+        /**
+         * @default LeastImportantFirst
+         * @enum {unknown}
+         */
+        RolloutOrder: "LeastImportantFirst" | "ByLocation" | "AsListed";
+        /**
+         * @default Pending
+         * @enum {unknown}
+         */
+        RolloutOsFilter: "Pending" | "Security" | "HighRisk";
+        RolloutPresetItem: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["RolloutKind"];
+            name: string;
+            options: components["schemas"]["RolloutOptions"];
+            isDefault: boolean;
+            /** Format: date-time */
+            changedAt: string;
+            changedByName: null | string;
+        };
+        RolloutPresetRequest: {
+            kind: components["schemas"]["RolloutKind"];
+            name: string;
+            options: components["schemas"]["RolloutOptions"];
+        };
+        RolloutPreview: {
+            kind: components["schemas"]["RolloutKind"];
+            name: string;
+            windowsVersion: null | string;
+            linuxVersion: null | string;
+            mode: null | components["schemas"]["OsUpgradeMode"];
+            waves: components["schemas"]["RolloutPreviewWave"][];
+            skipped: components["schemas"]["RolloutPreviewServer"][];
+            /** Format: int32 */
+            estimateMinutes: number;
+            options: components["schemas"]["RolloutOptions"];
+            notes: string[];
+        };
+        RolloutPreviewServer: {
+            /** Format: uuid */
+            sensorId: string;
+            name: string;
+            platform: components["schemas"]["AgentPlatform"];
+            location: null | string;
+            importance: components["schemas"]["Importance"];
+            connected: boolean;
+            timeZone: null | string;
+            from: null | string;
+            to: null | string;
+            /** Format: int32 */
+            packages: null | number;
+            /** Format: int32 */
+            security: null | number;
+            removals: string[];
+            removalsHash: null | string;
+            reason: null | string;
+        };
+        RolloutPreviewWave: {
+            /** Format: int32 */
+            number: number;
+            label: string;
+            servers: components["schemas"]["RolloutPreviewServer"][];
+        };
+        /**
+         * @default Never
+         * @enum {unknown}
+         */
+        RolloutReboot: "Never" | "NextAllowed" | "AsSoonAsAllowed";
+        RolloutRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["RolloutKind"];
+            state: components["schemas"]["RolloutTargetState"];
+        };
+        RolloutRequest: {
+            kind: components["schemas"]["RolloutKind"];
+            name: null | string;
+            servers: null | components["schemas"]["RolloutServers"];
+            options?: null | components["schemas"]["RolloutOptions"];
+            /** Format: uuid */
+            presetId?: null | string;
+            /** Format: date-time */
+            startAt?: null | string;
+        };
+        RolloutServers: {
+            ids?: null | string[];
+            platforms?: null | components["schemas"]["AgentPlatform"][];
+            /** Format: uuid */
+            locationId?: null | string;
+            importances?: null | components["schemas"]["Importance"][];
+            /** @default true */
+            outdatedOnly: boolean;
+            osFilter?: components["schemas"]["RolloutOsFilter"];
+            excluded?: null | string[];
+        };
+        /** @enum {unknown} */
+        RolloutState: "Scheduled" | "Running" | "Paused" | "Stopped" | "Done";
+        /** @enum {unknown} */
+        RolloutTargetState: "Waiting" | "Lists" | "Requested" | "Downloading" | "Installing" | "Running" | "Stable" | "Checking" | "Rebooting" | "Done" | "Skipped" | "Offline" | "Refused" | "RolledBack" | "Failed";
+        RolloutTargetView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sensorId: string;
+            name: string;
+            platform: components["schemas"]["AgentPlatform"];
+            /** Format: int32 */
+            wave: number;
+            /** Format: int32 */
+            position: number;
+            state: components["schemas"]["RolloutTargetState"];
+            /** Format: date-time */
+            stateAt: string;
+            reason: null | string;
+            failure: boolean;
+            /** Format: int32 */
+            leftSeconds: null | number;
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            fromVersion: null | string;
+            toVersion: null | string;
+            lastLog: null | string;
+            /** Format: uuid */
+            runId: null | string;
+            outcome: null | components["schemas"]["OsUpdateState"];
+            /** Format: int32 */
+            packages: null | number;
+            /** Format: int32 */
+            upgraded: null | number;
+            /** Format: int32 */
+            installed: null | number;
+            removed: string[];
+            rebootNeeded: boolean;
+            servicesToRestart: string[];
+            reboot: null | string;
+        };
+        RolloutWindow: {
+            from: string;
+            to: string;
+            days: string[];
+        };
         RotateTokensRequest: {
             write?: boolean;
             read?: boolean;
@@ -36568,6 +38230,16 @@ export interface components {
             address: null | string;
             via: null | string;
         };
+        RouterLoginAlarmSettings: {
+            level?: components["schemas"]["AlarmLevel"];
+            successful?: boolean;
+            failed?: boolean;
+            ways?: components["schemas"]["RouterLoginWay"][];
+            exceptAccounts?: string[];
+            exceptNetworks?: string[];
+        };
+        /** @enum {unknown} */
+        RouterLoginWay: "Winbox" | "WebFig" | "Api" | "Ssh" | "Telnet" | "Ftp" | "Console";
         RouterUserItem: {
             name: string;
             group: null | string;
@@ -36737,6 +38409,40 @@ export interface components {
         };
         /** @enum {unknown} */
         SecuritySuite: "None" | "Token32" | "HmacSha256_32" | "HmacSha256_64" | "AesCmac32" | "AesCmac64" | "AesCcm32" | "AesCcm64" | "HmacMd5_32" | "HmacMd5_64" | "HmacSha1_32" | "HmacSha1_64";
+        SensorAcknowledgeRequest: {
+            note?: null | string;
+            confirmed?: boolean;
+        };
+        SensorAlarmAcknowledgeRequest: {
+            note: null | string;
+            confirmed: boolean;
+        };
+        SensorAlarmItem: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            level: components["schemas"]["AlarmLevel"];
+            /** Format: int32 */
+            code: number;
+            message: string;
+            /** Format: date-time */
+            raisedAt: string;
+            /** Format: date-time */
+            lastSeenAt: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: date-time */
+            endedAt: null | string;
+            endedBy: null | string;
+            acknowledgedByName: null | string;
+            note: null | string;
+        };
+        SensorAlarmsView: {
+            /** Format: uuid */
+            sensorId: string;
+            open: components["schemas"]["SensorAlarmItem"][];
+            ended: components["schemas"]["SensorAlarmItem"][];
+        };
         SensorCounts: {
             /** Format: int32 */
             ok: number;
@@ -36748,6 +38454,11 @@ export interface components {
             ignored: number;
             /** Format: int32 */
             disabled: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            warning: number;
             /** Format: int32 */
             total?: number;
         };
@@ -36795,6 +38506,15 @@ export interface components {
             advanced?: null | components["schemas"]["AdvancedSensorDetail"];
             license?: null | components["schemas"]["LicenseSensorSummary"];
             linkedItems?: null | components["schemas"]["LinkedItemSummary"][];
+            /** @default false */
+            acknowledgeable: boolean;
+            /**
+             * Format: int32
+             * @default 201
+             */
+            acknowledgeCode: number;
+            /** @default Acknowledged */
+            acknowledgeMessage: string;
         };
         SensorIntegration: {
             writeToken: string;
@@ -36853,9 +38573,13 @@ export interface components {
             zabbix?: null | components["schemas"]["ZabbixSensorRequest"];
             certificate?: null | components["schemas"]["CertificateSensorRequest"];
             advanced?: null | components["schemas"]["AdvancedSensorRequest"];
+            acknowledgeable?: null | boolean;
+            /** Format: int32 */
+            acknowledgeCode?: null | number;
+            acknowledgeMessage?: null | string;
         };
         /** @enum {unknown} */
-        SensorState: "Ok" | "Failing" | "NoData" | "Ignored" | "Disabled";
+        SensorState: "Ok" | "Failing" | "NoData" | "Ignored" | "Disabled" | "Warning";
         SensorSummary: {
             /** Format: uuid */
             id: string;
@@ -36882,6 +38606,29 @@ export interface components {
             parameters: null | string;
             canCreate: boolean;
             usesInterval: boolean;
+        };
+        ServerAlarmSettings: {
+            failedLogins?: components["schemas"]["AlarmLevel"];
+            /** Format: int32 */
+            failedLoginThreshold?: number;
+            criticalEntries?: components["schemas"]["AlarmLevel"];
+            keyAdded?: components["schemas"]["AlarmLevel"];
+            securityUpdates?: components["schemas"]["AlarmLevel"];
+            /** Format: int32 */
+            securityUpdateDays?: number;
+            adminLogins?: boolean;
+            logins?: components["schemas"]["LoginAlarmSettings"];
+        };
+        ServerRebootRequest: {
+            reason: null | string;
+        };
+        ServerRebootResult: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: date-time */
+            at: string;
+            atText: string;
+            anytime: boolean;
         };
         /** @enum {unknown} */
         ServiceClass: "Windows" | "Microsoft" | "ThirdParty" | "Unsigned" | "Pnmt";
@@ -37407,6 +39154,7 @@ export interface components {
             failingSince: null | string;
             /** Format: double */
             downSeconds: null | number;
+            kind?: components["schemas"]["CodeKind"];
         };
         StatusCodeInfo: {
             /** Format: int32 */
@@ -37414,6 +39162,7 @@ export interface components {
             name: string;
             success: boolean;
             description: string;
+            kind?: components["schemas"]["CodeKind"];
         };
         StringSegment: {
             buffer?: null | string;

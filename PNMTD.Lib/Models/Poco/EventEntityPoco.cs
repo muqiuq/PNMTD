@@ -2,7 +2,8 @@
 {
     public class EventEntityPoco
     {
-        public const int END_OF_SUCCESS_CODES = 399;
+        /// <summary>The last success code (docs/fix-run1-plan.md §3.1): see <see cref="StatusCodeRules"/>.</summary>
+        public const int END_OF_SUCCESS_CODES = StatusCodeRules.SuccessMax;
         
         public Guid Id { get; set; }
         public Guid SensorId { get; set; }

@@ -168,14 +168,8 @@ internal sealed class OsUpdatesFeature : IAgentFeature
         var window = Math.Clamp(config.WindowMinutes, 1, 24 * 60);
         // A stable number from the id: its first four bytes.
         var offset = (int)(BitConverter.ToUInt32(agentId.ToByteArray(), 0) % (uint)window);
-        var local = day.ToDateTime(start).AddMinutes(offset);
-        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        // A time that doesn't exist (a DST gap) moves an hour on.
-        if (zone.IsInvalidTime(unspecified))
-        {
-            unspecified = unspecified.AddHours(1);
-        }
-        return new DateTimeOffset(unspecified, zone.GetUtcOffset(unspecified));
+        // A time that doesn't exist (a DST gap) moves an hour on (LocalSchedule, shared with the reboots, docs/fix-run1-plan.md §7.2).
+        return LocalSchedule.At(day.ToDateTime(start).AddMinutes(offset), zone);
     }
 
     /// <summary>When the next daily update runs, for the section and the tab; null while it is off.</summary>

@@ -1,0 +1,10 @@
+example.com. 300 IN SOA ns1.example.com. ns2.example.com. (
+1681728879
+3600
+300
+1814400
+300
+)
+example.com. 300 IN A 203.0.113.12
+www.example.com. 300 IN CNAME example.com.
+example.com. 300 IN TXT "v=spf1 -all"

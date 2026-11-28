@@ -26,8 +26,8 @@ namespace PNMTD.Api.V1.Contracts;
 /// <summary>A location as hosts, the dashboard and the search name it (§3.2): its id, its name and its path.</summary>
 public sealed record LocationRef(Guid Id, string Name, string Path);
 
-/// <summary>Hosts of a location and its sub-locations (§3.1): all, failing, and those assigned to it directly.</summary>
-public sealed record LocationHostCounts(int Total, int Failing, int Own);
+/// <summary>Hosts of a location and its sub-locations (§3.1): all, failing, those assigned to it directly, and warning (docs/fix-run1-plan.md §3.2).</summary>
+public sealed record LocationHostCounts(int Total, int Failing, int Own, int Warning = 0);
 
 /// <summary>
 /// <c>GET /locations</c> (§3.6): the whole tree, depth-first, siblings in the order of <c>sort</c>. With <c>search</c>, only

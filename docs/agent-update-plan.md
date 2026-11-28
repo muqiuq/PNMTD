@@ -204,6 +204,8 @@ As built, plus:
 
 ## 7. Only the machine starts an update
 
+> **Since fix run 1, an exception** (docs/fix-run1-plan.md §8.1, §8.2): where the machine allows it (`agent_update.remote: true` in Linux's `config.yaml`, or the *Remote* tab of the Windows window; both off by default), PNMT also decides *when*. Its signed `agent-update` (capability `update.remote.v1`) makes the service start the command line's updater outside itself, with the same manifest, hash and rollback. *The service never runs the updater* (§7.2) now reads: **only `RemoteUpdateFeature` starts it, and only while the machine allows it**; §11's guard test checks this (`OnlyRemoteUpdateFeatureStartsTheUpdaterFromTheService`). PNMT sends it through rollouts (fix-run1-plan §8.4): many servers in waves, or one server's *Update to x.y.z*, a rollout of one. On machines that don't allow it, this section holds as written.
+
 ### 7.1 The rule
 
 - **An update starts only when someone or something on the machine runs it:**
@@ -226,6 +228,8 @@ As built, plus:
 - **This is the one way PNMT can start an update,** and only through the scripts feature the machine allows. deploy/README says so where it describes the scripts' rights.
 
 ## 8. The web UI
+
+> **Since fix run 1** (docs/fix-run1-plan.md §8.3, §8.4), the *Agent* tab and the overviews have ***Update to x.y.z*** (Servers: Manage) for agents whose machine allows updates from PNMT. It starts an agent-update rollout of that one server with the preset *Default*, links to it, and shows the update's steps and its outcome (updated, rolled back, failed). *Admin → Servers → Rollouts* updates many in waves. The line to copy stays for the others. *Versions* and *Download* say the same since then; *PNMT never starts one* (§8.1) and *PNMT doesn't* (§8.2) hold only where the machine doesn't allow it.
 
 ### 8.1 *Admin → Servers → Versions* (new)
 

@@ -665,6 +665,8 @@ All of them are records in `PNMTD.Lib/Agent/`, shared by both sides. The same re
 
 ### 8.2 Events and status codes
 
+> **Since fix run 1** (docs/fix-run1-plan.md §3.4, §5), **453 and 454 are alarms that last until someone acknowledges them:** 454 no longer turns OK at the next heartbeat. Each condition is set on the server's *Settings* tab to off, a warning or a failure; a warning is the failure code plus 500 (953, 954). Logins can raise 455 or 955 (off by default). New servers get *Admin → Servers → Defaults* (bursts of failed logins as a warning); servers that had a switch on kept it as a failure. 251 is the condition only when nothing else holds; with an alarm open, it is an event of its own just before the condition.
+
 | Code | Name | Sensor | When |
 |---|---|---|---|
 | **250** | WINDOWS_OK | Windows | A heartbeat. The message is stable: "SRV01: Windows Server 2019 Standard 17763, agent 1.3.0", so it collapses by the dedupe |

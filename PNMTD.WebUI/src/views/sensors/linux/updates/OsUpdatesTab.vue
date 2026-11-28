@@ -9,7 +9,6 @@ import { useNow } from '@/composables/useNow'
 import AptLog from './AptLog.vue'
 import HighRiskPanel from './HighRiskPanel.vue'
 import InstallUpdatesDialog from './InstallUpdatesDialog.vue'
-import OsUpdateSettings from './OsUpdateSettings.vue'
 import OsUpdatesStrip from './OsUpdatesStrip.vue'
 import PendingPackages from './PendingPackages.vue'
 import UpdateRuns from './UpdateRuns.vue'
@@ -19,7 +18,8 @@ import { osUpdatesInvalidate, useOsUpdates } from './useOsUpdates'
 /**
  * A Linux server's OS updates tab (docs/linux-os-updates-plan.md §10.1): the state with *Refresh lists* and *Install updates…*,
  * the run in progress with its live log, the high-risk findings with their acknowledgements, the pending packages, the log of
- * runs, and for Servers: Manage the server's settings. Viewing needs Monitoring: View, the buttons Servers: Run (D2).
+ * runs, and for Servers: Manage a link to the server's settings, on its Settings tab since docs/fix-run1-plan.md §5.5. Viewing
+ * needs Monitoring: View, the buttons Servers: Run (D2).
  */
 const props = defineProps<{ server: S['AgentServerDetail']; canRun: boolean; canManage: boolean }>()
 const id = toRef(() => props.server.server.sensorId)
@@ -63,6 +63,7 @@ const finished = () => invalidate(osUpdatesInvalidate(id.value))
     <template v-else>
       <OsUpdatesStrip
         :view="view"
+        :server="server"
         :can-run="canRun"
         :refreshing="refreshing"
         @refresh="refresh"
@@ -93,7 +94,13 @@ const finished = () => invalidate(osUpdatesInvalidate(id.value))
       <HighRiskPanel v-if="view.checkEnabled" :view="view" :can-run="canRun" @changed="set" />
       <PendingPackages :view="view" />
       <UpdateRuns :sensor-id="view.sensorId" :can-run="canRun" />
-      <OsUpdateSettings v-if="canManage" :view="view" @changed="set" />
+      <!-- docs/fix-run1-plan.md §5.5: the settings moved to the Settings tab. -->
+      <p v-if="canManage" class="muted small moved">
+        The OS update settings are on the
+        <RouterLink :to="{ name: 'sensor', params: { id, tab: 'settings' }, hash: '#os-updates-settings' }"
+          >Settings tab</RouterLink
+        >.
+      </p>
       <InstallUpdatesDialog v-if="canRun" v-model:visible="installing" :view="view" @started="finished" />
     </template>
   </div>
@@ -118,5 +125,9 @@ const finished = () => invalidate(osUpdatesInvalidate(id.value))
 
 .small {
   font-size: 0.857rem;
+}
+
+.moved {
+  margin: 0;
 }
 </style>

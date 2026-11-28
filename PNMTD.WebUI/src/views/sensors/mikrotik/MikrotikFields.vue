@@ -9,11 +9,13 @@ import { computed } from 'vue'
 import { api, keys } from '@/api/resources'
 import BackupScheduleField from './BackupScheduleField.vue'
 import { MODES, type MikrotikDraft } from './mikrotikDraft'
+import RouterLoginFields from './RouterLoginFields.vue'
 
 /**
  * The router section of the sensor form (docs/mikrotik-plan.md §11.1), and of the dialog that edits
  * an existing router: the mode, Direct SSH's address, port and PNMTD's source address, the backup
- * schedule, and for Admins the settings that widen what PNMT may do on the router.
+ * schedule, and for Admins the settings that widen what PNMT may do on the router. Then the login warnings
+ * (docs/fix-run1-plan.md §6.2), greyed out for WireGuard only.
  */
 const draft = defineModel<MikrotikDraft>({ required: true })
 const props = withDefaults(
@@ -183,6 +185,12 @@ const modeHint = computed(() => MODES.find((m) => m.value === draft.value.mode)?
           <label for="mikrotik-management">Management access through custom tunnels</label>
         </div>
       </template>
+      <RouterLoginFields
+        :model-value="draft.logins"
+        :errors="errors"
+        :wire-guard-only="draft.mode === 'WireGuardOnly'"
+        @update:model-value="(v) => set({ logins: v })"
+      />
       <Message v-if="errors['mikrotik']" severity="error" :closable="false" class="wide" size="small">{{
         errors['mikrotik']
       }}</Message>

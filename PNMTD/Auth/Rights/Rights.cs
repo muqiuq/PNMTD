@@ -18,7 +18,7 @@ public enum Area
 /// The levels, by name. Each area has its own ordered list of them (<see cref="RightsCatalog"/>); a level includes the
 /// ones before it in its area's list.
 /// </summary>
-public enum Level { None, View, Edit, Manage, Run, Read, Decide, Link, Details, Use, Instruct, Message }
+public enum Level { None, View, Edit, Manage, Run, Read, Decide, Link, Details, Use, Instruct, Message, Acknowledge }
 
 /// <summary>An area, its levels in order, and what each allows (the text of §5.2, for the group page and Your access).</summary>
 public sealed record AreaInfo(Area Area, string Label, IReadOnlyList<(Level Level, string Allows)> Levels)
@@ -35,7 +35,8 @@ public static class RightsCatalog
         new(Area.Monitoring, "Monitoring", [
             (Level.View, "The dashboard, hosts, sensors, events, notification rules and the manager, DNS zones, mail input rules, the uplink, the search, the hosts' and sensors' history, and advanced sensors' reports."),
             (Level.Details, "View, plus what names people: servers' and routers' logins and the access cases and notices about them, a server's event log, journal and SSH keys, and the reports of advanced sensors whose data names people."),
-            (Level.Edit, "Details, plus create, change and delete them; sensor tokens and URLs; importance; notification assignments and the Pushover priorities; UDP keys and counters; a router's WireGuard keys; an agent's settings; attaching Zabbix hosts; advanced sensors' rules and fields, and deleting their reports.")]),
+            (Level.Acknowledge, "Details, plus acknowledging sensors and their alarms: it ends their open problem and changes nothing about the sensor."),
+            (Level.Edit, "Acknowledge, plus create, change and delete them; sensor tokens and URLs; importance; notification assignments and the Pushover priorities; UDP keys and counters; a router's WireGuard keys; an agent's settings; attaching Zabbix hosts; advanced sensors' rules and fields, and deleting their reports.")]),
         new(Area.Commands, "Commands", [
             (Level.Run, "UDP commands, a MikroTik router's poll, backup now, network scan and commands, an agent's Collect now, a diagnostics run.")]),
         new(Area.Mail, "Mail", [(Level.Read, "The mail log and the mails' contents.")]),

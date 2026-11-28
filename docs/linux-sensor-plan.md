@@ -1072,6 +1072,8 @@ echo "Rotating ${PNMT_SITE}, keeping ${PNMT_KEEP_DAYS} days"
 
 ### 9.2 Events and status codes
 
+> **Since fix run 1** (docs/fix-run1-plan.md §3.4, §5), **463, 464 and 465 are alarms that last until someone acknowledges them:** 464 no longer turns OK at the next heartbeat. Each condition, and 462, is set on the server's *Settings* tab to off, a warning or a failure; a warning is the failure code plus 500 (962 to 965). 462 still lasts only while the updates are pending. Logins can raise 468 or 968 (off by default). New servers get *Admin → Servers → Defaults* (bursts of failed logins as a warning, unregistered keys as a failure); servers that had a switch on kept it as a failure. 261 is the condition only when nothing else holds; with an alarm open, it is an event of its own just before the condition.
+
 | Code | Name | When |
 |---|---|---|
 | **260** | LINUX_OK | A heartbeat. A stable message, so it collapses by the dedupe: "web-01: Debian GNU/Linux 12 (bookworm), kernel 6.1.0-28-amd64, agent 1.3.0" |

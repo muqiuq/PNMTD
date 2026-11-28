@@ -12,7 +12,8 @@ import { CONFIG_YAML, osRightsRows } from './osUpdatesFormat'
 import { osUpdatesInvalidate } from './useOsUpdates'
 
 /**
- * A server's OS update settings (docs/linux-os-updates-plan.md §10.1 6, §3, §5.4), for Servers: Manage: its switches (OS
+ * A server's OS update settings (docs/linux-os-updates-plan.md §10.1 6, §3, §5.4; on the Settings tab since docs/fix-run1-plan.md
+ * §5.5), for Servers: Manage: its switches (OS
  * updates, high-risk alerts 466, update failures 467), and what config.yaml allows on the server, line by line, with the line
  * that would allow what is off. Only root changes config.yaml.
  */
@@ -39,7 +40,7 @@ const rows = computed(() => (props.view.rights ? osRightsRows(props.view.rights)
 
 <template>
   <section class="panel" aria-labelledby="os-settings-title">
-    <div id="os-settings-title" class="panel-header">Settings</div>
+    <div id="os-settings-title" class="panel-header">OS updates</div>
     <div class="panel-body two">
       <form class="form" @submit.prevent="save">
         <label class="check"

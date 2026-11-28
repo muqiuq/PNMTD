@@ -448,7 +448,9 @@ The latest reading is stored with the router (`mikrotik_routers`, plus a `resour
 ### 5.2 Schedule and concurrency
 
 - **The Interval** is the poll interval (default 300 seconds, minimum 60). **The GracePeriod** is how long polls may fail before the router counts as unreachable (default 600 seconds, so a reboot rarely gives 440).
+  - **Since fix run 1** (docs/fix-run1-plan.md §6.1): **a maximum of 24 hours** (`RouterPoller.MaximumIntervalSeconds`, checked by `SensorService`). On routers the UI calls it ***Poll every***, with the presets 1, 5, 15 and 60 minutes or a custom value. Each poll's SSH time is stored (`mikrotik_routers.LastPollMilliseconds`), and the *Setup* tab and the status strip show it with the next poll and how each poll connects.
 - **`RouterPoller`** is a hosted service in the style of `PingCheckTask`: a timer every 10 seconds, `RunGuard`, and `TaskRunDecisionMaker`. It picks the routers that are due and spreads them with jitter, so 500 routers do not all start in the same second. It runs under `BackgroundTasks:Enabled`, like the other monitoring tasks.
+  - **The jitter came with fix run 1** (docs/fix-run1-plan.md §6.1); `RouterPoller` had none before. It is a stable offset per router, from a hash of its sensor id, of 0 to 10 % of its interval: a router is due at its last poll plus its interval plus its jitter (`RouterPoller.Jitter`, `NextPollAt`).
 - **In WireGuard only mode,** a poll is a look at `wg_peer_status`, with no login.
 - **Pauses:**
   - while PNMTD's uplink is down (the existing guard);
@@ -476,6 +478,7 @@ The latest reading is stored with the router (`mikrotik_routers`, plus a `resour
 
 - **All of them are new constants in `PNMTStatusCodes`**, and the Documentation page lists them (`SystemService.StatusCodes`). The ranges 240–244 and 440–443 are free today.
 - **The order of conditions:** 440 before 441 before 442 before 240.
+  - **Since fix run 1** (docs/fix-run1-plan.md §6.2): 440, 441, 442, then the open failure alarms, then the open warning alarms, then 240 (`RouterConditions`). The alarms are the router's login warnings, **444** (`MIKROTIK_LOGIN`) or **944** (`MIKROTIK_LOGIN_WARNING`), which last until someone acknowledges them. The change events 241 to 244 are still written before the condition, and the condition is also written at once when an alarm is acknowledged or the setting changes.
 - **"Script outdated" is not an event.** It is a hint on the Setup tab and the admin page (§3.3), because the router still works.
 - **Notifications:** the most common rule, *failures on change and back to OK*, fires only on 44x transitions and on the way back to 240. The changes 241–244 are success codes, so they do not disturb it. A rule of type *always* or *on change* also sees them, and the documentation explains this.
 - **The event source** is `mikrotik:<tunnel address>` or `mikrotik:<host>`, so the dedupe compares like with like.

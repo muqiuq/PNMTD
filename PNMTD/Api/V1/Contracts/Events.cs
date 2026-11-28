@@ -1,6 +1,11 @@
+using PNMTD.Lib.Models;
+
 namespace PNMTD.Api.V1.Contracts;
 
-/// <summary>An event as the sensor API stored it. Success: the code is 399 or below.</summary>
+/// <summary>
+/// An event as the sensor API stored it. <see cref="Kind"/>: Success (0 to 399), Warning (900 to 999) or Failure
+/// (docs/fix-run1-plan.md §3.1); <see cref="Success"/> stays, true for a success only.
+/// </summary>
 public sealed record EventItem(
     Guid Id,
     DateTime Created,
@@ -11,7 +16,8 @@ public sealed record EventItem(
     Guid SensorId,
     string SensorName,
     Guid HostId,
-    string HostName);
+    string HostName,
+    CodeKind Kind = CodeKind.Success);
 
 /// <summary><c>GET /events</c> and <c>/sensors/{id}/events</c>. Sort: created (default -created), code.</summary>
 public sealed class EventQuery : PageQuery
@@ -20,7 +26,7 @@ public sealed class EventQuery : PageQuery
 
     public Guid? SensorId { get; set; }
 
-    /// <summary><c>ok</c> or <c>failed</c>.</summary>
+    /// <summary><c>ok</c>, <c>warning</c> or <c>failed</c> (docs/fix-run1-plan.md §3.1).</summary>
     public string? Status { get; set; }
 
     public DateTime? From { get; set; }
@@ -44,8 +50,9 @@ public sealed class StateChangeQuery
 }
 
 /// <summary>
-/// A sensor turning from OK to failed or back. For a recovery, <see cref="FailingSince"/> is when the
-/// failure began, and <see cref="DownSeconds"/> how long it lasted.
+/// A sensor turning from one kind of code to another (docs/fix-run1-plan.md §3.3): OK, warning, failed. <see cref="Kind"/> is the
+/// new code's. For a recovery to OK, <see cref="FailingSince"/> is when the sensor stopped being OK, and <see cref="DownSeconds"/>
+/// how long that lasted.
 /// </summary>
 public sealed record StateChange(
     DateTime At,
@@ -58,4 +65,5 @@ public sealed record StateChange(
     bool Success,
     string? Message,
     DateTime? FailingSince,
-    double? DownSeconds);
+    double? DownSeconds,
+    CodeKind Kind = CodeKind.Success);

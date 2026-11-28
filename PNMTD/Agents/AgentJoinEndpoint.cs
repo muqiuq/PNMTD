@@ -202,6 +202,10 @@ public static class AgentJoinEndpoint
                 ?? throw new InvalidOperationException("The re-join token's server is gone.");
             agent = await db.Agents.SingleOrDefaultAsync(a => a.SensorId == existingId, ct)
                 ?? new AgentEntity { SensorId = existingId }.Also(a => db.Agents.Add(a));
+            if (db.Entry(agent).State == EntityState.Added)
+            {
+                await ServerSettingsChanges.CopyDefaultsAsync(db, agent, row.Platform, ct);
+            }
         }
         else
         {
@@ -220,6 +224,8 @@ public static class AgentJoinEndpoint
             db.Sensors.Add(sensor);
             agent = new AgentEntity { SensorId = sensor.Id };
             db.Agents.Add(agent);
+            // docs/fix-run1-plan.md §5.7: a new server starts with its platform's defaults, copied.
+            await ServerSettingsChanges.CopyDefaultsAsync(db, agent, row.Platform, ct);
         }
         agent.Platform = row.Platform;
         agent.AgentId = Guid.NewGuid();

@@ -7,7 +7,6 @@ using PNMTD.Audit;
 using PNMTD.Data;
 using PNMTD.Lib.Agent;
 using PNMTD.Lib.Helper;
-using PNMTD.Lib.Mikrotik;
 using PNMTD.Models.Db;
 
 namespace PNMTD.Cookie.Access;
@@ -100,7 +99,8 @@ public sealed class AccessWatch(IDbContextFactory<PnmtdDbContext> dbs, CookieSet
             {
                 var login = new AccessLogin(AccessTargetKind.Router, sensorId, host.Name, host.Id, host.LocationId, row.Id, null, row.At, row.User, null, row.IsAdmin,
                     row.Kind, AccessSignals.WayOf(row.Kind), row.SourceAddress);
-                if (!s.Kinds.Watched(AccessTargetKind.Router, row.Kind, row.IsAdmin, login.Way) || await OwnAsync(db, router, login, ct))
+                if (!s.Kinds.Watched(AccessTargetKind.Router, row.Kind, row.IsAdmin, login.Way)
+                    || await Mikrotik.RouterOwnLogins.IsOwnAsync(db, router, login.User, login.Source, login.At, ct))
                 {
                     continue;
                 }
@@ -111,24 +111,6 @@ public sealed class AccessWatch(IDbContextFactory<PnmtdDbContext> dbs, CookieSet
         {
             logger.LogWarning(e, "The access watch couldn't look at the logins of router {Sensor}", sensorId);
         }
-    }
-
-    /// <summary>PNMT's own logins (§4.2): the poll's <c>pnmt</c> from PNMTD's address, and PNMT's jobs as an admin while they run.</summary>
-    private static async Task<bool> OwnAsync(PnmtdDbContext db, MikrotikRouterEntity router, AccessLogin l, CancellationToken ct)
-    {
-        if (router.PnmtAddress is not { Length: > 0 } address || !string.Equals(address, l.Source, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-        if (string.Equals(l.User, RouterPoll.UserName, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-        var user = l.User.ToLowerInvariant();
-        var start = l.At.AddMinutes(2);
-        var end = l.At.AddMinutes(-2);
-        return await db.MikrotikJobs.AsNoTracking().AnyAsync(j => j.SensorId == l.SensorId && j.AdminUsername != null && j.AdminUsername.ToLower() == user
-            && j.StartedAt != null && j.StartedAt <= start && (j.FinishedAt == null || j.FinishedAt >= end), ct);
     }
 
     /// <summary>

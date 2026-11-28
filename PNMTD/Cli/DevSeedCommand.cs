@@ -7,6 +7,7 @@ using PNMTD.Lib.Helper;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Models.Db;
 using PNMTD.Models.Enums;
+using PNMTD.Services.DnsZones;
 using PNMTD.Lib.Models;
 using PNMTD.Lib.Udp;
 
@@ -15,8 +16,9 @@ namespace PNMTD.Cli;
 /// <summary>
 /// `pnmtd dev seed` (docs/webui-migration-plan.md §6.2): demo data for `SEED=1 ./start.sh` and the
 /// browser tests, at the dashboard's scale (§5.5): 50 hosts, 300 sensors, 90 days of events, and
-/// 6 sensors failing now in 3 hosts. Five of the sensors are MikroTik routers (DevSeedMikrotik); locations and the knowledge base
-/// come last (DevSeedKnowledge), their files into KnowledgeBase:FilesPath. Development only, and only into a database without hosts.
+/// 6 sensors failing now in 3 hosts, and 3 warning with open alarms (DevSeedAlarms). Five of the sensors are MikroTik routers
+/// (DevSeedMikrotik); locations and the knowledge base come last (DevSeedKnowledge), their files into KnowledgeBase:FilesPath.
+/// Development only, and only into a database without hosts.
 /// <list type="bullet">
 /// <item>Stable while the stack runs: pings go to 127.0.0.1 (one to a TEST-NET address that never
 ///   answers, as a failure should), heartbeats are daily, DNS zones are due tomorrow.</item>
@@ -241,6 +243,8 @@ internal static class DevSeedCommand
         // 3rd Party Connectors (docs/connectors-plan.md §15), on the agents' servers.
         DevSeedConnectors.Seed(db, hosts, configuration, now);
         db.SaveChanges();
+        // Open alarms on two servers and a router (docs/fix-run1-plan.md §5.2, §6.2), their conditions written after them.
+        DevSeedAlarms.Seed(database, configuration, now);
         foreach (var key in new[]
         {
             KeyValueKeyEnums.LAST_HEARTBEAT_TASK_RUN, KeyValueKeyEnums.LAST_NOTIFICATION_TASK_RUN, KeyValueKeyEnums.LAST_PING_TASK_RUN,
@@ -382,60 +386,98 @@ internal static class DevSeedCommand
         db.SaveChanges();
     }
 
+    /// <summary>
+    /// Two zone files as BIND writes them (docs/fix-run1-plan.md §10.2), their entries read by the parser, and an hour-old
+    /// check: example.org's www answers another address, and its apex one more than the zone file has (§10.5).
+    /// </summary>
     private static void SeedDns(PnmtdDbContext db, Dictionary<string, HostEntity> hosts, DateTime now)
     {
-        (string Name, DnsZoneResourceType Type, string Reference, string Actual)[] orgRecords =
-        [
-            ("example.org.", DnsZoneResourceType.NS, "ns1.example.org.", "ns1.example.org."),
-            ("example.org.", DnsZoneResourceType.MX, "10 mail.example.org.", "10 mail.example.org."),
-            ("example.org.", DnsZoneResourceType.A, "203.0.113.10", "203.0.113.10"),
-            ("www.example.org.", DnsZoneResourceType.A, "203.0.113.11", "203.0.113.99"),
-            ("www.example.org.", DnsZoneResourceType.AAAA, "2001:db8::11", "2001:db8::11"),
-            ("mail.example.org.", DnsZoneResourceType.A, "203.0.113.25", "203.0.113.25"),
-            ("example.org.", DnsZoneResourceType.TXT, "\"v=spf1 mx -all\"", "\"v=spf1 mx -all\""),
-        ];
-        (string Name, DnsZoneResourceType Type, string Reference, string Actual)[] netRecords =
-        [
-            ("example.net.", DnsZoneResourceType.NS, "ns1.example.org.", "ns1.example.org."),
-            ("example.net.", DnsZoneResourceType.A, "198.51.100.20", "198.51.100.20"),
-            ("vpn.example.net.", DnsZoneResourceType.A, "198.51.100.21", "198.51.100.21"),
-        ];
-        foreach (var (zoneName, records, host) in new[] { ("example.org", orgRecords, "dns-01"), ("example.net", netRecords, "dns-02") })
+        var actual = new Dictionary<(string, DnsZoneResourceType), DnsAnswer[]>
         {
-            var zone = new DnsZoneEntity
+            [("www.example.org", DnsZoneResourceType.A)] = [new("203.0.113.99")],
+            [("example.org", DnsZoneResourceType.A)] = [new("203.0.113.10"), new("203.0.113.12")],
+        };
+        foreach (var (zoneName, host) in new[] { ("example.org", "dns-01"), ("example.net", "dns-02") })
+        {
+            var zone = new DnsZoneFile(SeedZoneFile(zoneName)).DnsZoneToEntity();
+            zone.HostId = hosts[host].Id;
+            zone.Interval = 86_400;
+            zone.LastChecked = now.AddHours(-1);
+            zone.NextCheck = now.AddHours(23);
+            var answers = new DnsZoneAnswers { Checked = now.AddHours(-1) };
+            var extra = 0;
+            foreach (var set in zone.DnsZoneEntries.Where(e => !e.Ignore).GroupBy(e => (e.Name, e.RecordType)))
             {
-                Id = Guid.NewGuid(), ZoneName = zoneName, HostId = hosts[host].Id, Enabled = true, Interval = 86_400,
-                LastChecked = now.AddHours(-1), NextCheck = now.AddHours(23), RequiresProcessing = false, ForceUpdate = false,
-                RecordsMatch = records.All(r => r.Reference == r.Actual),
-                ZoneFileContent = string.Join('\n', new[] { $"$ORIGIN {zoneName}.", "$TTL 3600" }
-                    .Concat(records.Select(r => $"{r.Name,-22} 3600 IN {r.Type,-5} {r.Reference}"))) + "\n",
-            };
-            db.DnsZones.Add(zone);
-            foreach (var r in records)
-            {
-                db.DnsZoneEntries.Add(new DnsZoneEntryEntity
+                var answer = actual.TryGetValue(set.Key, out var given) ? given : set.Select(e => new DnsAnswer(e.ReferenceValue, e.Priority)).ToArray();
+                answers.Sets.Add(new DnsAnswerSet { Name = set.Key.Name, Type = set.Key.RecordType, Answers = [.. answer] });
+                var pairing = DnsPairing.Of(set.ToList(), answer);
+                extra += pairing.Extra.Count;
+                foreach (var (entry, value) in pairing.Matched.Concat(pairing.Differing))
                 {
-                    Id = Guid.NewGuid(), DnsZoneId = zone.Id, Name = r.Name, RecordType = r.Type, TTL = 3600, ReferenceValue = r.Reference,
-                    ActualValue = r.Actual, IsMatch = r.Reference == r.Actual, NumOfFailuresInARow = r.Reference == r.Actual ? 0 : 3,
-                    Updated = now.AddHours(-1),
-                });
+                    entry.ActualValue = value.Value;
+                    entry.ActualPriority = value.Priority;
+                    entry.IsMatch = pairing.Matched.Any(m => m.Entry == entry);
+                    entry.NumOfFailuresInARow = 0;
+                    entry.Updated = now.AddHours(-1);
+                }
             }
-            if (records.Any(r => r.Reference != r.Actual))
+            zone.LastAnswers = answers.Write();
+            zone.RecordsMatch = extra == 0 && zone.DnsZoneEntries.All(e => e.Ignore || e.IsMatch);
+            db.DnsZones.Add(zone);
+            if (!zone.RecordsMatch)
             {
                 db.DnsZoneLogEntries.Add(new DnsZoneLogEntryEntity
                 {
                     Id = Guid.NewGuid(), Created = now.AddHours(-1), DnsZoneId = zone.Id, EntryType = DnsZoneLogEntryType.ENTRY_DISCREPANCY,
-                    Message = "www.example.org. A: expected 203.0.113.11, resolvers answer 203.0.113.99",
+                    Message = "Value mismatch www.example.org (A) (ref) 203.0.113.11 != (act) 203.0.113.99",
+                });
+                db.DnsZoneLogEntries.Add(new DnsZoneLogEntryEntity
+                {
+                    Id = Guid.NewGuid(), Created = now.AddHours(-1), DnsZoneId = zone.Id, EntryType = DnsZoneLogEntryType.ENTRY_DISCREPANCY,
+                    Message = "Actual value contains more example.org (A) (act) 203.0.113.12",
                 });
             }
+            var last = zone.DnsZoneEntries[^1];
             db.DnsZoneLogEntries.Add(new DnsZoneLogEntryEntity
             {
                 Id = Guid.NewGuid(), Created = now.AddDays(-30), DnsZoneId = zone.Id, EntryType = DnsZoneLogEntryType.NEW_ENTRY,
-                Message = $"{records[^1].Name} {records[^1].Type} added",
+                Message = $"{last.Name} {last.RecordType} added",
             });
         }
         db.SaveChanges();
     }
+
+    /// <summary>The seed's zone files: <c>$ORIGIN</c>, relative names, comments, an SOA over several lines.</summary>
+    internal static string SeedZoneFile(string zoneName) => zoneName == "example.org"
+        ? """
+          ; example.org: the office's public zone, as at the provider
+          $ORIGIN example.org.
+          $TTL 3600
+          @       IN SOA  ns1.example.org. hostmaster.example.org. (
+                          2026112701 ; serial
+                          3600       ; refresh
+                          900        ; retry
+                          1209600    ; expire
+                          300 )      ; minimum
+          @               IN NS     ns1
+          @               IN MX     10 mail
+          @               IN A      203.0.113.10
+          www             IN A      203.0.113.11
+          www             IN AAAA   2001:db8::11
+          mail            IN A      203.0.113.25
+          @               IN TXT    "v=spf1 mx -all"
+          _dmarc          IN TXT    "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.org"
+
+          """
+        : """
+          $ORIGIN example.net.
+          $TTL 3600
+          @       IN SOA  ns1.example.org. hostmaster.example.org. 2026110301 3600 900 1209600 300
+          @               IN NS     ns1.example.org.
+          @               IN A      198.51.100.20
+          vpn             IN A      198.51.100.21
+
+          """;
 
     private static void SeedMail(PnmtdDbContext db, Dictionary<string, HostEntity> hosts, List<SensorEntity> sensors, DateTime now)
     {

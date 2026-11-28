@@ -136,6 +136,9 @@ export const api = {
     rotate: (id: Id, body: S['RotateTokensRequest']) =>
       call(client.POST('/api/v1/sensors/{id}/tokens/rotate', { params: { path: { id } }, body })),
     lookup: (token: string) => call(client.POST('/api/v1/sensors/lookup', { body: { token } })),
+    /** docs/fix-run1-plan.md §4.2: writes the acknowledgement code with the person's name; Monitoring: Acknowledge. */
+    acknowledge: (id: Id, body: S['SensorAcknowledgeRequest']) =>
+      call(client.POST('/api/v1/sensors/{id}/acknowledge', { params: { path: { id } }, body })),
     events: (id: Id, query: ListQuery & { status?: string; from?: string; to?: string }) =>
       call(client.GET('/api/v1/sensors/{id}/events', { params: { path: { id }, query } })),
     rules: (id: Id) => call(client.GET('/api/v1/sensors/{id}/notification-rules', { params: { path: { id } } })),
@@ -178,6 +181,19 @@ export const api = {
     forceUpdate: (id: Id) => call(client.POST('/api/v1/dns-zones/{id}/force-update', { params: { path: { id } } })),
     record: (id: Id, recordId: Id, body: S['DnsRecordRequest']) =>
       call(client.PUT('/api/v1/dns-zones/{id}/records/{recordId}', { params: { path: { id, recordId } }, body })),
+    /** Records edited where they show (docs/fix-run1-plan.md §10.3 to §10.5), from the zone's zoneVersion. */
+    removeRecord: (id: Id, recordId: Id, zoneVersion: string) =>
+      call(
+        client.DELETE('/api/v1/dns-zones/{id}/records/{recordId}', {
+          params: { path: { id, recordId }, query: { zoneVersion } },
+        }),
+      ),
+    addRecord: (id: Id, body: S['DnsRecordAddRequest']) =>
+      call(client.POST('/api/v1/dns-zones/{id}/records', { params: { path: { id } }, body })),
+    accept: (id: Id, body: S['DnsRecordAcceptRequest']) =>
+      call(client.POST('/api/v1/dns-zones/{id}/records/accept', { params: { path: { id } }, body })),
+    lookup: (id: Id, body: S['DnsLookupRequest']) =>
+      call(client.POST('/api/v1/dns-zones/{id}/lookup', { params: { path: { id } }, body })),
     zoneLog: (id: Id, query: ListQuery) =>
       call(client.GET('/api/v1/dns-zones/{id}/log', { params: { path: { id }, query } })),
     log: (query: ListQuery) => call(client.GET('/api/v1/dns-zones/log', { params: { query } })),
@@ -754,6 +770,20 @@ export const api = {
   },
 
   /**
+   * A sensor's alarms (docs/fix-run1-plan.md §5.2, §5.6), servers' and routers' alike: the open ones and the last 50 that ended;
+   * acknowledging needs Monitoring: Acknowledge and a confirmation.
+   */
+  alarms: {
+    list: (id: Id) => call(client.GET('/api/v1/sensors/{id}/alarms', { params: { path: { id } } })),
+    acknowledge: (id: Id, alarmId: Id, body: S['SensorAlarmAcknowledgeRequest']) =>
+      call(
+        client.POST('/api/v1/sensors/{id}/alarms/{alarmId}/acknowledge', { params: { path: { id, alarmId } }, body }),
+      ),
+    acknowledgeAll: (id: Id, body: S['SensorAlarmAcknowledgeRequest']) =>
+      call(client.POST('/api/v1/sensors/{id}/alarms/acknowledge', { params: { path: { id } }, body })),
+  },
+
+  /**
    * Servers with an agent, Windows and Linux (docs/windows-sensor-plan.md §9.2; docs/linux-sensor-plan.md §10): the fleet
    * CanRead, requests CanWrite, tokens, the agent log, the downloads and the scripts Admin.
    */
@@ -797,10 +827,29 @@ export const api = {
     collect: (id: Id, sections: string[] = []) =>
       call(client.POST('/api/v1/agents/servers/{id}/collect', { params: { path: { id } }, body: { sections } })),
     sendLog: (id: Id) => call(client.POST('/api/v1/agents/servers/{id}/send-log', { params: { path: { id } } })),
-    settings: (id: Id, body: S['AgentServerSettings']) =>
+    /** A server's conditions and login warnings (docs/fix-run1-plan.md §5.3, §5.4); saving answers the server's detail. */
+    settings: (id: Id, body: S['ServerAlarmSettings']) =>
       call(client.PUT('/api/v1/agents/servers/{id}/settings', { params: { path: { id } }, body })),
+    getSettings: (id: Id) => call(client.GET('/api/v1/agents/servers/{id}/settings', { params: { path: { id } } })),
+    // --- Admin → Servers → Defaults (docs/fix-run1-plan.md §5.7): Servers: Manage -----------------------------------------
+    defaults: () => call(client.GET('/api/v1/agents/defaults')),
+    saveDefaults: (platform: S['AgentPlatform'], body: S['AgentSettingDefaultsRequest']) =>
+      call(client.PUT('/api/v1/agents/defaults/{platform}', { params: { path: { platform } }, body })),
+    previewDefaults: (platform: S['AgentPlatform'], body: S['AgentDefaultsApplyRequest']) =>
+      call(client.POST('/api/v1/agents/defaults/{platform}/preview', { params: { path: { platform } }, body })),
+    applyDefaults: (platform: S['AgentPlatform'], body: S['AgentDefaultsApplyRequest']) =>
+      call(client.POST('/api/v1/agents/defaults/{platform}/apply', { params: { path: { platform } }, body })),
     revoke: (id: Id, reason: string | null) =>
       call(client.POST('/api/v1/agents/servers/{id}/revoke', { params: { path: { id } }, body: { reason } })),
+    /** A reboot at the server's next allowed time (docs/fix-run1-plan.md §7.3); 409 with the reason when it isn't possible. Servers: Run. */
+    reboot: (id: Id, reason: string | null) =>
+      call(client.POST('/api/v1/agents/servers/{id}/reboot', { params: { path: { id } }, body: { reason } })),
+    /** Cancels the reboot that waits, a countdown included. Servers: Run. */
+    cancelReboot: (id: Id) =>
+      call(client.POST('/api/v1/agents/servers/{id}/reboot/cancel', { params: { path: { id } } })),
+    /** The agent updates itself to the version PNMT offers (§8.3), where the server allows it; 409 otherwise. Servers: Manage. */
+    updateAgent: (id: Id, version: string) =>
+      call(client.POST('/api/v1/agents/servers/{id}/agent-update', { params: { path: { id } }, body: { version } })),
     rejoinToken: (id: Id, validHours: number | null = null) =>
       call(client.POST('/api/v1/agents/servers/{id}/rejoin-token', { params: { path: { id } }, body: { validHours } })),
     tokens: (query: ListQuery & { state?: S['AgentJoinTokenState'] }) =>
@@ -872,6 +921,28 @@ export const api = {
     ) => call(client.GET('/api/v1/agents/script-runs', { params: { query } })),
     scriptRun: (id: Id) => call(client.GET('/api/v1/agents/script-runs/{id}', { params: { path: { id } } })),
     redactRun: (id: Id) => call(client.POST('/api/v1/agents/script-runs/{id}/redact', { params: { path: { id } } })),
+  },
+
+  /**
+   * Rollouts (docs/fix-run1-plan.md §8.4): many servers updated in waves, their agents or their Linux packages. Servers: Run; agent
+   * updates and their presets Servers: Manage too. `running` (Monitoring: View) feeds Admin → Servers' strip and the dashboard.
+   */
+  rollouts: {
+    list: (query: ListQuery & { kind?: S['RolloutKind']; state?: S['RolloutState'] }) =>
+      call(client.GET('/api/v1/rollouts', { params: { query } })),
+    running: () => call(client.GET('/api/v1/rollouts/running')),
+    preview: (body: S['RolloutRequest']) => call(client.POST('/api/v1/rollouts/preview', { body })),
+    create: (body: S['RolloutRequest']) => call(client.POST('/api/v1/rollouts', { body })),
+    get: (id: Id) => call(client.GET('/api/v1/rollouts/{id}', { params: { path: { id } } })),
+    pause: (id: Id) => call(client.POST('/api/v1/rollouts/{id}/pause', { params: { path: { id } } })),
+    resume: (id: Id) => call(client.POST('/api/v1/rollouts/{id}/resume', { params: { path: { id } } })),
+    stop: (id: Id) => call(client.POST('/api/v1/rollouts/{id}/stop', { params: { path: { id } } })),
+    retry: (id: Id) => call(client.POST('/api/v1/rollouts/{id}/retry', { params: { path: { id } } })),
+    presets: (kind?: S['RolloutKind']) => call(client.GET('/api/v1/rollouts/presets', { params: { query: { kind } } })),
+    createPreset: (body: S['RolloutPresetRequest']) => call(client.POST('/api/v1/rollouts/presets', { body })),
+    updatePreset: (id: Id, body: S['RolloutPresetRequest']) =>
+      call(client.PUT('/api/v1/rollouts/presets/{id}', { params: { path: { id } }, body })),
+    deletePreset: (id: Id) => call(client.DELETE('/api/v1/rollouts/presets/{id}', { params: { path: { id } } })),
   },
 
   /**
@@ -1469,6 +1540,8 @@ export const keys = {
   locationFields: ['location-fields'] as const,
   sensors: ['sensors'] as const,
   sensor: (id: Id) => ['sensor', id] as const,
+  /** Its alarms (docs/fix-run1-plan.md §5.6): under the sensor, so a change of the sensor refreshes them too. */
+  sensorAlarms: (id: Id) => ['sensor', id, 'alarms'] as const,
   /** An SSL certificate sensor's certificate and the certificates seen: under the sensor's key, refreshed with it. */
   certificate: (id: Id) => ['sensor', id, 'certificate'] as const,
   /** The private CAs (docs/ssl-certificate-plan.md §8.5). */
@@ -1498,10 +1571,14 @@ export const keys = {
   /** Servers with an agent, of every platform (docs/windows-sensor-plan.md §10; docs/linux-sensor-plan.md §11). */
   agents: ['agents'] as const,
   agentServer: (id: Id) => ['agents', 'server', id] as const,
+  agentDefaults: ['agents', 'defaults'] as const,
   /** A Linux server's OS updates (docs/linux-os-updates-plan.md §10.1): under the server's key, so its refreshes include them. */
   osUpdatesServer: (id: Id) => ['agents', 'server', id, 'os-updates'] as const,
   /** OS updates across the fleet: the dashboard's card, the advisory sources and texts (§10.3, §10.4). */
   osUpdates: ['os-updates'] as const,
+  /** Rollouts (docs/fix-run1-plan.md §8.4): the list, a rollout's page, the running ones, the presets. */
+  rollouts: ['rollouts'] as const,
+  rollout: (id: Id) => ['rollouts', id] as const,
   /** The SSH key manager (docs/linux-sensor-plan.md §11.4): the register, unregistered keys, removals, a user's keys. */
   sshKeys: ['ssh-keys'] as const,
   /** Diagnostics: sets, assignments and runs (docs/windows-sensor-plan.md §10.3). */
@@ -1606,6 +1683,10 @@ export function sensorRequest(s: S['SensorDetail'], patch: Partial<S['SensorRequ
       (patch.type ?? s.type) === 'SSL_CERTIFICATE' && s.certificate ? certificateRequest(s.certificate) : undefined,
     // An Advanced sensor's setting as it is (docs/advanced-sensor-plan.md §8.2); its rules and fields have endpoints of their own.
     advanced: (patch.type ?? s.type) === 'ADVANCED' && s.advanced ? { namesPeople: s.advanced.namesPeople } : undefined,
+    // What acknowledging writes (docs/fix-run1-plan.md §4.2), as it is.
+    acknowledgeable: s.acknowledgeable,
+    acknowledgeCode: s.acknowledgeCode,
+    acknowledgeMessage: s.acknowledgeMessage,
     ...patch,
   }
 }
@@ -1697,6 +1778,7 @@ export function ruleRequest(
     byEmail: r.byEmail,
     byPushover: r.byPushover,
     hours: r.hours ?? 'Always',
+    warnings: r.warnings,
     ...patch,
   }
 }

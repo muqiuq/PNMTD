@@ -38,6 +38,14 @@ namespace PNMTD.Models.Db
 
         public string ZoneFileContent { get; set; }
 
+        /// <summary>
+        /// The last check's answers per name and type (<see cref="Services.DnsZones.DnsZoneAnswers"/>), for accepting them and
+        /// for the answers the zone file lacks (docs/fix-run1-plan.md §10.4, §10.5).
+        /// </summary>
+        [AuditIgnore]
+        [Column(TypeName = "jsonb")]
+        public string? LastAnswers { get; set; }
+
         public Guid? HostId { get; set; }
 
         public virtual HostEntity? Host { get; set; }

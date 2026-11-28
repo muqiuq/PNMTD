@@ -2534,6 +2534,44 @@
       }
     },
     "/api/v1/agents/servers/{id}/settings": {
+      "get": {
+        "tags": [
+          "AgentServers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerAlarmSettings"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerAlarmSettings"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerAlarmSettings"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "AgentServers"
@@ -2553,17 +2591,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentServerSettings"
+                "$ref": "#/components/schemas/ServerAlarmSettings"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentServerSettings"
+                "$ref": "#/components/schemas/ServerAlarmSettings"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentServerSettings"
+                "$ref": "#/components/schemas/ServerAlarmSettings"
               }
             }
           },
@@ -3854,6 +3892,149 @@
         }
       }
     },
+    "/api/v1/agents/servers/{id}/reboot": {
+      "post": {
+        "tags": [
+          "AgentRemote"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerRebootRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerRebootRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerRebootRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRebootResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRebootResult"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRebootResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/servers/{id}/reboot/cancel": {
+      "post": {
+        "tags": [
+          "AgentRemote"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/agents/servers/{id}/agent-update": {
+      "post": {
+        "tags": [
+          "AgentRemote"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRemoteUpdateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRemoteUpdateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRemoteUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRemoteUpdateItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRemoteUpdateItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRemoteUpdateItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/mail/backfill": {
       "post": {
         "tags": [
@@ -4221,6 +4402,390 @@
                   "items": {
                     "$ref": "#/components/schemas/DebugAiResult"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sensors/{id}/alarms": {
+      "get": {
+        "tags": [
+          "SensorAlarms"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sensors/{id}/alarms/{alarmId}/acknowledge": {
+      "post": {
+        "tags": [
+          "SensorAlarms"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "alarmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAlarmAcknowledgeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAlarmAcknowledgeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAlarmAcknowledgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sensors/{id}/alarms/acknowledge": {
+      "post": {
+        "tags": [
+          "SensorAlarms"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAlarmAcknowledgeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAlarmAcknowledgeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAlarmAcknowledgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorAlarmsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/defaults": {
+      "get": {
+        "tags": [
+          "AgentDefaults"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentSettingDefaults"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentSettingDefaults"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentSettingDefaults"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/defaults/{platform}": {
+      "put": {
+        "tags": [
+          "AgentDefaults"
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentPlatform"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSettingDefaultsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSettingDefaultsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSettingDefaultsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSettingDefaults"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSettingDefaults"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSettingDefaults"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/defaults/{platform}/preview": {
+      "post": {
+        "tags": [
+          "AgentDefaults"
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentPlatform"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDefaultsApplyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDefaultsApplyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDefaultsApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDefaultsPreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDefaultsPreview"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDefaultsPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/defaults/{platform}/apply": {
+      "post": {
+        "tags": [
+          "AgentDefaults"
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentPlatform"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDefaultsApplyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDefaultsApplyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDefaultsApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDefaultsPreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDefaultsPreview"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDefaultsPreview"
                 }
               }
             }
@@ -12102,6 +12667,223 @@
               "text/plain": {
                 "schema": {
                   "$ref": "#/components/schemas/DnsRecord"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "DnsZones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zoneVersion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dns-zones/{id}/records": {
+      "post": {
+        "tags": [
+          "DnsZones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsRecordAddRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsRecordAddRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsRecordAddRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsRecord"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsRecord"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsRecord"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns-zones/{id}/records/accept": {
+      "post": {
+        "tags": [
+          "DnsZones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsRecordAcceptRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsRecordAcceptRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsRecordAcceptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsZoneDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsZoneDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsZoneDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns-zones/{id}/lookup": {
+      "post": {
+        "tags": [
+          "DnsZones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsLookupRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsLookupRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsLookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsLookupResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsLookupResult"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsLookupResult"
                 }
               }
             }
@@ -28786,6 +29568,590 @@
         }
       }
     },
+    "/api/v1/rollouts": {
+      "get": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RolloutKind"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RolloutState"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfRolloutItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfRolloutItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfRolloutItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Rollouts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/running": {
+      "get": {
+        "tags": [
+          "Rollouts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolloutItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolloutItem"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolloutItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/preview": {
+      "post": {
+        "tags": [
+          "Rollouts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPreview"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/{id}": {
+      "get": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/{id}/pause": {
+      "post": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/{id}/resume": {
+      "post": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/{id}/stop": {
+      "post": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/{id}/retry": {
+      "post": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/presets": {
+      "get": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RolloutKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolloutPresetItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolloutPresetItem"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolloutPresetItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Rollouts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutPresetRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutPresetRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutPresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPresetItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPresetItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPresetItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rollouts/presets/{id}": {
+      "put": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutPresetRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutPresetRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolloutPresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPresetItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPresetItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloutPresetItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Rollouts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/sensors": {
       "get": {
         "tags": [
@@ -29038,6 +30404,66 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/sensors/{id}/acknowledge": {
+      "post": {
+        "tags": [
+          "Sensors"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAcknowledgeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAcknowledgeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorAcknowledgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorDetail"
+                }
+              }
+            }
           }
         }
       }
@@ -36471,6 +37897,99 @@
           }
         }
       },
+      "AgentDefaultsApplyRequest": {
+        "required": [
+          "panels",
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "panels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DefaultsPanel"
+            }
+          },
+          "scope": {
+            "$ref": "#/components/schemas/DefaultsScope"
+          },
+          "locationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sensorIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "confirmed": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "AgentDefaultsChange": {
+        "required": [
+          "sensorId",
+          "host",
+          "name",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "host": {
+            "$ref": "#/components/schemas/Ref"
+          },
+          "name": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AgentDefaultsPreview": {
+        "required": [
+          "platform",
+          "servers",
+          "changes",
+          "applied"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/AgentPlatform"
+          },
+          "servers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentDefaultsChange"
+            }
+          },
+          "applied": {
+            "type": "boolean"
+          }
+        }
+      },
       "AgentDownloadFetchRequest": {
         "required": [
           "files"
@@ -37102,6 +38621,65 @@
           "Linux"
         ]
       },
+      "AgentRebootView": {
+        "required": [
+          "capable",
+          "rights",
+          "unavailable",
+          "allow",
+          "nextAt",
+          "nextText",
+          "pending"
+        ],
+        "type": "object",
+        "properties": {
+          "capable": {
+            "type": "boolean"
+          },
+          "rights": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RebootRightsSummary"
+              }
+            ]
+          },
+          "unavailable": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allow": {
+            "type": "string"
+          },
+          "nextAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pending": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PendingRebootView"
+              }
+            ]
+          }
+        }
+      },
       "AgentRejoinTokenRequest": {
         "required": [
           "validHours"
@@ -37144,6 +38722,155 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AgentRemoteUpdateItem": {
+        "required": [
+          "id",
+          "sensorId",
+          "fromVersion",
+          "toVersion",
+          "state",
+          "message",
+          "requestedByName",
+          "requestedAt",
+          "stateAt",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromVersion": {
+            "type": "string"
+          },
+          "toVersion": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentRemoteUpdateState"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedByName": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AgentRemoteUpdateRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentRemoteUpdateState": {
+        "enum": [
+          "Requested",
+          "Refused",
+          "Downloading",
+          "Verified",
+          "Installing",
+          "Updated",
+          "RolledBack",
+          "Failed",
+          "Lost"
+        ]
+      },
+      "AgentRemoteUpdateView": {
+        "required": [
+          "capable",
+          "allowed",
+          "unavailable",
+          "allow",
+          "version",
+          "current",
+          "last"
+        ],
+        "type": "object",
+        "properties": {
+          "capable": {
+            "type": "boolean"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "unavailable": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allow": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentRemoteUpdateItem"
+              }
+            ]
+          },
+          "last": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentRemoteUpdateItem"
+              }
+            ]
+          }
+        }
+      },
+      "AgentRemoteView": {
+        "required": [
+          "reboot",
+          "update"
+        ],
+        "type": "object",
+        "properties": {
+          "reboot": {
+            "$ref": "#/components/schemas/AgentRebootView"
+          },
+          "update": {
+            "$ref": "#/components/schemas/AgentRemoteUpdateView"
           }
         }
       },
@@ -37263,6 +38990,26 @@
               },
               {
                 "$ref": "#/components/schemas/OsUpdatesRightsSummary"
+              }
+            ]
+          },
+          "reboot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RebootRightsSummary"
+              }
+            ]
+          },
+          "remoteUpdate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RemoteUpdateRightsSummary"
               }
             ]
           }
@@ -37890,7 +39637,7 @@
             ]
           },
           "settings": {
-            "$ref": "#/components/schemas/AgentServerSettings"
+            "$ref": "#/components/schemas/ServerAlarmSettings"
           },
           "recentProblems": {
             "type": "array",
@@ -37949,6 +39696,26 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "remote": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentRemoteView"
+              }
+            ]
+          },
+          "rollout": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RolloutRef"
+              }
+            ]
           }
         }
       },
@@ -38152,40 +39919,68 @@
           }
         }
       },
-      "AgentServerSettings": {
+      "AgentSettingDefaults": {
         "required": [
-          "adminLoginEvents",
-          "failedLoginEvents",
-          "failedLoginThreshold",
-          "criticalEvents"
+          "platform",
+          "alarms",
+          "osUpdatesEnabled",
+          "highRiskEvents",
+          "updateFailedEvents",
+          "changedAt",
+          "changedByName"
         ],
         "type": "object",
         "properties": {
-          "adminLoginEvents": {
+          "platform": {
+            "$ref": "#/components/schemas/AgentPlatform"
+          },
+          "alarms": {
+            "$ref": "#/components/schemas/ServerAlarmSettings"
+          },
+          "osUpdatesEnabled": {
             "type": "boolean"
           },
-          "failedLoginEvents": {
+          "highRiskEvents": {
             "type": "boolean"
           },
-          "failedLoginThreshold": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "criticalEvents": {
+          "updateFailedEvents": {
             "type": "boolean"
           },
-          "keyAddedEvents": {
+          "changedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "changedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AgentSettingDefaultsRequest": {
+        "required": [
+          "alarms"
+        ],
+        "type": "object",
+        "properties": {
+          "alarms": {
+            "$ref": "#/components/schemas/ServerAlarmSettings"
+          },
+          "osUpdatesEnabled": {
             "type": "boolean",
             "default": true
           },
-          "securityUpdateEvents": {
+          "highRiskEvents": {
             "type": "boolean",
-            "default": false
+            "default": true
           },
-          "securityUpdateDays": {
-            "type": "integer",
-            "format": "int32",
-            "default": 7
+          "updateFailedEvents": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -38956,6 +40751,13 @@
           "Succeeded",
           "Failed",
           "Cancelled"
+        ]
+      },
+      "AlarmLevel": {
+        "enum": [
+          "Off",
+          "Warning",
+          "Failure"
         ]
       },
       "AppArmorInfo": {
@@ -41118,6 +42920,9 @@
               "null",
               "string"
             ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CodeKind"
           }
         }
       },
@@ -42015,6 +43820,11 @@
           },
           "days": {
             "$ref": "#/components/schemas/UptimeSeries"
+          },
+          "warning": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -43125,6 +44935,11 @@
           "disabled": {
             "type": "integer",
             "format": "int32"
+          },
+          "warning": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -43396,7 +45211,8 @@
           "Failing",
           "NoData",
           "Off",
-          "Missing"
+          "Missing",
+          "Warning"
         ]
       },
       "BoardTimeFormat": {
@@ -44830,6 +46646,14 @@
             ]
           }
         }
+      },
+      "CodeKind": {
+        "enum": [
+          "Success",
+          "Warning",
+          "Failure"
+        ],
+        "default": "Success"
       },
       "Confidence": {
         "enum": [
@@ -49650,6 +51474,11 @@
                 "$ref": "#/components/schemas/LocationRef"
               }
             ]
+          },
+          "warningCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -50193,6 +52022,20 @@
             "format": "uuid"
           }
         }
+      },
+      "DefaultsPanel": {
+        "enum": [
+          "Conditions",
+          "Logins",
+          "OsUpdates"
+        ]
+      },
+      "DefaultsScope": {
+        "enum": [
+          "All",
+          "Location",
+          "Selection"
+        ]
       },
       "DefenderInfo": {
         "required": [
@@ -50773,6 +52616,59 @@
           }
         }
       },
+      "DnsAnswerItem": {
+        "required": [
+          "value",
+          "priority",
+          "inZoneFile",
+          "extra"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "priority": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "inZoneFile": {
+            "type": "boolean"
+          },
+          "extra": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DnsAnswerSetItem": {
+        "required": [
+          "name",
+          "recordType",
+          "failed",
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "recordType": {
+            "$ref": "#/components/schemas/DnsZoneResourceType"
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsAnswerItem"
+            }
+          }
+        }
+      },
       "DnsLogEntry": {
         "required": [
           "id",
@@ -50810,6 +52706,60 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "DnsLookupRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DnsZoneResourceType"
+              }
+            ]
+          }
+        }
+      },
+      "DnsLookupResult": {
+        "required": [
+          "name",
+          "type",
+          "failed",
+          "error",
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DnsZoneResourceType"
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsAnswerItem"
+            }
           }
         }
       },
@@ -50857,7 +52807,9 @@
           "isMatch",
           "ignore",
           "failuresInARow",
-          "updated"
+          "updated",
+          "priority",
+          "actualPriority"
         ],
         "type": "object",
         "properties": {
@@ -50900,6 +52852,99 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "priority": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "actualPriority": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DnsRecordAcceptRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DnsZoneResourceType"
+              }
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "zoneVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "values": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DnsRecordAddRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DnsZoneResourceType"
+              }
+            ]
+          },
+          "ttl": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "zoneVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -50921,7 +52966,29 @@
         "type": "object",
         "properties": {
           "ignore": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "ttl": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "zoneVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -50998,7 +53065,11 @@
           "lastChecked",
           "nextCheck",
           "zoneFileContent",
-          "records"
+          "records",
+          "zoneVersion",
+          "defaultTtl",
+          "answersChecked",
+          "answers"
         ],
         "type": "object",
         "properties": {
@@ -51056,6 +53127,26 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DnsRecord"
+            }
+          },
+          "zoneVersion": {
+            "type": "string"
+          },
+          "defaultTtl": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "answersChecked": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsAnswerSetItem"
             }
           }
         }
@@ -51143,7 +53234,8 @@
         "enum": [
           "NEW_ENTRY",
           "REMOVED_ENTRY",
-          "ENTRY_DISCREPANCY"
+          "ENTRY_DISCREPANCY",
+          "ENTRY_ACCEPTED"
         ]
       },
       "DnsZoneRequest": {
@@ -51181,6 +53273,7 @@
           "SOA",
           "PTR",
           "SRV",
+          "CAA",
           "NS"
         ]
       },
@@ -51357,6 +53450,9 @@
           },
           "hostName": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CodeKind"
           }
         }
       },
@@ -52216,6 +54312,23 @@
               "null",
               "string"
             ]
+          },
+          "pendingReboot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PendingReboot"
+              }
+            ]
+          },
+          "nextRebootAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -52271,6 +54384,11 @@
           "disabled": {
             "type": "integer",
             "format": "int32"
+          },
+          "warning": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -52507,7 +54625,8 @@
           "Ok",
           "Failing",
           "NoData",
-          "Disabled"
+          "Disabled",
+          "Warning"
         ]
       },
       "HoursPeriod": {
@@ -54338,7 +56457,8 @@
           "Details",
           "Use",
           "Instruct",
-          "Message"
+          "Message",
+          "Acknowledge"
         ]
       },
       "LicenseActivation": {
@@ -59824,6 +61944,11 @@
           "own": {
             "type": "integer",
             "format": "int32"
+          },
+          "warning": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -60163,6 +62288,50 @@
             ]
           }
         }
+      },
+      "LoginAlarmSettings": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AlarmLevel"
+          },
+          "successful": {
+            "type": "boolean"
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoginGroup"
+            }
+          },
+          "adminsOnly": {
+            "type": "boolean"
+          },
+          "exceptAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exceptNetworks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LoginGroup": {
+        "enum": [
+          "Remote",
+          "Console",
+          "Network",
+          "Elevation",
+          "FileTransfer"
+        ]
       },
       "LoginRequest": {
         "type": "object",
@@ -64206,7 +66375,8 @@
           "scriptDifferences",
           "warnings",
           "scriptOptions",
-          "differences"
+          "differences",
+          "logins"
         ],
         "type": "object",
         "properties": {
@@ -64406,6 +66576,9 @@
               "$ref": "#/components/schemas/MikrotikScriptDifference"
             }
           },
+          "logins": {
+            "$ref": "#/components/schemas/RouterLoginAlarmSettings"
+          },
           "lastExportAt": {
             "type": [
               "null",
@@ -64473,6 +66646,20 @@
                 "$ref": "#/components/schemas/ReleaseSeverity"
               }
             ]
+          },
+          "lastPollMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "nextPollAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -64519,6 +66706,16 @@
           },
           "diagnostics": {
             "type": "boolean"
+          },
+          "logins": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RouterLoginAlarmSettings"
+              }
+            ]
           }
         }
       },
@@ -67356,6 +69553,20 @@
             "items": {
               "$ref": "#/components/schemas/NotificationRuleReach"
             }
+          },
+          "warningsUnsentCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "warningsUnsent": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NotificationMatrixRow"
+            }
           }
         }
       },
@@ -67697,6 +69908,10 @@
               "null",
               "string"
             ]
+          },
+          "warnings": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -67748,6 +69963,10 @@
           },
           "recipientKind": {
             "$ref": "#/components/schemas/NotificationRecipientKind"
+          },
+          "warnings": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -67812,6 +70031,9 @@
           },
           "hours": {
             "$ref": "#/components/schemas/NotificationHours"
+          },
+          "warnings": {
+            "type": "boolean"
           }
         }
       },
@@ -71577,6 +73799,35 @@
           }
         }
       },
+      "PagedOfRolloutItem": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolloutItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PagedOfSensorListItem": {
         "required": [
           "items",
@@ -71973,6 +74224,90 @@
           }
         }
       },
+      "PendingReboot": {
+        "required": [
+          "requestId",
+          "at",
+          "by",
+          "requestedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PendingRebootView": {
+        "required": [
+          "requestId",
+          "at",
+          "atText",
+          "by",
+          "requestedAt",
+          "reason",
+          "startedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atText": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "PersonProfile": {
         "required": [
           "email",
@@ -72356,6 +74691,9 @@
               ],
               "format": "double"
             }
+          },
+          "state": {
+            "$ref": "#/components/schemas/SensorState"
           }
         }
       },
@@ -72433,6 +74771,35 @@
             ]
           },
           "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RebootRightsSummary": {
+        "required": [
+          "allowed",
+          "anytime",
+          "at",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "anytime": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
             "type": "array",
             "items": {
               "type": "string"
@@ -74259,6 +76626,17 @@
           }
         }
       },
+      "RemoteUpdateRightsSummary": {
+        "required": [
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        }
+      },
       "ResponsibilityBrief": {
         "required": [
           "id",
@@ -75697,6 +78075,997 @@
           }
         }
       },
+      "RolloutCounts": {
+        "required": [
+          "total",
+          "done",
+          "running",
+          "waiting",
+          "failed",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "done": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "running": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RolloutDetail": {
+        "required": [
+          "rollout",
+          "options",
+          "servers",
+          "windowsVersion",
+          "linuxVersion",
+          "targets",
+          "timeline",
+          "canAct"
+        ],
+        "type": "object",
+        "properties": {
+          "rollout": {
+            "$ref": "#/components/schemas/RolloutItem"
+          },
+          "options": {
+            "$ref": "#/components/schemas/RolloutOptions"
+          },
+          "servers": {
+            "$ref": "#/components/schemas/RolloutServers"
+          },
+          "windowsVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linuxVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolloutTargetView"
+            }
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolloutLogItem"
+            }
+          },
+          "canAct": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RolloutItem": {
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "state",
+          "version",
+          "mode",
+          "counts",
+          "createdByName",
+          "createdAt",
+          "startAt",
+          "startedAt",
+          "endedAt",
+          "estimatedEnd",
+          "needsPerson",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RolloutKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RolloutState"
+          },
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OsUpgradeMode"
+              }
+            ]
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RolloutCounts"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "estimatedEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "needsPerson": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RolloutKind": {
+        "enum": [
+          "AgentUpdate",
+          "OsUpdate"
+        ]
+      },
+      "RolloutLogItem": {
+        "required": [
+          "at",
+          "kind",
+          "message",
+          "sensorId"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RolloutLogKind"
+          },
+          "message": {
+            "type": "string"
+          },
+          "sensorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "RolloutLogKind": {
+        "enum": [
+          "Info",
+          "Server",
+          "Problem",
+          "Person"
+        ]
+      },
+      "RolloutOffline": {
+        "enum": [
+          "Skip",
+          "WaitUntilEnd",
+          "WaitHours"
+        ],
+        "default": "WaitUntilEnd"
+      },
+      "RolloutOnFailure": {
+        "enum": [
+          "Pause",
+          "GoOn"
+        ],
+        "default": "Pause"
+      },
+      "RolloutOptions": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/RolloutOrder"
+          },
+          "canary": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "waveSize": {
+            "type": "integer",
+            "format": "int32",
+            "default": 5
+          },
+          "wavePercent": {
+            "type": "boolean",
+            "default": false
+          },
+          "concurrency": {
+            "type": "integer",
+            "format": "int32",
+            "default": 2
+          },
+          "pauseMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 10
+          },
+          "window": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RolloutWindow"
+              }
+            ]
+          },
+          "backMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 5
+          },
+          "stableMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 10
+          },
+          "stateCheck": {
+            "type": "boolean",
+            "default": true
+          },
+          "servicesCheck": {
+            "type": "boolean",
+            "default": true
+          },
+          "diagnosticsCheck": {
+            "type": "boolean",
+            "default": false
+          },
+          "reboot": {
+            "$ref": "#/components/schemas/RolloutReboot"
+          },
+          "onlyWhenNeeded": {
+            "type": "boolean",
+            "default": false
+          },
+          "checksAfterReboot": {
+            "type": "boolean",
+            "default": true
+          },
+          "warningsFail": {
+            "type": "boolean",
+            "default": false
+          },
+          "stopAfter": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "stopAfterPercent": {
+            "type": "boolean",
+            "default": false
+          },
+          "onFailure": {
+            "$ref": "#/components/schemas/RolloutOnFailure"
+          },
+          "offline": {
+            "$ref": "#/components/schemas/RolloutOffline"
+          },
+          "offlineHours": {
+            "type": "integer",
+            "format": "int32",
+            "default": 4
+          },
+          "retry": {
+            "type": "boolean",
+            "default": false
+          },
+          "quiet": {
+            "type": "boolean",
+            "default": true
+          },
+          "quietMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 30
+          },
+          "report": {
+            "type": "boolean",
+            "default": true
+          },
+          "mode": {
+            "$ref": "#/components/schemas/OsUpgradeMode"
+          },
+          "listsFirst": {
+            "type": "boolean",
+            "default": true
+          },
+          "includeRemovals": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "RolloutOrder": {
+        "enum": [
+          "LeastImportantFirst",
+          "ByLocation",
+          "AsListed"
+        ],
+        "default": "LeastImportantFirst"
+      },
+      "RolloutOsFilter": {
+        "enum": [
+          "Pending",
+          "Security",
+          "HighRisk"
+        ],
+        "default": "Pending"
+      },
+      "RolloutPresetItem": {
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "options",
+          "isDefault",
+          "changedAt",
+          "changedByName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RolloutKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/RolloutOptions"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RolloutPresetRequest": {
+        "required": [
+          "kind",
+          "name",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RolloutKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/RolloutOptions"
+          }
+        }
+      },
+      "RolloutPreview": {
+        "required": [
+          "kind",
+          "name",
+          "windowsVersion",
+          "linuxVersion",
+          "mode",
+          "waves",
+          "skipped",
+          "estimateMinutes",
+          "options",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RolloutKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "windowsVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linuxVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OsUpgradeMode"
+              }
+            ]
+          },
+          "waves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolloutPreviewWave"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolloutPreviewServer"
+            }
+          },
+          "estimateMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "options": {
+            "$ref": "#/components/schemas/RolloutOptions"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RolloutPreviewServer": {
+        "required": [
+          "sensorId",
+          "name",
+          "platform",
+          "location",
+          "importance",
+          "connected",
+          "timeZone",
+          "from",
+          "to",
+          "packages",
+          "security",
+          "removals",
+          "removalsHash",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/AgentPlatform"
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "importance": {
+            "$ref": "#/components/schemas/Importance"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "packages": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "security": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "removals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removalsHash": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RolloutPreviewWave": {
+        "required": [
+          "number",
+          "label",
+          "servers"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "label": {
+            "type": "string"
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolloutPreviewServer"
+            }
+          }
+        }
+      },
+      "RolloutReboot": {
+        "enum": [
+          "Never",
+          "NextAllowed",
+          "AsSoonAsAllowed"
+        ],
+        "default": "Never"
+      },
+      "RolloutRef": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RolloutKind"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RolloutTargetState"
+          }
+        }
+      },
+      "RolloutRequest": {
+        "required": [
+          "kind",
+          "name",
+          "servers"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RolloutKind"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servers": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RolloutServers"
+              }
+            ]
+          },
+          "options": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RolloutOptions"
+              }
+            ]
+          },
+          "presetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "startAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "RolloutServers": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "platforms": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AgentPlatform"
+            }
+          },
+          "locationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "importances": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Importance"
+            }
+          },
+          "outdatedOnly": {
+            "type": "boolean",
+            "default": true
+          },
+          "osFilter": {
+            "$ref": "#/components/schemas/RolloutOsFilter"
+          },
+          "excluded": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "RolloutState": {
+        "enum": [
+          "Scheduled",
+          "Running",
+          "Paused",
+          "Stopped",
+          "Done"
+        ]
+      },
+      "RolloutTargetState": {
+        "enum": [
+          "Waiting",
+          "Lists",
+          "Requested",
+          "Downloading",
+          "Installing",
+          "Running",
+          "Stable",
+          "Checking",
+          "Rebooting",
+          "Done",
+          "Skipped",
+          "Offline",
+          "Refused",
+          "RolledBack",
+          "Failed"
+        ]
+      },
+      "RolloutTargetView": {
+        "required": [
+          "id",
+          "sensorId",
+          "name",
+          "platform",
+          "wave",
+          "position",
+          "state",
+          "stateAt",
+          "reason",
+          "failure",
+          "leftSeconds",
+          "startedAt",
+          "endedAt",
+          "fromVersion",
+          "toVersion",
+          "lastLog",
+          "runId",
+          "outcome",
+          "packages",
+          "upgraded",
+          "installed",
+          "removed",
+          "rebootNeeded",
+          "servicesToRestart",
+          "reboot"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/AgentPlatform"
+          },
+          "wave": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RolloutTargetState"
+          },
+          "stateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "failure": {
+            "type": "boolean"
+          },
+          "leftSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fromVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastLog": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "runId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OsUpdateState"
+              }
+            ]
+          },
+          "packages": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "upgraded": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "installed": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rebootNeeded": {
+            "type": "boolean"
+          },
+          "servicesToRestart": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reboot": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RolloutWindow": {
+        "required": [
+          "from",
+          "to",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "RotateTokensRequest": {
         "type": "object",
         "properties": {
@@ -75830,6 +79199,49 @@
             ]
           }
         }
+      },
+      "RouterLoginAlarmSettings": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AlarmLevel"
+          },
+          "successful": {
+            "type": "boolean"
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "ways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouterLoginWay"
+            }
+          },
+          "exceptAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exceptNetworks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RouterLoginWay": {
+        "enum": [
+          "Winbox",
+          "WebFig",
+          "Api",
+          "Ssh",
+          "Telnet",
+          "Ftp",
+          "Console"
+        ]
       },
       "RouterUserItem": {
         "required": [
@@ -76528,6 +79940,137 @@
           "HmacSha1_64"
         ]
       },
+      "SensorAcknowledgeRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SensorAlarmAcknowledgeRequest": {
+        "required": [
+          "note",
+          "confirmed"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SensorAlarmItem": {
+        "required": [
+          "id",
+          "kind",
+          "level",
+          "code",
+          "message",
+          "raisedAt",
+          "lastSeenAt",
+          "count",
+          "endedAt",
+          "endedBy",
+          "acknowledgedByName",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/AlarmLevel"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "acknowledgedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SensorAlarmsView": {
+        "required": [
+          "sensorId",
+          "open",
+          "ended"
+        ],
+        "type": "object",
+        "properties": {
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensorAlarmItem"
+            }
+          },
+          "ended": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensorAlarmItem"
+            }
+          }
+        }
+      },
       "SensorCounts": {
         "required": [
           "ok",
@@ -76557,6 +80100,11 @@
           "disabled": {
             "type": "integer",
             "format": "int32"
+          },
+          "warning": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           },
           "total": {
             "type": "integer",
@@ -76798,6 +80346,19 @@
             "items": {
               "$ref": "#/components/schemas/LinkedItemSummary"
             }
+          },
+          "acknowledgeable": {
+            "type": "boolean",
+            "default": false
+          },
+          "acknowledgeCode": {
+            "type": "integer",
+            "format": "int32",
+            "default": 201
+          },
+          "acknowledgeMessage": {
+            "type": "string",
+            "default": "Acknowledged"
           }
         }
       },
@@ -77066,6 +80627,25 @@
                 "$ref": "#/components/schemas/AdvancedSensorRequest"
               }
             ]
+          },
+          "acknowledgeable": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "acknowledgeCode": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "acknowledgeMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -77075,7 +80655,8 @@
           "Failing",
           "NoData",
           "Ignored",
-          "Disabled"
+          "Disabled",
+          "Warning"
         ]
       },
       "SensorSummary": {
@@ -77195,6 +80776,76 @@
             "type": "boolean"
           },
           "usesInterval": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ServerAlarmSettings": {
+        "type": "object",
+        "properties": {
+          "failedLogins": {
+            "$ref": "#/components/schemas/AlarmLevel"
+          },
+          "failedLoginThreshold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "criticalEntries": {
+            "$ref": "#/components/schemas/AlarmLevel"
+          },
+          "keyAdded": {
+            "$ref": "#/components/schemas/AlarmLevel"
+          },
+          "securityUpdates": {
+            "$ref": "#/components/schemas/AlarmLevel"
+          },
+          "securityUpdateDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "adminLogins": {
+            "type": "boolean"
+          },
+          "logins": {
+            "$ref": "#/components/schemas/LoginAlarmSettings"
+          }
+        }
+      },
+      "ServerRebootRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ServerRebootResult": {
+        "required": [
+          "requestId",
+          "at",
+          "atText",
+          "anytime"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atText": {
+            "type": "string"
+          },
+          "anytime": {
             "type": "boolean"
           }
         }
@@ -79473,6 +83124,9 @@
               "number"
             ],
             "format": "double"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CodeKind"
           }
         }
       },
@@ -79497,6 +83151,9 @@
           },
           "description": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CodeKind"
           }
         }
       },
@@ -84979,10 +88636,19 @@
       "name": "AgentScripts"
     },
     {
+      "name": "AgentRemote"
+    },
+    {
       "name": "Ai"
     },
     {
       "name": "DebugAi"
+    },
+    {
+      "name": "SensorAlarms"
+    },
+    {
+      "name": "AgentDefaults"
     },
     {
       "name": "AuditLog"
@@ -85142,6 +88808,9 @@
     },
     {
       "name": "ResponsibilityMap"
+    },
+    {
+      "name": "Rollouts"
     },
     {
       "name": "Sensors"

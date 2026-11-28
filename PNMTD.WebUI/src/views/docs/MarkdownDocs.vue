@@ -51,8 +51,12 @@ const diagrams = [
     note: 'States and what moves between them.',
     source: `stateDiagram-v2
   [*] --> OK
-  OK --> Failing: code ≥ 400
-  Failing --> OK: code < 400
+  OK --> Warning: code 900–999
+  OK --> Failing: code 400–899 or ≥ 1000
+  Warning --> Failing: code 400–899 or ≥ 1000
+  Failing --> Warning: code 900–999
+  Warning --> OK: code 0–399
+  Failing --> OK: code 0–399
   Failing --> Silent: no event
   Silent --> OK: event`,
   },

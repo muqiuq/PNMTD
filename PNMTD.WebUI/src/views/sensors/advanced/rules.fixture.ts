@@ -114,6 +114,9 @@ export function sensor(a: S['AdvancedSensorDetail'] = advanced()): S['SensorDeta
     children: [],
     integration: null,
     advanced: a,
+    acknowledgeable: false,
+    acknowledgeCode: 201,
+    acknowledgeMessage: 'Acknowledged',
   }
 }
 

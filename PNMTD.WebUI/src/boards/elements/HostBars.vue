@@ -6,7 +6,9 @@ import type { BoardElement, BoardElementData } from '../types'
 
 /** Hosts with their 30-day uptime and their 90-day bar (§7.1), as rows or tiles. */
 defineProps<{ element: BoardElement; data: BoardElementData; fit: boolean }>()
-const tone = (state: string) => (state === 'Failing' ? 'fail' : state === 'Ok' ? 'ok' : 'none')
+/** Failing red, Warning amber (docs/fix-run1-plan.md §3.3), OK green. */
+const tone = (state: string) =>
+  state === 'Failing' ? 'fail' : state === 'Warning' ? 'warn' : state === 'Ok' ? 'ok' : 'none'
 </script>
 
 <template>

@@ -1,21 +1,28 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import Message from 'primevue/message'
-import { computed, ref } from 'vue'
+import Tag from 'primevue/tag'
+import { computed, ref, toRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { S } from '@/api/resources'
 import RelativeTime from '@/components/RelativeTime.vue'
+import { useNow } from '@/composables/useNow'
 import AcknowledgeDifferencesDialog from './AcknowledgeDifferencesDialog.vue'
 import { formatDuration, formatPercent } from '@/format'
 import { formatBytes } from '@/format/bytes'
+import { openSeverity, toAcknowledgeText } from '../alarms/alarmsFormat'
+import { useSensorAlarms } from '../alarms/useSensorAlarms'
 import { nextBackupAt } from './backupSchedule'
 import { modeLabel } from './mikrotikDraft'
+import { connectionText, durationText, pollLabel } from './pollInterval'
 
 /**
  * A router at a glance (docs/mikrotik-plan.md §11.1): RouterOS and its channel with an available
  * update, the model and serial number, uptime, CPU, memory, storage, firmware, the last poll and
  * the last error, and the server's warnings. A difference from the join script can be acknowledged
  * as intended here too (docs/mikrotik-join-options-plan.md §4.2): the dialog lists what the strip doesn't.
+ * The poll (docs/fix-run1-plan.md §6.1): how long the last one took, when the next comes, and that each
+ * connects over SSH; the open alarms to acknowledge (§6.2), linked to the Events tab.
  */
 const props = withDefaults(defineProps<{ sensor: S['SensorDetail']; canWrite?: boolean; isAdmin?: boolean }>(), {
   canWrite: false,
@@ -28,6 +35,10 @@ const r = computed(() => m.value.resources)
 const used = (free: number | null | undefined, total: number | null | undefined) =>
   free != null && total ? (total - free) / total : null
 const uptime = computed(() => (r.value?.uptimeSeconds != null ? formatDuration(r.value.uptimeSeconds * 1000) : null))
+const took = computed(() => durationText(m.value.lastPollMilliseconds))
+const now = useNow()
+const nextDue = computed(() => !!m.value.nextPollAt && new Date(m.value.nextPollAt).getTime() <= now.value)
+const { open: alarms } = useSensorAlarms(toRef(() => props.sensor.id))
 </script>
 
 <template>
@@ -125,13 +136,30 @@ const uptime = computed(() => (r.value?.uptimeSeconds != null ? formatDuration(r
       <div>
         <dt>Last poll</dt>
         <dd>
-          <RelativeTime :value="m.lastPollAt" />
+          <RelativeTime :value="m.lastPollAt" /><span v-if="took" class="muted small"> · took {{ took }}</span>
           <div class="muted small">
             {{ modeLabel(m.mode)
             }}<template v-if="m.address">
               · <span class="mono">{{ m.address }}</span></template
             >
           </div>
+        </dd>
+      </div>
+      <div>
+        <dt>Next poll</dt>
+        <dd>
+          <template v-if="!m.nextPollAt">off</template>
+          <template v-else-if="nextDue">due</template>
+          <RelativeTime v-else :value="m.nextPollAt" />
+          <div class="muted small">{{ pollLabel(sensor.interval) }} · {{ connectionText(m.mode) }}</div>
+        </dd>
+      </div>
+      <div v-if="alarms.length">
+        <dt>Alarms</dt>
+        <dd>
+          <RouterLink :to="{ name: 'sensor', params: { id: sensor.id } }">
+            <Tag :value="toAcknowledgeText(alarms.length)" :severity="openSeverity(alarms)" icon="pi pi-bell" />
+          </RouterLink>
         </dd>
       </div>
     </dl>

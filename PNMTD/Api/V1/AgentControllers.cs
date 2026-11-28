@@ -74,11 +74,19 @@ public sealed class AgentServersController(AgentServerService servers, SshKeySer
     [Audit(AuditEvents.AgentLogRequested)]
     public async Task<ActionResult<AgentLogFile>> SendLog(Guid id, CancellationToken ct) => await servers.SendLogAsync(id, ct);
 
-    /// <summary>The server's event switches (§4.7, §4.8). Audit-logged.</summary>
+    /// <summary>The server's conditions and login warnings (docs/fix-run1-plan.md §5.3, §5.4).</summary>
+    [HttpGet("{id:guid}/settings")]
+    [RequireRight(Area.Monitoring, Level.View)]
+    public async Task<ActionResult<Alarms.ServerAlarmSettings>> GetSettings(Guid id, CancellationToken ct) => await servers.SettingsAsync(id, ct);
+
+    /// <summary>
+    /// Saves the server's conditions and login warnings (docs/fix-run1-plan.md §5.3, §5.4): a condition switched off ends its open
+    /// alarms. Audit-logged.
+    /// </summary>
     [HttpPut("{id:guid}/settings")]
     [RequireRight(Area.Monitoring, Level.Edit)]
     [Audit(AuditEvents.AgentSettingsChanged)]
-    public async Task<ActionResult<AgentServerDetail>> Settings(Guid id, AgentServerSettings request, CancellationToken ct) =>
+    public async Task<ActionResult<AgentServerDetail>> Settings(Guid id, Alarms.ServerAlarmSettings request, CancellationToken ct) =>
         await servers.SettingsAsync(id, request, ct);
 
     /// <summary>Revokes the agent's key and closes its connection (§3.4); the sensor and its history stay. Audit-logged.</summary>

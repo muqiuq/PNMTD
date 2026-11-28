@@ -6,7 +6,8 @@ import { useSession } from '@/stores/session'
 
 /**
  * One row of health (§5.5): the overall state as a coloured bar, then explicit counts, including what
- * v0.12 never showed (uplink, background tasks, DNS, the mailbox). Every tile opens its list.
+ * v0.12 never showed (uplink, background tasks, DNS, the mailbox). Every tile opens its list. Warnings are amber, after the
+ * failures (docs/fix-run1-plan.md §3.3).
  */
 const props = defineProps<{ summary: S['DashboardSummary'] }>()
 const session = useSession()
@@ -18,21 +19,31 @@ const degraded = computed(
     props.summary.tasks.late > 0 ||
     props.summary.dns.mismatch > 0,
 )
-const tone = computed(() => (failingSensors.value > 0 ? 'fail' : degraded.value ? 'warn' : 'ok'))
+const warningSensors = computed(() => props.summary.sensors.warning ?? 0)
+const tone = computed(() =>
+  failingSensors.value > 0 ? 'fail' : warningSensors.value > 0 || degraded.value ? 'warn' : 'ok',
+)
 const headline = computed(() => {
   const h = props.summary.hosts
   if (h.failing > 0) {
     return `${h.failing} host${h.failing === 1 ? '' : 's'} failing`
   }
+  if (h.warning > 0) {
+    return `${h.warning} host${h.warning === 1 ? '' : 's'} warning`
+  }
   return degraded.value ? 'Hosts OK, health degraded' : `All ${h.total - h.disabled} hosts OK`
 })
+/** The hosts list filtered to the worst state there is. */
+const hostsQuery = computed(() =>
+  props.summary.hosts.failing ? { state: 'Failing' } : props.summary.hosts.warning ? { state: 'Warning' } : {},
+)
 const admin = computed(() => session.can('System', 'Manage'))
 const tasks = computed(() => props.summary.tasks)
 </script>
 
 <template>
   <section class="summary panel" :class="`tone-${tone}`" aria-label="Summary">
-    <RouterLink :to="{ name: 'hosts', query: summary.hosts.failing ? { state: 'Failing' } : {} }" class="tile headline">
+    <RouterLink :to="{ name: 'hosts', query: hostsQuery }" class="tile headline">
       <span class="big">{{ headline }}</span>
       <span class="muted">{{ summary.hosts.total }} hosts · {{ summary.hosts.disabled }} off</span>
     </RouterLink>
@@ -41,6 +52,7 @@ const tasks = computed(() => props.summary.tasks)
       <span class="counts">
         <span class="ok">{{ summary.sensors.ok }} ok</span>
         <span :class="{ fail: summary.sensors.failing }">{{ summary.sensors.failing }} failing</span>
+        <span v-if="warningSensors" class="warn">{{ warningSensors }} warning</span>
         <span>{{ summary.sensors.noData }} no data</span>
         <span>{{ summary.sensors.ignored }} ignored</span>
         <span>{{ summary.sensors.disabled }} off</span>

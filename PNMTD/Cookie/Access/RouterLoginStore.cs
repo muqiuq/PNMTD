@@ -15,7 +15,9 @@ public sealed record RouterUserItem(string Name, string? Group, bool Admin, bool
 /// A router's logins (docs/cookie-access-plan.md §4.2), from each poll's read of its log: stored in <c>agent_logins</c> with the
 /// channel <c>routeros</c>, a line read twice once, failures aggregated per account, source and way per 10 minutes, a logout as
 /// its login's end. Also the router's users and who is logged in now, PNMTD's address as the router sees it (the poll's own
-/// session), and whether lines may be missing. Every router's, watched or not; <see cref="AccessWatch"/> then looks at the new ones.
+/// session), and whether lines may be missing. Every router's, watched or not; <see cref="AccessWatch"/> then looks at the new ones,
+/// and <see cref="Mikrotik.RouterLoginAlarms"/> raises the router's login warnings from the new and grown ones (docs/fix-run1-plan.md
+/// §6.2), before the poll writes its condition.
 /// </summary>
 public sealed class RouterLoginStore(IDbContextFactory<PnmtdDbContext> dbs, AccessWatch watch, ILogger<RouterLoginStore> logger)
 {
@@ -51,6 +53,8 @@ public sealed class RouterLoginStore(IDbContextFactory<PnmtdDbContext> dbs, Acce
             return [];
         }
         var utcNow = Clock.UtcNow;
+        // The first read of the log is its history: it raises no login warning.
+        var firstRead = router.LoginsFirstReadAt is null;
         var routerNow = RouterLogins.Clock(reading.Clock) ?? Clock.ToLocal(utcNow);
         var offset = RouterLogins.Offset(routerNow, utcNow);
         var groups = reading.Groups.GroupBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Policies, StringComparer.OrdinalIgnoreCase);
@@ -97,9 +101,10 @@ public sealed class RouterLoginStore(IDbContextFactory<PnmtdDbContext> dbs, Acce
         var existing = await db.AgentLogins.Where(x => x.SensorId == sensorId && x.Channel == RouterLogins.Channel && ids.Contains(x.RecordId))
             .ToDictionaryAsync(x => x.RecordId, ct);
         var fresh = new List<AgentLoginEntity>();
+        // The new rows and the failures' grown ones, with what each added: the login warnings' (docs/fix-run1-plan.md §6.2).
+        var grown = new List<(AgentLoginEntity Row, int Added)>();
         // The poll's own login, every few minutes, isn't stored: it would be most of the table, and it tells nothing (§4.2).
-        bool OwnPoll(RouterLoginLine l) => string.Equals(l.User, RouterPoll.UserName, StringComparison.OrdinalIgnoreCase)
-            && router.PnmtAddress is { Length: > 0 } address && string.Equals(address, l.Source, StringComparison.OrdinalIgnoreCase);
+        bool OwnPoll(RouterLoginLine l) => Mikrotik.RouterOwnLogins.IsPoll(router, l.User, l.Source);
         foreach (var (at, line, login) in lines.Where(l => l.Login.Event == RouterLoginEvent.LoggedIn && !OwnPoll(l.Login)).OrderBy(l => l.At))
         {
             var id = RouterLogins.RecordId(at, line.Message);
@@ -116,6 +121,7 @@ public sealed class RouterLoginStore(IDbContextFactory<PnmtdDbContext> dbs, Acce
             db.AgentLogins.Add(row);
             existing[id] = row;
             fresh.Add(row);
+            grown.Add((row, 1));
         }
         // Failures, per account, source and way per 10 minutes: the count is what the log holds of them, never less than before.
         foreach (var bucket in lines.Where(l => l.Login.Event == RouterLoginEvent.Failure)
@@ -126,6 +132,10 @@ public sealed class RouterLoginStore(IDbContextFactory<PnmtdDbContext> dbs, Acce
             var count = bucket.Select(b => (b.At, b.Line.Message)).Distinct().Count();
             if (existing.TryGetValue(bucket.Key, out var row))
             {
+                if (count > row.Count)
+                {
+                    grown.Add((row, count - row.Count));
+                }
                 row.Count = Math.Max(row.Count, count);
                 row.LastAt = row.LastAt is { } was && was > last ? was : last;
                 continue;
@@ -138,6 +148,7 @@ public sealed class RouterLoginStore(IDbContextFactory<PnmtdDbContext> dbs, Acce
             };
             db.AgentLogins.Add(row);
             existing[bucket.Key] = row;
+            grown.Add((row, count));
         }
         await db.SaveChangesAsync(ct);
         // A logout ends the newest open login of the same account, source and way before it.
@@ -155,6 +166,15 @@ public sealed class RouterLoginStore(IDbContextFactory<PnmtdDbContext> dbs, Acce
             }
         }
         await db.SaveChangesAsync(ct);
+        if (grown.Count > 0)
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            if (await Mikrotik.RouterLoginAlarms.RaiseAsync(db, router, grown, firstRead, ct) > 0)
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            await transaction.CommitAsync(ct);
+        }
         return [.. fresh.Select(f => f.Id)];
     }
 }

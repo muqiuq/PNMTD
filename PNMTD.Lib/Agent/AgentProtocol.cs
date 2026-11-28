@@ -121,6 +121,13 @@ public static class AgentMessageTypes
     public const string OsUpdateHistory = "os-update-history";
     public const string OsChangelogs = "os-changelogs";
 
+    // docs/fix-run1-plan.md §7.2, §8.2: reboots and agent updates PNMT asks for, where the machine allows them. PNMTD → agent: the
+    // requests; agent → PNMTD: an update's steps up to the restart.
+    public const string RebootRequest = "reboot-request";
+    public const string RebootCancel = "reboot-cancel";
+    public const string AgentUpdate = "agent-update";
+    public const string AgentUpdateProgress = "agent-update-progress";
+
     /// <summary>What the download manifest's signed part is typed as (docs/linux-sensor-plan.md §4.4).</summary>
     public const string DownloadManifest = "download-manifest";
 
@@ -130,7 +137,8 @@ public static class AgentMessageTypes
     /// <summary>The requests an agent accepts from PNMTD, all signed. Before W6 there is no way to run anything (§6).</summary>
     public static readonly IReadOnlySet<string> SignedRequests = new HashSet<string>(StringComparer.Ordinal)
     {
-        Collect, RunDiagnostics, SendLog, ParseScript, RunScript, RemoveSshKey, OsUpdateRun, OsUpdateLog, OsUpdateReceived,
+        Collect, RunDiagnostics, SendLog, ParseScript, RunScript, RemoveSshKey, OsUpdateRun, OsUpdateLog, OsUpdateReceived, RebootRequest, RebootCancel,
+        AgentUpdate,
     };
 }
 
@@ -193,6 +201,18 @@ public static class AgentCapabilities
     /// agent that has the feature; what config.yaml allows is in the hello's rights (<see cref="AgentRightsSummary.OsUpdates"/>).
     /// </summary>
     public const string OsUpdates = "os-updates.v1";
+
+    /// <summary>
+    /// Both platforms (docs/fix-run1-plan.md §7.2): <c>reboot-request</c> and <c>reboot-cancel</c>. Announced by every agent that has the
+    /// feature; whether the machine allows reboots, and when, is in the hello's rights (<see cref="AgentRightsSummary.Reboot"/>).
+    /// </summary>
+    public const string Reboot = "reboot.v1";
+
+    /// <summary>
+    /// Both platforms (§8.2): <c>agent-update</c>, and its steps. Announced by every agent that has the feature; whether the machine
+    /// allows it is in the hello's rights (<see cref="AgentRightsSummary.RemoteUpdate"/>).
+    /// </summary>
+    public const string RemoteUpdate = "update.remote.v1";
 }
 
 /// <summary>The JSON of the protocol: camelCase, enums as their names, no nulls written, numbers strict.</summary>

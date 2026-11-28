@@ -1,6 +1,7 @@
 import type { S } from '@/api/resources'
 import { formatAbsolute, formatDuration } from '@/format'
 import { formatBytes } from '@/format/bytes'
+import { codeKind } from '@/api/statusCodes'
 
 /**
  * Advanced sensors in the web UI (docs/advanced-sensor-plan.md §10.1): paths from a position in a report, the operators with
@@ -495,11 +496,12 @@ export function reasonLabel(reason: S['AdvancedReason'] | null | undefined): str
   }
 }
 
-/** The tone of a verdict's code: 295 ok, 296 warn, anything else from 400 fail. */
+/** The tone of a verdict's code: 295 ok, 296 warn, a warning (900 to 999) warn, any other failure fail. */
 export function codeTone(code: number | null | undefined): Tone {
   if (code === null || code === undefined) return 'muted'
   if (code === 296) return 'warn'
-  return code <= 399 ? 'ok' : 'fail'
+  const kind = codeKind(code)
+  return kind === 'Success' ? 'ok' : kind === 'Warning' ? 'warn' : 'fail'
 }
 
 /** `Disk space ✗ disk.free_gb = 3.2`: a result's values in one line. */

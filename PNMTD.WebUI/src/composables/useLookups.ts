@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { api, keys } from '@/api/resources'
+import { codeKind } from '@/api/statusCodes'
 
 /**
  * "HEARTBEAT_MISSING" → "Heartbeat missing", "SSL_ABOUT_TO_EXPIRE" → "SSL about to expire", "LICENSE_EXPIRED" → "Licence expired"
@@ -19,7 +20,7 @@ export function humanize(name: string): string {
 
 const forever = { staleTime: Infinity, gcTime: Infinity }
 
-/** The status codes with their names (§5.3: "460 Heartbeat missing"); other codes by range. */
+/** The status codes with their names (§5.3: "460 Heartbeat missing"); other codes by kind (docs/fix-run1-plan.md §3.1). */
 export function useStatusCodes() {
   const query = useQuery({ queryKey: [...keys.system, 'status-codes'], queryFn: api.system.statusCodes, ...forever })
   const byCode = computed(() => new Map((query.data.value ?? []).map((c) => [c.code, c])))
@@ -34,7 +35,7 @@ export function useStatusCodes() {
       if (known) {
         return humanize(known.name)
       }
-      return code < 0 ? 'Never reported' : code <= 399 ? 'Success' : 'Failure'
+      return code < 0 ? 'Never reported' : codeKind(code)
     },
   }
 }

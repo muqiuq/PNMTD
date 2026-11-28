@@ -36,7 +36,8 @@ public sealed record SensorListItem(
 /// <summary>
 /// <c>GET /sensors/{id}</c>. <see cref="Integration"/> (tokens and URLs) is null for a Viewer.
 /// <see cref="ParentSensorId"/> is the ENCAPSULADED sensor that created this one; <see cref="Children"/>
-/// the sensors an ENCAPSULADED sensor created.
+/// the sensors an ENCAPSULADED sensor created. <see cref="Acknowledgeable"/>, <see cref="AcknowledgeCode"/> and
+/// <see cref="AcknowledgeMessage"/>: what acknowledging writes (docs/fix-run1-plan.md §4.2), for the types that can be acknowledged.
 /// </summary>
 public sealed record SensorDetail(
     Guid Id,
@@ -71,7 +72,10 @@ public sealed record SensorDetail(
     CertificateSensorSummary? Certificate = null,
     AdvancedSensorDetail? Advanced = null,
     LicenseSensorSummary? License = null,
-    IReadOnlyList<LinkedItemSummary>? LinkedItems = null);
+    IReadOnlyList<LinkedItemSummary>? LinkedItems = null,
+    bool Acknowledgeable = false,
+    int AcknowledgeCode = PNMTD.Lib.Models.PNMTStatusCodes.ACKNOWLEDGED,
+    string AcknowledgeMessage = PNMTD.Models.Db.SensorEntity.DefaultAcknowledgeMessage);
 
 /// <summary>
 /// How an application reports: <c>{WriteUrl}/{code}/{message}</c> (GET) or a POST of the message to
@@ -129,6 +133,29 @@ public sealed class SensorRequest
 
     /// <summary>An ADVANCED sensor's setting (docs/advanced-sensor-plan.md §8.2); ignored for other types.</summary>
     public AdvancedSensorRequest? Advanced { get; init; }
+
+    /// <summary>
+    /// Whether a person may acknowledge the sensor (docs/fix-run1-plan.md §4.2): SIMPLE, VALUECHECK, HEARTBEAT and HEARTBEAT_VALUECHECK only;
+    /// false for the other types. Left out: unchanged (false for a new sensor).
+    /// </summary>
+    public bool? Acknowledgeable { get; init; }
+
+    /// <summary>The code an acknowledgement writes, 0 to 399. Left out: unchanged (201 for a new sensor).</summary>
+    public int? AcknowledgeCode { get; init; }
+
+    /// <summary>The start of its message, 1 to 200 characters: "Acknowledged". Left out: unchanged.</summary>
+    public string? AcknowledgeMessage { get; init; }
+}
+
+/// <summary>
+/// <c>POST /sensors/{id}/acknowledge</c> (docs/fix-run1-plan.md §4.2): <c>confirmed: true</c> after the person saw the dialog, and an
+/// optional note for the message, at most 500 characters.
+/// </summary>
+public sealed class SensorAcknowledgeRequest
+{
+    public string? Note { get; init; }
+
+    public bool Confirmed { get; init; }
 }
 
 /// <summary><c>POST /sensors/{id}/tokens/rotate</c>: which tokens get new values. The old URLs stop working at once.</summary>

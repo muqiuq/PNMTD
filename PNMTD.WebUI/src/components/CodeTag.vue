@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { codeKind } from '@/api/statusCodes'
 
 /**
- * A status code with its meaning, "460 Heartbeat missing" (§5.3), coloured by range: up to 399 is
- * success, from 400 a failure. Codes below 100 (v0.12's −1 for "never reported") are neutral.
+ * A status code with its meaning, "460 Heartbeat missing" (§5.3), coloured by its kind (docs/fix-run1-plan.md §3.1): a success
+ * green, a warning (900 to 999) amber, a failure red. Codes below 100 (v0.12's −1 for "never reported") are neutral.
  */
 const props = defineProps<{ code: number | null | undefined; name?: string | null; compact?: boolean }>()
 
@@ -12,7 +13,8 @@ const tone = computed(() => {
   if (code === null || code === undefined || code < 100) {
     return 'none'
   }
-  return code <= 399 ? 'ok' : 'fail'
+  const kind = codeKind(code)
+  return kind === 'Success' ? 'ok' : kind === 'Warning' ? 'warn' : 'fail'
 })
 </script>
 
@@ -49,6 +51,11 @@ const tone = computed(() => {
 .tone-fail .code {
   color: var(--pnmt-fail);
   background: var(--pnmt-fail-soft);
+}
+
+.tone-warn .code {
+  color: var(--pnmt-warn);
+  background: var(--pnmt-warn-soft);
 }
 
 .tone-none .code {

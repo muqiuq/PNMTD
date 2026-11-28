@@ -53,8 +53,10 @@ test('the list sorts by its columns, keeps the sort in the URL, and a colour sho
   await expect(panel.locator('[data-test="colour-dot"]')).toHaveAttribute('title', 'Red')
   await shot(page, 'responsibilities-host-panel-colour')
 
-  // Back as it was: the seed's blue.
+  // Back as it was: the seed's blue. The first save's toast gone first (3 s): at machine speed two toasts say "Network saved"
+  // otherwise, and the second's is the one found.
   await page.goBack()
+  await expect(page.getByText('Network saved')).toHaveCount(0)
   await details.getByRole('button', { name: 'Blue' }).click()
   await details.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Network saved')).toBeVisible()

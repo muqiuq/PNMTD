@@ -149,7 +149,7 @@ public static class MonitoringWriteTools
         Text("name", "The rule's name", required), Bool("enabled", "true when left out"),
         Text("fromTest", "A regular expression on the sender"), Text("subjectTest", "On the subject"), Text("bodyTest", "On the body"),
         Text("okTest", "When it matches, the event is OK"), Int("okCode", "The OK code (100–399)"), Text("failTest", "When it matches, the event fails"),
-        Int("failCode", "The failure code (400–599)"), Int("defaultCode", "The code otherwise; 200 when left out"),
+        Int("failCode", "The failure code (400–599), or a warning (900–999)"), Int("defaultCode", "The code otherwise; 200 when left out"),
         Text("extractMessageRegex", "A regular expression whose first group becomes the event's message"),
         Id("sensorId", "The sensor it writes to", required: false),
         Choice("action", "What it does with a match", Enum.GetNames<MailRuleAction>()),

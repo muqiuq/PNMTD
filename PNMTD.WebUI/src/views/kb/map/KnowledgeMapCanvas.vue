@@ -354,6 +354,12 @@ defineExpose({ fit })
   stroke: var(--pnmt-fail);
 }
 
+/* docs/fix-run1-plan.md §3.3: a warning amber, as Degraded. */
+.node.state-Warning .body {
+  fill: var(--pnmt-warn-soft);
+  stroke: var(--pnmt-warn);
+}
+
 .node.archived {
   opacity: 0.5;
 }

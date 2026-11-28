@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { S } from '@/api/resources'
+import { codeKind } from '@/api/statusCodes'
 import CodeTag from '@/components/CodeTag.vue'
 import { useStatusCodes } from '@/composables/useLookups'
 import { formatAbsolute, formatDuration } from '@/format'
 
 /**
  * Transitions of the last 24 hours (§5.5), newest first: OK → failed, and failed → OK with how long
- * it was down. They replace v0.12's "last 10 error events", which one flapping sensor could fill.
+ * it was down. They replace v0.12's "last 10 error events", which one flapping sensor could fill. A warning is a state of its
+ * own (docs/fix-run1-plan.md §3.3): OK → warning, warning → failed and back are changes too, the warning's code amber.
  */
 const props = defineProps<{ changes: S['StateChange'][]; collapsible?: boolean }>()
 const codes = useStatusCodes()
@@ -51,7 +53,8 @@ const rows = computed(() => props.changes.slice(0, 15))
               >
             </template>
             <template v-else>
-              <span class="ok">OK</span>
+              <span v-if="codeKind(change.previousCode) === 'Success'" class="ok">OK</span>
+              <CodeTag v-else :code="change.previousCode" compact :name="codes.nameOf(change.previousCode)" />
               <i class="pi pi-arrow-right muted" aria-label="to" />
               <CodeTag :code="change.code" :name="codes.nameOf(change.code)" />
             </template>

@@ -231,7 +231,8 @@ async function sendUpload() {
   <div class="tab">
     <p class="muted small">
       Which version the agents get, and the agents' files PNMT keeps. The agents update when their server's admin runs
-      the update on the server; PNMT never starts one.
+      the update on the server, or, where the server allows updates from PNMT, in a rollout (Admin → Servers →
+      Rollouts).
     </p>
     <ErrorState v-if="versions.isError.value" :error="versions.error.value" @retry="versions.refetch()" />
     <template v-if="d">

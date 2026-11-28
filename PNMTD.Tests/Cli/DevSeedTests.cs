@@ -7,8 +7,8 @@ namespace PNMTD.Tests.Cli;
 
 /// <summary>
 /// `pnmtd dev seed` (§6.2): the browser tests and the dashboard's acceptance targets (§5.5) rely on its
-/// shape: 50 hosts (and pve-01), 300 sensors (and the servers with an agent), exactly 6 sensors failing now in 3 hosts, and an
-/// empty database only.
+/// shape: 50 hosts (and pve-01), 300 sensors (and the servers with an agent), exactly 6 sensors failing now in 3 hosts, 3 warning
+/// with open alarms, and an empty database only.
 /// </summary>
 [TestClass]
 public sealed class DevSeedTests
@@ -101,16 +101,27 @@ public sealed class DevSeedTests
         {
             Assert.IsTrue(Lib.Udp.PacketCodec.TryParse(packet.Datagram, out _, out _));
         }
-        // Failing now: the newest event above 399, on an enabled, not ignored sensor of an enabled host.
-        var failing = await db.Database.SqlQueryRaw<string>("""
-            SELECT h."Name" || '/' || s."Name" AS "Value"
+        // Failing now: the newest event a failure (docs/fix-run1-plan.md §3.1), on an enabled, not ignored sensor of an enabled host;
+        // warning: the newest event 900 to 999.
+        string Now(int kind) => $"""
+            SELECT h."Name" || '/' || s."Name" || ' ' || last."Code" AS "Value"
             FROM sensors s JOIN hosts h ON h."Id" = s."ParentId"
             CROSS JOIN LATERAL (SELECT e."Code" FROM events e WHERE e."SensorId" = s."Id" ORDER BY e."Created" DESC LIMIT 1) last
-            WHERE s."Enabled" AND NOT s."Ignore" AND h."Enabled" AND last."Code" > 399
+            WHERE s."Enabled" AND NOT s."Ignore" AND h."Enabled" AND {Lib.Models.StatusCodeRules.Sql("last.\"Code\"")} = {kind}
             ORDER BY 1
-            """).ToListAsync();
+            """;
         CollectionAssert.AreEqual(
-            new[] { "backup-srv/backup", "backup-srv/disk /", "fw-01/ping", "web-03/cert", "web-03/http", "web-03/load" }, failing);
+            new[] { "backup-srv/backup 460", "backup-srv/disk / 475", "fw-01/ping 470", "web-03/cert 500", "web-03/http 500", "web-03/load 475" },
+            await db.Database.SqlQueryRaw<string>(Now(2)).ToListAsync());
+        // The open alarms (docs/fix-run1-plan.md §5.2, §6.2), raised through the alarm service: each sensor's condition is its newest
+        // alarm's, "(and 2 more open)" on web-01.
+        CollectionAssert.AreEqual(new[] { "backup-srv/Windows 954", "office-lugano-gw/router 944", "web-01/Linux 968" },
+            await db.Database.SqlQueryRaw<string>(Now(1)).ToListAsync());
+        CollectionAssert.AreEquivalent(new[] { 954, 944, 964, 964, 968 }, await db.SensorAlarms.Where(a => a.EndedAt == null).Select(a => a.Code).ToListAsync());
+        var web01 = await db.Sensors.SingleAsync(s => s.Type == Lib.Models.Enum.SensorType.LINUX && s.Parent.Name == "web-01");
+        Assert.AreEqual("deploy logged in from 10.0.5.12 via SSH (admin) (and 2 more open)",
+            (await db.Events.Where(e => e.SensorId == web01.Id).OrderByDescending(e => e.Created).FirstAsync()).Message);
+        Assert.IsTrue(await db.MikrotikRouters.AllAsync(r => r.LastPollMilliseconds > 0), "each poll's SSH time");
         Assert.IsTrue(await db.MailLogs.AllAsync(m => m.Processed), "the mail task must find nothing to do");
         // Locations and the knowledge base (docs/locations-knowledge-plan.md K7), which the browser tests use: two sites, one with two
         // sub-locations and a level below; hosts assigned, and others with only their texts for From the hosts' texts…

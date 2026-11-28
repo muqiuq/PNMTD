@@ -17,7 +17,7 @@ const size = computed(() => s.value.textSize ?? 'Medium')
 /** Without a height to fill (a page that scrolls, an element of its own height), Fit is as wide as the column allows, at most 6×. */
 const widthOnly = computed(() => !props.fit || props.element.height == null)
 
-const tone = { Ok: 'ok', Failing: 'fail', NoData: 'none', Off: 'none', Missing: 'none' } as const
+const tone = { Ok: 'ok', Failing: 'fail', Warning: 'warn', NoData: 'none', Off: 'none', Missing: 'none' } as const
 const text = computed(() => {
   const x = m.value
   if (!x || x.state === 'Missing') return 'This sensor no longer exists'

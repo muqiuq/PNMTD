@@ -1,4 +1,5 @@
 import type { S } from '@/api/resources'
+import { isSuccessCode } from '@/api/statusCodes'
 import type { JsonMark, JsonPick } from '@/components/jsonTree/jsonTree'
 import { formatAbsolute, formatDuration, formatTime } from '@/format'
 import {
@@ -155,7 +156,7 @@ export function codeLabel(code: number | null | undefined): string {
     case undefined:
       return 'not judged yet'
     default:
-      return code <= 399 ? 'success' : 'failure'
+      return isSuccessCode(code) ? 'success' : 'failure'
   }
 }
 

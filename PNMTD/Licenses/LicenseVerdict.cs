@@ -103,7 +103,7 @@ public sealed record LicenseFinding(int Code, string Text, DateOnly? On);
 /// <summary>The verdict (§4): the worst finding's code, the message with the others, the key an event is written for.</summary>
 public sealed record LicenseVerdictResult(int Code, string Message, string Key, IReadOnlyList<LicenseFinding> Findings)
 {
-    public bool Ok => Code < 400;
+    public bool Ok => StatusCodeRules.IsSuccess(Code);
 }
 
 /// <summary>

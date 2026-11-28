@@ -53,6 +53,7 @@ const states: { label: string; value: SensorState | '' }[] = [
   { label: 'Any state', value: '' },
   { label: 'OK', value: 'Ok' },
   { label: 'Failing', value: 'Failing' },
+  { label: 'Warning', value: 'Warning' },
   { label: 'No data', value: 'NoData' },
   { label: 'Ignored', value: 'Ignored' },
   { label: 'Disabled', value: 'Disabled' },

@@ -1,10 +1,8 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using PNMTD.Alarms;
 using PNMTD.Data;
 using PNMTD.Lib.Agent;
 using PNMTD.Lib.Helper;
-using PNMTD.Lib.Models;
 using PNMTD.Models.Db;
 using PNMTD.Services.Events;
 
@@ -16,10 +14,11 @@ namespace PNMTD.Agents;
 /// agent problem (451, 461) for a clock that is off or problems in three heartbeats in a row; on Linux also 466 while a high-risk
 /// update is pending and unacknowledged, 461 while config.yaml is refused, 467 for a failed upgrade, interrupted dpkg or stale lists
 /// (docs/linux-os-updates-plan.md §5.4), and 462 while security updates are pending too long (the server's switches). Problems go to
-/// the agent log; <c>bye</c> marks the server uninstalled.
+/// the agent log; <c>bye</c> marks the server uninstalled. Since docs/fix-run1-plan.md §5.2 the condition is
+/// <see cref="ServerConditions"/>'s, with the open alarms; a restart that isn't the condition is an event of its own before it.
 /// </summary>
-public sealed class AgentReportService(IDbContextFactory<PnmtdDbContext> dbs, IOptionsMonitor<AgentOptions> options, AgentChanges changes,
-    OsUpdates.OsUpdatePackages osUpdates, IOptionsMonitor<OsUpdates.OsUpdatesOptions> osUpdateOptions, ILogger<AgentReportService> logger)
+public sealed class AgentReportService(IDbContextFactory<PnmtdDbContext> dbs, AgentChanges changes, OsUpdates.OsUpdatePackages osUpdates,
+    ServerConditions conditions, ILogger<AgentReportService> logger)
 {
     /// <summary>A boot time that moved by more than this is a restart (clock adjustments move it a little).</summary>
     private static readonly TimeSpan BootTolerance = TimeSpan.FromMinutes(2);
@@ -57,86 +56,29 @@ public sealed class AgentReportService(IDbContextFactory<PnmtdDbContext> dbs, IO
         });
 
         var platform = AgentPlatformInfo.Of(agent.Platform);
-        var (code, message) = Condition(platform, agent, heartbeat, skew, restarted);
+        // docs/fix-run1-plan.md §7.2: the reboot that waits, and whether this restart was the one PNMT asked for.
+        var rebootNote = ServerReboots.Observe(db, agent, heartbeat, restarted, connection);
+        var condition = await conditions.OfAsync(db, agent, skew, restarted, heartbeat, ct);
+        var restartMessage = restarted ? ServerConditions.RestartMessage(platform, agent, heartbeat) + rebootNote : null;
+        if (condition.Restart && rebootNote is not null)
+        {
+            condition = condition with { Message = condition.Message + rebootNote };
+        }
         if (agent.Sensor.Enabled && agent.Sensor.Parent.Enabled)
         {
-            await SensorEventWriter.WriteAsync(db, agent.SensorId, code, message, platform.EventSource, ct);
+            // docs/fix-run1-plan.md §5.2: with anything else holding, the restart is an event of its own just before the condition.
+            if (restartMessage is not null && !condition.Restart)
+            {
+                ServerConditions.Before(await SensorEventWriter.WriteAsync(db, agent.SensorId, platform.RestartedCode, restartMessage, platform.EventSource, ct));
+            }
+            await SensorEventWriter.WriteAsync(db, agent.SensorId, condition.Code, condition.Message, platform.EventSource, ct);
         }
-        if (restarted)
+        if (restartMessage is not null)
         {
-            AgentLog.Add(db, agent.SensorId, connection.AgentName, AgentLogKind.Warning, message, address: connection.Address);
+            AgentLog.Add(db, agent.SensorId, connection.AgentName, AgentLogKind.Warning, restartMessage, address: connection.Address);
         }
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-    }
-
-    private (int Code, string Message) Condition(AgentPlatformInfo platform, AgentEntity agent, Heartbeat heartbeat, int skew, bool restarted)
-    {
-        var maxSkew = options.CurrentValue.MaxClockSkewSeconds;
-        if (Math.Abs(skew) > maxSkew)
-        {
-            return (platform.ProblemCode,
-                $"{agent.Hostname}: the clock is off by {Durations.Text(TimeSpan.FromSeconds(skew))} ({(skew > 0 ? "ahead" : "behind")}{(platform.ClockNote is { } note ? "; " + note : "")})");
-        }
-        if (agent.ProblemHeartbeats >= 3)
-        {
-            return (platform.ProblemCode,
-                $"{agent.Hostname}: the agent reported problems in {agent.ProblemHeartbeats} heartbeats in a row (see the Agent tab)");
-        }
-        if (restarted)
-        {
-            var at = heartbeat.BootTime.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
-            // Linux (docs/linux-sensor-plan.md §9.2): the message says whether the last shutdown was clean, or that it isn't known.
-            var shutdown = !string.IsNullOrWhiteSpace(heartbeat.LastShutdown) ? "; " + Cuts.Cut(heartbeat.LastShutdown, 300)
-                : platform.Platform == AgentPlatform.Linux ? "; whether the last shutdown was clean is not known" : "";
-            return (platform.RestartedCode, $"{agent.Hostname}: restarted at {at}{shutdown}");
-        }
-        if (platform.Platform == AgentPlatform.Linux)
-        {
-            // docs/linux-os-updates-plan.md §5.4: a high-risk update before everything that lasts; its message is kept by the evaluator.
-            var updates = osUpdateOptions.CurrentValue;
-            if (updates.Enabled && updates.Advisories.Enabled && agent.OsUpdatesEnabled && agent.HighRiskEvents && agent.HighRiskMessage is { Length: > 0 } highRisk)
-            {
-                return (PNMTStatusCodes.LINUX_HIGH_RISK_UPDATE, highRisk);
-            }
-            // §4.6: an unsafe or broken config.yaml grants nothing, and is a problem while it lasts (461).
-            if (ServerRights.Read(agent.Rights) is { } rights && ServerRights.IsRefused(rights))
-            {
-                return (platform.ProblemCode,
-                    $"{agent.Hostname}: /etc/pnmt-agent/config.yaml is refused{(rights.Problem is { } problem ? $" ({Cuts.Cut(problem, 300)})" : "")}: it grants PNMT nothing");
-            }
-            // 467: kept by OsUpdateConditions (null while OS updates are off for the server or in PNMT).
-            if (agent.UpdateFailedEvents && agent.UpdateFailedMessage is { Length: > 0 } failed)
-            {
-                return (PNMTStatusCodes.LINUX_UPDATE_FAILED, failed);
-            }
-            if (SecurityUpdatesMessage(agent, Clock.UtcNow) is { } securityUpdates)
-            {
-                return (PNMTStatusCodes.LINUX_SECURITY_UPDATES, securityUpdates);
-            }
-        }
-        return (platform.OkCode, platform.OkMessage(agent));
-    }
-
-    /// <summary>
-    /// 462 (docs/linux-sensor-plan.md §9.2), when the server's switch is on and security updates have been pending longer than its
-    /// days: "web-01: 12 security updates pending since 2026-11-05, more than 7 days: openssl, libssl3, …". Stable while the same
-    /// updates are pending, so it collapses by the dedupe.
-    /// </summary>
-    public static string? SecurityUpdatesMessage(AgentEntity agent, DateTime now)
-    {
-        if (!agent.SecurityUpdateEvents || agent.SecurityUpdates <= 0 || agent.SecurityUpdatesSince is not { } since)
-        {
-            return null;
-        }
-        var days = Math.Clamp(agent.SecurityUpdateDays, 1, 365);
-        if (now - since <= TimeSpan.FromDays(days))
-        {
-            return null;
-        }
-        var what = agent.SecurityUpdates == 1 ? "1 security update" : $"{agent.SecurityUpdates} security updates";
-        return $"{agent.Hostname}: {what} pending since {since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}, more than {days} days"
-            + (string.IsNullOrEmpty(agent.SecurityPackages) ? "" : ": " + agent.SecurityPackages);
     }
 
     public async Task ProblemsAsync(AgentConnection connection, ProblemBatch batch, CancellationToken ct)
@@ -191,11 +133,17 @@ public sealed class AgentReportService(IDbContextFactory<PnmtdDbContext> dbs, IO
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var (row, previous) = await AgentSections.StoreAsync(db, connection.SensorId, message, ct);
         // A new hash (or the first): both times were set to the same now.
-        await changes.StoredAsync(db, agent, message, previous, row.ChangedAt == row.ReceivedAt, ct);
+        var (raised, noted) = await changes.StoredAsync(db, agent, message, previous, row.ChangedAt == row.ReceivedAt, ct);
         if (agent.Platform == AgentPlatform.Linux && message.Name == SectionNames.OsUpdates)
         {
             // docs/linux-os-updates-plan.md §4.1: the pending packages, their counts, the lists' age and dpkg's state.
             await osUpdates.SectionAsync(db, agent, message, ct);
+        }
+        if (raised || noted)
+        {
+            // docs/fix-run1-plan.md §5.2: an alarm raised writes the condition at once; after a note (253, 263) a bad state stays bad.
+            await db.SaveChangesAsync(ct);
+            await conditions.WriteAsync(db, agent.SensorId, new ConditionWrite(OnlyIfProblem: !raised), ct);
         }
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

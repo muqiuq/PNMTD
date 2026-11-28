@@ -27,7 +27,7 @@ public static class SensorReadTools
             "interval descriptor, host:port), whether it uses the interval, and whether sensor_create may make it.",
             Schema(), Area.Monitoring, Level.View, ToolKind.Read, TypesAsync),
         new("status_codes", "Status codes",
-            "Every status code PNMT knows: its number, name, whether it is a success, and what it means. Any code above 399 is a failure.",
+            "Every status code PNMT knows: its number, name, its kind (Success, Warning, Failure), and what it means. 0–399 is a success, 400–899 a failure, 900–999 a warning, 1000 and above a failure.",
             Schema(), Area.Monitoring, Level.View, ToolKind.Read, CodesAsync),
         new("notification_coverage", "Notification coverage",
             "Whom PNMT would tell about what: how many sensors an enabled notification rule reaches, the uncovered ones by importance (the most " +
@@ -88,7 +88,7 @@ public static class SensorReadTools
     {
         ctx.Summary = "the status codes";
         var licenses = Licenses.LicenseSetup.Enabled(ctx.Services.GetRequiredService<IConfiguration>());
-        return Task.FromResult<object>(SystemService.StatusCodes(licenses).Select(c => new { c.Code, c.Name, c.Success, c.Description }).ToList());
+        return Task.FromResult<object>(SystemService.StatusCodes(licenses).Select(c => new { c.Code, c.Name, c.Success, c.Kind, c.Description }).ToList());
     }
 
     private static object Row(NotificationMatrixRow r) => new

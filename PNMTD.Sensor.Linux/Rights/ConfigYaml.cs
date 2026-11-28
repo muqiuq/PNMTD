@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using PNMTD.Lib.Agent;
 using PNMTD.Sensor.Core.Rights;
 using PNMTD.Sensor.Linux.Platform;
 using YamlDotNet.Core;
@@ -26,6 +27,8 @@ internal sealed record LinuxConfig(AgentRights Rights, bool Debug)
 /// restricts a right (<c>users</c>, <c>protect</c>, <c>run_as</c>, <c>allowed_hashes</c>) that can't be read turns that right off,
 /// because an empty list would mean "every".</item>
 /// <item><c>os_updates</c> (docs/linux-os-updates-plan.md §3, D1): a missing block or key is on; <c>false</c> or a wrong value is off.</item>
+/// <item><c>reboot</c> (docs/fix-run1-plan.md §7.2): a missing block is on at 04:00, every day (§14.1, question 9); <c>allowed: false</c> or a
+/// wrong value is off, and so is a list of times or days that can't be read. <c>agent_update.remote</c> (§8.1): off unless <c>true</c>.</item>
 /// </list>
 /// </summary>
 internal static partial class ConfigYaml
@@ -134,7 +137,7 @@ internal static partial class ConfigYaml
         }
         if (rootNode is not YamlMappingNode root)
         {
-            return LinuxConfig.Refused("it is not a mapping of settings (log_level, ssh_keys, scripts, collect, os_updates)");
+            return LinuxConfig.Refused("it is not a mapping of settings (log_level, ssh_keys, scripts, collect, os_updates, reboot, agent_update)");
         }
         var warnings = new List<string>();
         var debug = false;
@@ -142,6 +145,8 @@ internal static partial class ConfigYaml
         var scripts = ScriptRights.Off;
         var collect = CollectRights.Off;
         var osUpdates = OsUpdateRights.On;
+        var reboot = RebootRights.Default;
+        var remoteUpdate = RemoteUpdateRights.Off;
         foreach (var (keyNode, value) in root.Children)
         {
             var name = (keyNode as YamlScalarNode)?.Value ?? "?";
@@ -162,12 +167,18 @@ internal static partial class ConfigYaml
                 case "os_updates":
                     osUpdates = OsUpdates(value, warnings);
                     break;
+                case "reboot":
+                    reboot = Reboot(value, warnings);
+                    break;
+                case "agent_update":
+                    remoteUpdate = AgentUpdate(value, warnings);
+                    break;
                 default:
                     warnings.Add($"{name} (line {keyNode.Start.Line}): unknown setting, ignored");
                     break;
             }
         }
-        return new LinuxConfig(new AgentRights(AgentRights.FromFile, null, keys, scripts, collect, warnings, osUpdates), debug);
+        return new LinuxConfig(new AgentRights(AgentRights.FromFile, null, keys, scripts, collect, warnings, osUpdates, reboot, remoteUpdate), debug);
     }
 
     private static bool LogLevel(YamlNode node, List<string> warnings)
@@ -330,6 +341,93 @@ internal static partial class ConfigYaml
             }
         }
         return rights;
+    }
+
+    /// <summary>
+    /// <c>reboot</c> (docs/fix-run1-plan.md §7.2): allowed unless it says <c>false</c> (a wrong value is off); <c>anytime</c> only when
+    /// <c>true</c>; <c>at</c> the local times (<c>"04:00"</c>; a key without a value keeps 04:00); <c>days</c> (<c>mon</c> … <c>sun</c>; empty:
+    /// every day). A time or a day that can't be read turns reboots off: an empty list would mean "every". A block that isn't a group of
+    /// settings turns them off.
+    /// </summary>
+    private static RebootRights Reboot(YamlNode node, List<string> warnings)
+    {
+        if (Section("reboot", node, warnings) is not { } settings)
+        {
+            return RebootRights.Off;
+        }
+        var allowed = true;
+        var anytime = false;
+        List<TimeOnly>? at = [RebootRights.DefaultTime];
+        List<DayOfWeek>? days = [];
+        foreach (var (name, value) in settings)
+        {
+            switch (name)
+            {
+                case "allowed":
+                    allowed = (value is YamlScalarNode s && IsNull(s)) || (Bool("reboot.allowed", value, warnings) ?? false);
+                    break;
+                case "anytime":
+                    anytime = Bool("reboot.anytime", value, warnings) ?? false;
+                    break;
+                case "at":
+                    List<string>? times;
+                    if (value is YamlScalarNode scalar && IsNull(scalar))
+                    {
+                        times = [LocalSchedule.Text(RebootRights.DefaultTime)];
+                    }
+                    else if (value is YamlScalarNode { Value: { } one } && LocalSchedule.TryParseTime(one, out _))
+                    {
+                        // One time without brackets is a list of one.
+                        times = [one];
+                    }
+                    else
+                    {
+                        times = List("reboot.at", value, warnings, t => LocalSchedule.TryParseTime(t, out _), "a time HH:mm, e.g. \"04:00\"");
+                    }
+                    at = times?.Select(t => LocalSchedule.TryParseTime(t, out var time) ? time : default).Distinct().Order().ToList();
+                    break;
+                case "days":
+                    days = List("reboot.days", value, warnings, d => LocalSchedule.ParseDay(d) is not null, "a day: mon, tue, wed, thu, fri, sat or sun")
+                        ?.Select(d => LocalSchedule.ParseDay(d)!.Value).Distinct().ToList();
+                    break;
+                default:
+                    warnings.Add($"reboot.{name} (line {value.Start.Line}): unknown setting, ignored");
+                    break;
+            }
+        }
+        if (allowed && (at is null || days is null))
+        {
+            warnings.Add($"reboot.allowed: off, because reboot.{(at is null ? "at" : "days")} can't be read");
+            allowed = false;
+        }
+        if (allowed && !anytime && at is { Count: 0 })
+        {
+            warnings.Add("reboot.at lists no time: a reboot PNMT asks for is refused until it does");
+        }
+        return new RebootRights(allowed, anytime, at ?? [], days ?? []);
+    }
+
+    /// <summary><c>agent_update</c> (docs/fix-run1-plan.md §8.1): <c>remote: true</c> lets PNMT update the agent; anything else is off.</summary>
+    private static RemoteUpdateRights AgentUpdate(YamlNode node, List<string> warnings)
+    {
+        if (Section("agent_update", node, warnings) is not { } settings)
+        {
+            return RemoteUpdateRights.Off;
+        }
+        var remote = false;
+        foreach (var (name, value) in settings)
+        {
+            switch (name)
+            {
+                case "remote":
+                    remote = Bool("agent_update.remote", value, warnings) ?? false;
+                    break;
+                default:
+                    warnings.Add($"agent_update.{name} (line {value.Start.Line}): unknown setting, ignored");
+                    break;
+            }
+        }
+        return new RemoteUpdateRights(remote);
     }
 
     /// <summary>A group's settings by name; an empty group is all defaults; anything but a mapping turns the whole group off, with a warning.</summary>
