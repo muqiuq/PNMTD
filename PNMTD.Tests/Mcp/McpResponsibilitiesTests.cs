@@ -94,6 +94,41 @@ public sealed class McpResponsibilitiesTests
         Assert.AreEqual(ToolKind.Delete, ToolCatalog.All.Single(t => t.Name == "responsibility_note_delete").Kind);
     }
 
+    /// <summary>docs/checklists-plan.md §3: the pages are in Operations, so are the links and the texts that say where.</summary>
+    [TestMethod]
+    public async Task TheLinksAndTheTextsSayOperations()
+    {
+        var (_, _, client) = await WriterAsync();
+        await using (client)
+        {
+            var name = Unique("Operations");
+            var created = await OkAsync(client, "responsibility_create", new { name });
+            var id = created.GetProperty("id").GetGuid();
+            var page = $"/pnmt-admin/operations/responsibilities/{id}";
+            StringAssert.EndsWith(created.GetProperty("url").GetString(), page);
+            StringAssert.EndsWith((await OkAsync(client, "responsibility_get", new { id })).GetProperty("url").GetString(), page);
+            var listed = (await OkAsync(client, "responsibilities_list", new { query = name })).GetProperty("items").EnumerateArray()
+                .Single(i => i.GetProperty("id").GetGuid() == id);
+            StringAssert.EndsWith(listed.GetProperty("url").GetString(), page);
+
+            var note = await OkAsync(client, "responsibility_note", new { action = "create", text = Unique("Where it is") });
+            StringAssert.EndsWith(note.GetProperty("url").GetString(),
+                $"/pnmt-admin/operations/responsibilities/overview?focus=note:{note.GetProperty("id").GetGuid()}");
+            StringAssert.EndsWith((await OkAsync(client, "responsibility_notes", new { })).GetProperty("url").GetString(),
+                "/pnmt-admin/operations/responsibilities/overview");
+            await using var db = app.NewDb();
+            await db.ResponsibilityMapNotes.Where(n => n.Id == note.GetProperty("id").GetGuid()).ExecuteDeleteAsync();
+        }
+        foreach (var tool in ToolCatalog.All.Where(t => t.Name.StartsWith("responsibilit", StringComparison.Ordinal)))
+        {
+            Assert.IsFalse(tool.Description.Contains("Admin → Responsibilities"), $"{tool.Name}: {tool.Description}");
+        }
+        foreach (var tool in new[] { "responsibility_notes", "responsibility_note", "responsibility_note_delete" })
+        {
+            StringAssert.Contains(ToolCatalog.All.Single(t => t.Name == tool).Description, "Operations → Responsibilities → Overview", tool);
+        }
+    }
+
     [TestMethod]
     public async Task AColourIsSetAsHexKeptWhenLeftOutAndClearedWithAnEmptyText()
     {

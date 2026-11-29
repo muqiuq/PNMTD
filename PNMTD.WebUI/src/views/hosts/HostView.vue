@@ -30,6 +30,7 @@ import AddServerDialog from '@/views/admin/servers/AddServerDialog.vue'
 import HostLocationField from '@/views/locations/HostLocationField.vue'
 import KbPanel from '@/views/kb/KbPanel.vue'
 import ResponsibilitiesPanel from '@/views/responsibilities/ResponsibilitiesPanel.vue'
+import ChecklistsPanel from '@/views/checklists/ChecklistsPanel.vue'
 import AssignToHostDialog from '@/views/licences/AssignToHostDialog.vue'
 import LicencesPanel from '@/views/licences/LicencesPanel.vue'
 import RedminePanel from '@/views/redmine/RedminePanel.vue'
@@ -239,6 +240,8 @@ const more = computed(() => [
           </section>
           <!-- Responsibilities that link this host, only when one does (docs/responsibilities-plan.md §8). -->
           <ResponsibilitiesPanel :host-id="host.id" />
+          <!-- docs/checklists-plan.md §4.4: the checklists for this host, started from here (§5.1). -->
+          <ChecklistsPanel :host-id="host.id" />
           <!-- Its licences & services, only when it has any and the feature is on (docs/licences-plan.md §8.8). -->
           <LicencesPanel :host-id="host.id" />
           <CookieNotesPanel

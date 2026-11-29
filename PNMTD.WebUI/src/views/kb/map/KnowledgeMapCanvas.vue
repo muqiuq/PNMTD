@@ -114,7 +114,7 @@ function chooseEdge(e: PointerEvent, key: string) {
 }
 const transform = computed(() => `translate(${pan.view.value.x} ${pan.view.value.y}) scale(${pan.view.value.k})`)
 const pathOf = (e: { a: Point; b: Point; bend: number }) => edgePath(e.a, e.b, e.bend)
-const glyph: Record<string, string> = { Page: 'KB', Location: 'L', Host: 'H', Sensor: 'S' }
+const glyph: Record<string, string> = { Page: 'KB', Location: 'L', Host: 'H', Sensor: 'S', Checklist: '✓' }
 defineExpose({ fit })
 </script>
 
@@ -302,6 +302,16 @@ defineExpose({ fit })
   stroke-width: 1.2;
 }
 
+.edge.kind-ChecklistLink .line {
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+}
+
+.edge.kind-HelpPage .line {
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+}
+
 .edge.kind-Structure .line {
   stroke: var(--pnmt-muted);
   stroke-width: 1;
@@ -336,6 +346,13 @@ defineExpose({ fit })
 .node.kind-Page.status-NeedsReview .body {
   fill: var(--pnmt-warn-soft);
   stroke: var(--pnmt-warn);
+}
+
+/* A checklist (docs/checklists-plan.md §4.4): a square-ish badge in the page's hue, not a state colour. */
+.node.kind-Checklist .body {
+  fill: var(--pnmt-panel);
+  stroke: var(--p-primary-color);
+  stroke-dasharray: 6 2;
 }
 
 .node.kind-Location .body {

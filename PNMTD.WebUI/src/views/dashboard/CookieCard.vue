@@ -86,6 +86,10 @@ const caseLink = (id: string) => ({ name: 'cookie', query: { case: id } })
           <li v-for="(l, i) in lines" :key="i" :class="{ needs: l.needsYou }">
             <Tag v-if="l.needsYou" value="needs you" severity="warn" class="needs-tag" />
             <RouterLink v-if="l.caseId && canUse" :to="caseLink(l.caseId)">{{ l.text }}</RouterLink>
+            <!-- A checklist run of the reader's (docs/checklists-plan.md §8.4): to the run, which its assignee may open. -->
+            <RouterLink v-else-if="l.runId" :to="{ name: 'checklist-run', params: { runId: l.runId } }">{{
+              l.text
+            }}</RouterLink>
             <span v-else>{{ l.text }}</span>
           </li>
         </ul>

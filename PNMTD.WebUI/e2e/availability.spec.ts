@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { collectProblems, shot, signIn } from './support'
 
 /**
- * Admin → Availability plan (docs/cookie-plan.md §8.2, §9.4, revision 7) on the seed: the first admin is in the plan as
- * ADM, responsible on the working days of the next two weeks, and the six types of the team's Excel plan exist (ANWE the
- * default, UNAV for days off). As an admin: the table with Today and today's row; ADM's cell on the next working day set
- * to HOME by a click and the menu; People and Settings. A viewer, neither in the plan nor with a right, has no menu entry
- * and is told so.
+ * Operations → Availability plan (docs/cookie-plan.md §8.2, §9.4, revision 7) on the seed: the first admin is in the
+ * plan as ADM, responsible on the working days of the next two weeks, and the six types of the team's Excel plan exist
+ * (ANWE the default, UNAV for days off). As an admin: the table with Today and today's row; ADM's cell on the next
+ * working day set to HOME by a click and the menu; People and Settings. A viewer, neither in the plan nor with a right,
+ * has no menu entry and is told so.
  */
 async function json(page: Page, path: string) {
   const response = await page.request.get(path)
@@ -36,7 +36,7 @@ test('the availability plan: the table, a cell set to HOME, People and Settings'
   const day = plan.days.find((d) => d.date > plan.today && !d.closed)
   expect(day, 'a working day after today').toBeTruthy()
 
-  await page.goto('/pnmt-admin/admin/availability')
+  await page.goto('/pnmt-admin/operations/availability')
   await expect(page.getByRole('heading', { level: 1, name: 'Availability plan' })).toBeVisible()
   await expect(page.locator('aside.drawer').getByRole('link', { name: 'Availability plan' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Today' })).toBeVisible()
@@ -97,14 +97,14 @@ test('the availability plan: the table, a cell set to HOME, People and Settings'
   // People: ADM is in the plan.
   const tabs = page.getByRole('navigation', { name: 'Availability plan' })
   await tabs.getByRole('link', { name: 'People' }).click()
-  await expect(page).toHaveURL(/\/admin\/availability\/people$/)
+  await expect(page).toHaveURL(/\/operations\/availability\/people$/)
   const admRow = page.getByRole('row').filter({ has: page.getByText('ADM', { exact: true }) })
   await expect(admRow).toContainText('in the plan')
   await shot(page, 'availability-people')
 
   // Settings: the seed's six types, and the working hours moved here from Admin → Cookie.
   await tabs.getByRole('link', { name: 'Settings' }).click()
-  await expect(page).toHaveURL(/\/admin\/availability\/settings$/)
+  await expect(page).toHaveURL(/\/operations\/availability\/settings$/)
   const types = page.getByRole('region', { name: 'Availability types' })
   await expect(types.getByRole('textbox', { name: 'Type 1, code' })).toBeVisible()
   const codes = await types
@@ -131,7 +131,7 @@ test('Fill again: the days typed, read and checked before anything is sent', asy
   const first = add(plan.today, 300)
   const second = add(first, 1)
 
-  await page.goto('/pnmt-admin/admin/availability')
+  await page.goto('/pnmt-admin/operations/availability')
   await page.getByRole('button', { name: 'Fill again…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Fill again' })
   const from = dialog.getByLabel('From', { exact: true })
@@ -186,13 +186,13 @@ test('a viewer outside the plan has no menu entry, and the page says why', async
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page, 'viewer')
   await expect(page.locator('aside.drawer').getByRole('link', { name: 'Availability plan' })).toHaveCount(0)
-  await page.goto('/pnmt-admin/admin/availability')
+  await page.goto('/pnmt-admin/operations/availability')
   await expect(page.getByText("The plan isn't yours to see.")).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Availability plan' }).getByRole('link')).toHaveText([
     'Plan',
     'Status',
   ])
-  await page.goto('/pnmt-admin/admin/availability/status')
+  await page.goto('/pnmt-admin/operations/availability/status')
   await expect(page.getByText("The plan isn't yours to see.")).toBeVisible()
   expect(problems).toEqual([])
 })
@@ -207,7 +207,7 @@ test('the plan: its zone and time, a day far ahead, the year’s row, a note, an
     new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
   const typed = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.${iso.slice(0, 4)}`
 
-  await page.goto('/pnmt-admin/admin/availability')
+  await page.goto('/pnmt-admin/operations/availability')
   const grid = page.getByRole('region', { name: 'The plan' })
   await expect(grid.locator('tr[aria-current="date"]')).toBeVisible()
   // §3.3: PNMT's zone, today's date and the time.
@@ -262,7 +262,7 @@ test('the plan: its zone and time, a day far ahead, the year’s row, a note, an
 
   // §10: the Status tab, its tables and CSV.
   await page.getByRole('navigation', { name: 'Availability plan' }).getByRole('link', { name: 'Status' }).click()
-  await expect(page).toHaveURL(/\/admin\/availability\/status/)
+  await expect(page).toHaveURL(/\/operations\/availability\/status/)
   await expect(page.getByRole('region', { name: /^Days as Responsible, against each share/ })).toBeVisible()
   const perPerson = page.getByRole('region', { name: /^Days per person/ })
   await expect(perPerson.getByRole('rowheader', { name: /ADM/ })).toBeVisible()
@@ -275,7 +275,7 @@ test('the plan: its zone and time, a day far ahead, the year’s row, a note, an
   const without = page.getByTestId('tile-without')
   if ((await without.evaluate((el) => el.tagName)) === 'BUTTON') {
     await without.click()
-    await expect(page).toHaveURL(/\/admin\/availability\/plan\?day=\d{4}-\d{2}-\d{2}/)
+    await expect(page).toHaveURL(/\/operations\/availability\/plan\?day=\d{4}-\d{2}-\d{2}/)
   }
   expect(problems).toEqual([])
 })
@@ -290,7 +290,7 @@ test('Settings: the overlap message goes once the periods are fixed, and the res
   const problems = collectProblems(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page)
-  await page.goto('/pnmt-admin/admin/availability/settings')
+  await page.goto('/pnmt-admin/operations/availability/settings')
   const hours = page.getByRole('region', { name: 'Working hours' })
   const monday = (n: number, end: 'from' | 'to') => hours.getByRole('textbox', { name: `Monday, period ${n}, ${end}` })
   await monday(1, 'to').fill('12:00')
@@ -317,9 +317,9 @@ test('Settings: the overlap message goes once the periods are fixed, and the res
   await expect(page.getByRole('region', { name: "The day's responsible" })).toContainText('Hero for 14 days')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
-  await page.goto('/pnmt-admin/admin/availability')
+  await page.goto('/pnmt-admin/operations/availability')
   await expect(page.getByRole('region', { name: 'The plan' }).getByRole('columnheader', { name: 'Hero' })).toBeVisible()
-  await page.goto('/pnmt-admin/admin/availability/settings')
+  await page.goto('/pnmt-admin/operations/availability/settings')
   await page.getByRole('textbox', { name: 'Called' }).fill('Responsible')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()

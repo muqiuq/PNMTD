@@ -360,8 +360,18 @@ public sealed class BoardService(PnmtdDbContext db, BoardTokenProtector protecto
             ? (await db.ZabbixHosts.AsNoTracking().Where(h => h.GoneAt == null).Select(h => h.Groups).ToListAsync(ct))
                 .SelectMany(g => g).Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase).ToList()
             : [];
+        // Checklists today's picker (docs/checklists-plan.md §8.4): for those who may see the checklists.
+        List<BoardChecklistOption>? checklists = null;
+        if (rights.Has(Area.Checklists, Level.View))
+        {
+            var assignments = (await db.ChecklistAssignments.AsNoTracking().Select(a => new { a.Id, a.ChecklistId, a.Name }).ToListAsync(ct))
+                .ToLookup(a => a.ChecklistId);
+            checklists = [.. (await db.Checklists.AsNoTracking().Where(c => c.ArchivedAt == null).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).ToListAsync(ct))
+                .Select(c => new BoardChecklistOption(c.Id, c.Name,
+                    [.. assignments[c.Id].OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Select(a => new BoardAssignmentOption(a.Id, a.Name))]))];
+        }
         return new BoardCatalog(types, metrics, BoardThemes.Ids, locations, projects, groups, Clock.TimeZone.Id, options.CurrentValue.MaxImageBytes,
-            Math.Clamp(options.CurrentValue.MessageMaxMinutes, 1, 1440) * 60);
+            Math.Clamp(options.CurrentValue.MessageMaxMinutes, 1, 1440) * 60, checklists);
     }
 
     /// <summary>Hosts and sensors for status tiles, by name (§12.1): at most 20, names only.</summary>

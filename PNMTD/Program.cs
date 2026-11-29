@@ -141,6 +141,8 @@ public partial class Program
         PNMTD.Availability.AvailabilitySetup.AddAvailability(builder.Services);
         // Responsibilities (docs/responsibilities-plan.md): who owns what; information only.
         PNMTD.Responsibilities.ResponsibilitiesSetup.AddResponsibilities(builder.Services);
+        // Checklists (docs/checklists-plan.md): checklists and their runs.
+        PNMTD.Checklists.ChecklistsSetup.AddChecklists(builder.Services);
         // The MCP server (docs/mcp-plan.md §5), mapped only with Mcp__Enabled=true.
         PNMTD.Mcp.McpSetup.AddPnmtdMcp(builder.Services, builder.Configuration);
         // 3rd Party Connectors (docs/connectors-plan.md): /connector/v1, the worker, the admin API.
@@ -149,6 +151,10 @@ public partial class Program
         PNMTD.Boards.BoardsSetup.AddBoards(builder.Services, builder.Configuration);
         // Licences & services (docs/licences-plan.md): off unless Licenses__Enabled=true (§13).
         PNMTD.Licenses.LicenseSetup.AddLicenses(builder.Services, builder.Configuration);
+        // Checklists' calendar, item history and tools (docs/checklists-plan.md §8.2, §9).
+        PNMTD.Checklists.ChecklistInsightsSetup.AddChecklistInsights(builder.Services);
+        // Checklists' assignments, scheduler, reminders and sensors (docs/checklists-plan.md §6, §7).
+        PNMTD.Checklists.ChecklistScheduleSetup.AddChecklistSchedule(builder.Services);
 
         // The build writes the OpenAPI document by starting the host without a database (GetDocument.Insider).
         var documentBuild = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
@@ -221,6 +227,8 @@ public partial class Program
             builder.Services.AddHostedService<PNMTD.Connectors.ConnectorWorkerTask>();
             // docs/licences-plan.md §5.5: every minute, only while Licenses__Enabled is on.
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Licenses.LicenseEvaluatorTask>());
+            // docs/checklists-plan.md §6.3: the checklists' round, every minute.
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Checklists.ChecklistSchedulerTask>());
         }
 
         // UDP nodes (docs/udp-iot-plan.md §4.4): on unless Udp:Enabled=false, not tied to the

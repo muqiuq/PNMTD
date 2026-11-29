@@ -89,6 +89,8 @@ function useTarget(u: Schemas['FileUseRef']) {
   if (u.kind === 'Responsibility') return { name: 'responsibility', params: { id: u.id } }
   // A board's image element (docs/board-messages-plan.md §9.4).
   if (u.kind === 'Board') return { name: 'board', params: { id: u.id } }
+  // A checklist run's photo or file (docs/checklists-plan.md §5.4).
+  if (u.kind === 'ChecklistRun') return { name: 'checklist-run', params: { runId: u.id } }
   return { name: 'location', params: { id: u.id } }
 }
 </script>

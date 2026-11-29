@@ -13,6 +13,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { useActions } from '@/composables/useActions'
 import { useColumnWidths } from '@/composables/useColumnWidths'
+import PlanDayMarks from '@/views/checklists/PlanDayMarks.vue'
+import { usePlanMarks } from '@/views/checklists/planMarks'
 import CodeChip from './CodeChip.vue'
 import FillAgainDialog from './FillAgainDialog.vue'
 import GoToDay from './GoToDay.vue'
@@ -98,6 +100,8 @@ const plan = useInfiniteQuery(
 const pages = computed(() => plan.data.value?.pages ?? [])
 const meta = computed<Plan | undefined>(() => pages.value[pages.value.length - 1])
 const days = computed(() => mergeDays(pages.value))
+// The checklists' day marks (docs/checklists-plan.md §8.3): the runs of the day's responsible, a link each.
+const { marksOf } = usePlanMarks(computed(() => days.value.map((d) => d.date)))
 /** Where a date is among the days loaded. */
 const index = computed(() => new Map(days.value.map((d, i) => [d.date, i])))
 /** The table's rows: the days and a row per month (planRows); and where a date's row is among them. */
@@ -915,6 +919,7 @@ const scrollPad = computed(() => ({
               <td class="c-date sticky-2" :style="dateLeft" :title="dateLine(d)">
                 <div class="date">
                   {{ formatPlanDate(d.date) }}
+                  <PlanDayMarks :marks="marksOf(d.date)" />
                   <i
                     v-if="d.missing"
                     class="pi pi-exclamation-circle missing-icon"

@@ -6200,6 +6200,1691 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checklists/{id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistAssignmentItem"][];
+                        "text/json": components["schemas"]["ChecklistAssignmentItem"][];
+                        "text/plain": components["schemas"]["ChecklistAssignmentItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistAssignmentRequest"];
+                    "text/json": components["schemas"]["ChecklistAssignmentRequest"];
+                    "application/*+json": components["schemas"]["ChecklistAssignmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistAssignmentItem"];
+                        "text/json": components["schemas"]["ChecklistAssignmentItem"];
+                        "text/plain": components["schemas"]["ChecklistAssignmentItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/assignments/{assignmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    assignmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistAssignmentRequest"];
+                    "text/json": components["schemas"]["ChecklistAssignmentRequest"];
+                    "application/*+json": components["schemas"]["ChecklistAssignmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistAssignmentItem"];
+                        "text/json": components["schemas"]["ChecklistAssignmentItem"];
+                        "text/plain": components["schemas"]["ChecklistAssignmentItem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    assignmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/assignments/{id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistSkipRequest"];
+                    "text/json": components["schemas"]["ChecklistSkipRequest"];
+                    "application/*+json": components["schemas"]["ChecklistSkipRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistAssignmentItem"];
+                        "text/json": components["schemas"]["ChecklistAssignmentItem"];
+                        "text/plain": components["schemas"]["ChecklistAssignmentItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/assignments/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistAssignmentOptions"];
+                        "text/json": components["schemas"]["ChecklistAssignmentOptions"];
+                        "text/plain": components["schemas"]["ChecklistAssignmentOptions"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    mine?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistToday"];
+                        "text/json": components["schemas"]["ChecklistToday"];
+                        "text/plain": components["schemas"]["ChecklistToday"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    checklistId?: string;
+                    userId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistLog"];
+                        "text/json": components["schemas"]["ChecklistLog"];
+                        "text/plain": components["schemas"]["ChecklistLog"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/log/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    checklistId?: string;
+                    userId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["FileContentResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistHandover"];
+                        "text/json": components["schemas"]["ChecklistHandover"];
+                        "text/plain": components["schemas"]["ChecklistHandover"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/plan-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistPlanDay"][];
+                        "text/json": components["schemas"]["ChecklistPlanDay"][];
+                        "text/plain": components["schemas"]["ChecklistPlanDay"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/plan-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    year?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistPlanStatus"];
+                        "text/json": components["schemas"]["ChecklistPlanStatus"];
+                        "text/plain": components["schemas"]["ChecklistPlanStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistSettingsItem"];
+                        "text/json": components["schemas"]["ChecklistSettingsItem"];
+                        "text/plain": components["schemas"]["ChecklistSettingsItem"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistSettings"];
+                    "text/json": components["schemas"]["ChecklistSettings"];
+                    "application/*+json": components["schemas"]["ChecklistSettings"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistSettingsItem"];
+                        "text/json": components["schemas"]["ChecklistSettingsItem"];
+                        "text/plain": components["schemas"]["ChecklistSettingsItem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistCalendar"];
+                        "text/json": components["schemas"]["ChecklistCalendar"];
+                        "text/plain": components["schemas"]["ChecklistCalendar"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/items/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistItemHistories"];
+                        "text/json": components["schemas"]["ChecklistItemHistories"];
+                        "text/plain": components["schemas"]["ChecklistItemHistories"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/items/{key}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistItemHistory"];
+                        "text/json": components["schemas"]["ChecklistItemHistory"];
+                        "text/plain": components["schemas"]["ChecklistItemHistory"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    archived?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistListItem"][];
+                        "text/json": components["schemas"]["ChecklistListItem"][];
+                        "text/plain": components["schemas"]["ChecklistListItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistRequest"];
+                    "text/json": components["schemas"]["ChecklistRequest"];
+                    "application/*+json": components["schemas"]["ChecklistRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistDetail"];
+                        "text/json": components["schemas"]["ChecklistDetail"];
+                        "text/plain": components["schemas"]["ChecklistDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistDetail"];
+                        "text/json": components["schemas"]["ChecklistDetail"];
+                        "text/plain": components["schemas"]["ChecklistDetail"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistRequest"];
+                    "text/json": components["schemas"]["ChecklistRequest"];
+                    "application/*+json": components["schemas"]["ChecklistRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistDetail"];
+                        "text/json": components["schemas"]["ChecklistDetail"];
+                        "text/plain": components["schemas"]["ChecklistDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    sort?: string;
+                    search?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedOfChecklistRevisionItem"];
+                        "text/json": components["schemas"]["PagedOfChecklistRevisionItem"];
+                        "text/plain": components["schemas"]["PagedOfChecklistRevisionItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistDuplicateRequest"];
+                    "text/json": components["schemas"]["ChecklistDuplicateRequest"];
+                    "application/*+json": components["schemas"]["ChecklistDuplicateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistDetail"];
+                        "text/json": components["schemas"]["ChecklistDetail"];
+                        "text/plain": components["schemas"]["ChecklistDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistImportRequest"];
+                    "text/json": components["schemas"]["ChecklistImportRequest"];
+                    "application/*+json": components["schemas"]["ChecklistImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistDetail"];
+                        "text/json": components["schemas"]["ChecklistDetail"];
+                        "text/plain": components["schemas"]["ChecklistDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistArchiveRequest"];
+                    "text/json": components["schemas"]["ChecklistArchiveRequest"];
+                    "application/*+json": components["schemas"]["ChecklistArchiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistDetail"];
+                        "text/json": components["schemas"]["ChecklistDetail"];
+                        "text/plain": components["schemas"]["ChecklistDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistLinksRequest"];
+                    "text/json": components["schemas"]["ChecklistLinksRequest"];
+                    "application/*+json": components["schemas"]["ChecklistLinksRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistDetail"];
+                        "text/json": components["schemas"]["ChecklistDetail"];
+                        "text/plain": components["schemas"]["ChecklistDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/linked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: string;
+                    host?: string;
+                    location?: string;
+                    responsibility?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistLinked"];
+                        "text/json": components["schemas"]["ChecklistLinked"];
+                        "text/plain": components["schemas"]["ChecklistLinked"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SearchResult"];
+                        "text/json": components["schemas"]["SearchResult"];
+                        "text/plain": components["schemas"]["SearchResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/responsibilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistResponsibilityOption"][];
+                        "text/json": components["schemas"]["ChecklistResponsibilityOption"][];
+                        "text/plain": components["schemas"]["ChecklistResponsibilityOption"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistPerson"][];
+                        "text/json": components["schemas"]["ChecklistPerson"][];
+                        "text/plain": components["schemas"]["ChecklistPerson"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    checklist?: string;
+                    assignment?: string;
+                    person?: string;
+                    state?: components["schemas"]["ChecklistRunState"][];
+                    from?: string;
+                    to?: string;
+                    problems?: boolean;
+                    page?: number;
+                    pageSize?: number;
+                    sort?: string;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedOfChecklistRunRow"];
+                        "text/json": components["schemas"]["PagedOfChecklistRunRow"];
+                        "text/plain": components["schemas"]["PagedOfChecklistRunRow"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    checklist?: string;
+                    assignment?: string;
+                    person?: string;
+                    state?: components["schemas"]["ChecklistRunState"][];
+                    from?: string;
+                    to?: string;
+                    problems?: boolean;
+                    page?: number;
+                    pageSize?: number;
+                    sort?: string;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["FileContentResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunStartRequest"];
+                    "text/json": components["schemas"]["ChecklistRunStartRequest"];
+                    "application/*+json": components["schemas"]["ChecklistRunStartRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/items/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunItemRequest"];
+                    "text/json": components["schemas"]["ChecklistRunItemRequest"];
+                    "application/*+json": components["schemas"]["ChecklistRunItemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunCompleteRequest"];
+                    "text/json": components["schemas"]["ChecklistRunCompleteRequest"];
+                    "application/*+json": components["schemas"]["ChecklistRunCompleteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunReasonRequest"];
+                    "text/json": components["schemas"]["ChecklistRunReasonRequest"];
+                    "application/*+json": components["schemas"]["ChecklistRunReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunReasonRequest"];
+                    "text/json": components["schemas"]["ChecklistRunReasonRequest"];
+                    "application/*+json": components["schemas"]["ChecklistRunReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    name?: string;
+                    item?: string;
+                };
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/files/{fileId}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                    fileId: string;
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": components["schemas"]["FileContentResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/runs/{runId}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/json": components["schemas"]["ChecklistRunDetail"];
+                        "text/plain": components["schemas"]["ChecklistRunDetail"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connector-calls": {
         parameters: {
             query?: never;
@@ -28568,13 +30253,13 @@ export interface components {
             removalsHash: string;
         };
         /** @enum {unknown} */
-        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses";
+        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses" | "Checklists";
         /** @enum {unknown} */
         AssignMode: "Add" | "Remove";
         /** @enum {unknown} */
         AuditActor: "User" | "Cli" | "Agent" | "System" | "Cookie" | "Mcp" | "Connector";
         /** @enum {unknown} */
-        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses";
+        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses" | "Checklists";
         AuditChange: {
             object: null | string;
             field: string;
@@ -29001,6 +30686,11 @@ export interface components {
             hint: null | string;
             proxySet: boolean;
         };
+        BoardAssignmentOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         BoardBar: {
             show: boolean;
             position: components["schemas"]["BoardBarPosition"];
@@ -29036,6 +30726,7 @@ export interface components {
             maxImageBytes: number;
             /** Format: int32 */
             messageMaxSeconds: number;
+            checklists?: null | components["schemas"]["BoardChecklistOption"][];
         };
         BoardCatalogMetric: {
             metric: components["schemas"]["BoardMetric"];
@@ -29070,6 +30761,37 @@ export interface components {
             success: boolean;
             message: null | string;
             kind?: components["schemas"]["CodeKind"];
+        };
+        BoardChecklistOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            assignments: components["schemas"]["BoardAssignmentOption"][];
+        };
+        BoardChecklistRun: {
+            /** Format: uuid */
+            runId: string;
+            checklist: string;
+            assignment: null | string;
+            state: components["schemas"]["ChecklistRunState"];
+            tone: components["schemas"]["ChecklistRunTone"];
+            late: boolean;
+            assignedTo: null | string;
+            completedBy: null | string;
+            /** Format: date-time */
+            opensAt: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            /** Format: int32 */
+            problems: number;
+        };
+        BoardChecklistsToday: {
+            /** Format: date */
+            day: string;
+            closed: boolean;
+            runs: components["schemas"]["BoardChecklistRun"][];
         };
         /** @enum {unknown} */
         BoardColour: "Green" | "Yellow" | "Red" | "Grey";
@@ -29169,6 +30891,7 @@ export interface components {
             certificates?: null | components["schemas"]["BoardCertificate"][];
             sensorMessage?: null | components["schemas"]["BoardSensorMessage"];
             image?: null | components["schemas"]["BoardImage"];
+            checklistsToday?: null | components["schemas"]["BoardChecklistsToday"];
         };
         BoardElementSettings: {
             /** Format: int32 */
@@ -29252,9 +30975,11 @@ export interface components {
             background?: null | components["schemas"]["BoardImageBackground"];
             caption?: null | string;
             alt?: null | string;
+            checklistIds?: null | string[];
+            assignmentIds?: null | string[];
         };
         /** @enum {unknown} */
-        BoardElementType: "RedmineOverview" | "RedmineNewest" | "RedmineReceived" | "RedmineSolved" | "ZabbixCount" | "ZabbixHistory" | "Lounge" | "SensorSummary" | "FailingSensors" | "StatusTiles" | "HostBars" | "RecentChanges" | "Uplink" | "Clock" | "Note" | "OnDuty" | "Certificates" | "SensorMessage" | "Image";
+        BoardElementType: "RedmineOverview" | "RedmineNewest" | "RedmineReceived" | "RedmineSolved" | "ZabbixCount" | "ZabbixHistory" | "Lounge" | "SensorSummary" | "FailingSensors" | "StatusTiles" | "HostBars" | "RecentChanges" | "Uplink" | "Clock" | "Note" | "OnDuty" | "Certificates" | "SensorMessage" | "Image" | "ChecklistsToday";
         BoardHeader: {
             showTitle: boolean;
             title: null | string;
@@ -29985,6 +31710,812 @@ export interface components {
         ChangePasswordRequest: {
             currentPassword?: null | string;
             newPassword?: null | string;
+        };
+        /** @enum {unknown} */
+        ChecklistAlertLevel: "Off" | "Warning" | "Failure";
+        ChecklistArchiveRequest: {
+            /** @default true */
+            archived: boolean;
+        };
+        /** @enum {unknown} */
+        ChecklistAssignee: "DayResponsible" | "Responsibility" | "Person" | "Group" | "Anyone";
+        ChecklistAssigneeRef: {
+            kind: components["schemas"]["ChecklistAssignee"];
+            /** Format: uuid */
+            id: null | string;
+            name: null | string;
+        };
+        ChecklistAssignmentItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            checklistId: string;
+            checklistName: string;
+            name: string;
+            enabled: boolean;
+            assignee: components["schemas"]["ChecklistAssigneeRef"];
+            standIn: null | components["schemas"]["ChecklistStandIn"];
+            schedule: components["schemas"]["ChecklistSchedule"];
+            scheduleText: string;
+            /** Format: int32 */
+            dueAfterMinutes: null | number;
+            /** Format: int32 */
+            remindBeforeMinutes: null | number;
+            /** Format: int32 */
+            escalateAfterMinutes: null | number;
+            alsoOnClosedDays: boolean;
+            continuesFrom: null | components["schemas"]["Ref"];
+            alertLevel: components["schemas"]["ChecklistAlertLevel"];
+            /** Format: uuid */
+            sensorHostId: null | string;
+            sensor: null | components["schemas"]["ChecklistSensorBrief"];
+            next: null | components["schemas"]["ChecklistOccurrenceItem"];
+            nextWho: null | components["schemas"]["ChecklistWhoItem"];
+            lastRun: null | components["schemas"]["ChecklistRunBrief"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ChecklistAssignmentOptions: {
+            people: components["schemas"]["Ref"][];
+            groups: components["schemas"]["Ref"][];
+            responsibilities: components["schemas"]["Ref"][];
+            hosts: components["schemas"]["Ref"][];
+            assignments: components["schemas"]["Ref"][];
+            defaults: components["schemas"]["ChecklistSettings"];
+            defaultHostName: string;
+        };
+        ChecklistAssignmentRequest: {
+            name: string;
+            assignee: components["schemas"]["ChecklistAssignee"];
+            /** Format: uuid */
+            assigneeId: null | string;
+            schedule: components["schemas"]["ChecklistSchedule"];
+            /** @default true */
+            enabled: boolean;
+            /** Format: uuid */
+            standInUserId?: null | string;
+            /** Format: uuid */
+            standInGroupId?: null | string;
+            /** Format: int32 */
+            dueAfterMinutes?: null | number;
+            /** @default false */
+            dueAtDayEnd: boolean;
+            /** Format: int32 */
+            remindBeforeMinutes?: null | number;
+            /** @default false */
+            noReminder: boolean;
+            /** Format: int32 */
+            escalateAfterMinutes?: null | number;
+            /** @default false */
+            noEscalation: boolean;
+            /** @default false */
+            alsoOnClosedDays: boolean;
+            /** Format: uuid */
+            continuesFromId?: null | string;
+            alertLevel?: null | components["schemas"]["ChecklistAlertLevel"];
+            /** Format: uuid */
+            sensorHostId?: null | string;
+        };
+        ChecklistBrief: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: null | string;
+            archived: boolean;
+        };
+        ChecklistCalendar: {
+            /** Format: uuid */
+            checklistId: string;
+            name: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            today: string;
+            rows: components["schemas"]["ChecklistCalendarRow"][];
+        };
+        ChecklistCalendarCell: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: date */
+            date: string;
+            occurrenceKey: null | string;
+            state: components["schemas"]["ChecklistRunState"];
+            tone: components["schemas"]["ChecklistRunTone"];
+            late: boolean;
+            /** Format: int32 */
+            problems: number;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            completedByName: null | string;
+            assigneeName: null | string;
+        };
+        ChecklistCalendarRow: {
+            /** Format: uuid */
+            assignmentId: null | string;
+            name: string;
+            whenNeeded: boolean;
+            enabled: boolean;
+            cells: components["schemas"]["ChecklistCalendarCell"][];
+        };
+        /** @enum {unknown} */
+        ChecklistChangeKind: "SectionAdded" | "SectionRemoved" | "SectionRenamed" | "SectionMoved" | "SectionHelpChanged" | "ItemAdded" | "ItemRemoved" | "ItemReworded" | "ItemMoved" | "ItemChanged";
+        ChecklistDayRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            checklistId: string;
+            checklistName: string;
+            color: null | string;
+            /** Format: uuid */
+            assignmentId: null | string;
+            assignmentName: null | string;
+            /** Format: date */
+            date: null | string;
+            /** Format: date-time */
+            opensAt: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            windowEndsAt: null | string;
+            state: components["schemas"]["ChecklistRunState"];
+            late: boolean;
+            assigneeName: null | string;
+            assigneeAs: null | string;
+            mine: boolean;
+            /** Format: date-time */
+            startedAt: null | string;
+            startedByName: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            completedByName: null | string;
+            /** Format: int32 */
+            filled: number;
+            /** Format: int32 */
+            items: number;
+            problems: components["schemas"]["ChecklistProblemItem"][];
+            handoverNote: null | string;
+            note: null | string;
+            reason: null | string;
+        };
+        ChecklistDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            summary: null | string;
+            description: string;
+            owner: null | components["schemas"]["ChecklistPerson"];
+            color: null | string;
+            /** Format: date-time */
+            archivedAt: null | string;
+            /** Format: int32 */
+            revisionNumber: number;
+            sections: components["schemas"]["ChecklistSectionView"][];
+            links: components["schemas"]["ChecklistLinkView"][];
+            /** Format: int32 */
+            runs: number;
+            /** Format: int32 */
+            openRuns: number;
+            lastRun: null | components["schemas"]["ChecklistLastRun"];
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName: null | string;
+        };
+        ChecklistDuplicateRequest: {
+            name: null | string;
+        };
+        ChecklistHandover: {
+            /** Format: uuid */
+            fromRunId: string;
+            checklistName: string;
+            assignmentName: null | string;
+            /** Format: date */
+            date: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            completedByName: null | string;
+            note: null | string;
+            /** Format: int32 */
+            problems: number;
+        };
+        ChecklistImportRequest: {
+            /** Format: uuid */
+            pageId: null | string;
+            name: null | string;
+        };
+        ChecklistItemHistories: {
+            /** Format: uuid */
+            checklistId: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components["schemas"]["ChecklistItemHistory"][];
+        };
+        ChecklistItemHistory: {
+            key: string;
+            section: null | string;
+            text: string;
+            kind: components["schemas"]["ChecklistItemKind"];
+            unit: null | string;
+            /** Format: double */
+            min: null | number;
+            /** Format: double */
+            max: null | number;
+            removed: boolean;
+            points: components["schemas"]["ChecklistItemPoint"][];
+            /** Format: int32 */
+            total: number;
+        };
+        /** @enum {unknown} */
+        ChecklistItemKind: "Check" | "Value" | "Text";
+        /** @enum {unknown} */
+        ChecklistItemOutcome: "Done" | "NotApplicable" | "Problem";
+        ChecklistItemPoint: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: date */
+            date: null | string;
+            assignment: null | string;
+            /** Format: int32 */
+            revision: number;
+            state: components["schemas"]["ChecklistRunState"];
+            tone: components["schemas"]["ChecklistRunTone"];
+            outcome: null | components["schemas"]["ChecklistItemOutcome"];
+            value: null | string;
+            /** Format: double */
+            number: null | number;
+            outOfRange: boolean;
+            comment: null | string;
+            byName: null | string;
+            text: string;
+            /** Format: double */
+            min: null | number;
+            /** Format: double */
+            max: null | number;
+        };
+        ChecklistItemRequest: {
+            key: null | string;
+            text: null | string;
+            help: null | string;
+            /** Format: uuid */
+            helpPageId: null | string;
+            kind: null | components["schemas"]["ChecklistItemKind"];
+            required: null | boolean;
+            notApplicableAllowed: null | boolean;
+            unit: null | string;
+            /** Format: double */
+            min: null | number;
+            /** Format: double */
+            max: null | number;
+            photo: null | components["schemas"]["ChecklistPhoto"];
+        };
+        ChecklistItemView: {
+            key: string;
+            text: string;
+            help: null | string;
+            helpPage: null | components["schemas"]["ChecklistPageRef"];
+            kind: components["schemas"]["ChecklistItemKind"];
+            required: boolean;
+            notApplicableAllowed: boolean;
+            unit: null | string;
+            /** Format: double */
+            min: null | number;
+            /** Format: double */
+            max: null | number;
+            photo: components["schemas"]["ChecklistPhoto"];
+        };
+        ChecklistLastRun: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["ChecklistRunState"];
+            late: boolean;
+            /** Format: date-time */
+            at: string;
+            byName: null | string;
+        };
+        ChecklistLastValue: {
+            value: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            runId: string;
+        };
+        ChecklistLinked: {
+            items: components["schemas"]["ChecklistLinkedItem"][];
+            canStart: boolean;
+            canImport: boolean;
+            assignments: components["schemas"]["ChecklistLinkedAssignment"][];
+        };
+        ChecklistLinkedAssignment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            checklistId: string;
+            checklistName: string;
+            color: null | string;
+            name: string;
+            scheduleText: string;
+            enabled: boolean;
+        };
+        ChecklistLinkedItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            summary: null | string;
+            color: null | string;
+            linked: boolean;
+            helpPage: boolean;
+            lastRun: null | components["schemas"]["ChecklistLastRun"];
+        };
+        /** @enum {unknown} */
+        ChecklistLinkKind: "Page" | "Host" | "Location" | "Responsibility";
+        ChecklistLinksRequest: {
+            links: null | components["schemas"]["ChecklistLinkTarget"][];
+        };
+        ChecklistLinkTarget: {
+            kind: null | components["schemas"]["ChecklistLinkKind"];
+            /** Format: uuid */
+            id: null | string;
+        };
+        ChecklistLinkView: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ChecklistLinkKind"];
+            /** Format: uuid */
+            targetId: string;
+            name: string;
+            detail: null | string;
+            /** Format: int32 */
+            number: null | number;
+            color: null | string;
+            exists: boolean;
+            archived: boolean;
+        };
+        ChecklistListItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            summary: null | string;
+            color: null | string;
+            owner: null | components["schemas"]["ChecklistPerson"];
+            /** Format: date-time */
+            archivedAt: null | string;
+            /** Format: int32 */
+            revisionNumber: number;
+            /** Format: int32 */
+            sections: number;
+            /** Format: int32 */
+            items: number;
+            /** Format: int32 */
+            assignments: number;
+            /** Format: int32 */
+            links: number;
+            /** Format: int32 */
+            runs: number;
+            lastRun: null | components["schemas"]["ChecklistLastRun"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName: null | string;
+        };
+        ChecklistLog: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            days: components["schemas"]["ChecklistLogDay"][];
+        };
+        ChecklistLogDay: {
+            /** Format: date */
+            date: string;
+            weekday: string;
+            closed: boolean;
+            holiday: null | string;
+            responsible: null | string;
+            runs: components["schemas"]["ChecklistDayRun"][];
+        };
+        ChecklistNamed: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ChecklistOccurrenceItem: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            opensAt: string;
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            windowEndsAt: string;
+        };
+        ChecklistPageRef: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number: null | number;
+            title: string;
+            exists: boolean;
+            archived: boolean;
+        };
+        ChecklistPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+        };
+        /** @enum {unknown} */
+        ChecklistPhoto: "None" | "Optional" | "Required";
+        ChecklistPlanDay: {
+            /** Format: date */
+            date: string;
+            marks: components["schemas"]["ChecklistPlanMark"][];
+        };
+        ChecklistPlanMark: {
+            /** Format: uuid */
+            runId: string;
+            checklistName: string;
+            assignmentName: null | string;
+            color: null | string;
+            state: components["schemas"]["ChecklistRunState"];
+            late: boolean;
+            problems: boolean;
+            assigneeName: null | string;
+        };
+        ChecklistPlanStatus: {
+            /** Format: int32 */
+            year: number;
+            people: components["schemas"]["ChecklistPlanStatusRow"][];
+        };
+        ChecklistPlanStatusRow: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            code: null | string;
+            /** Format: int32 */
+            days: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            late: number;
+            /** Format: int32 */
+            missed: number;
+            /** Format: int32 */
+            open: number;
+        };
+        ChecklistProblemItem: {
+            key: string;
+            text: string;
+            comment: null | string;
+            value: null | string;
+        };
+        ChecklistRequest: {
+            name: null | string;
+            summary: null | string;
+            description: null | string;
+            /** Format: uuid */
+            ownerId: null | string;
+            color: null | string;
+            sections: null | components["schemas"]["ChecklistSectionRequest"][];
+            /** Format: int32 */
+            revision?: null | number;
+            /** @default false */
+            acknowledgeCredentials: boolean;
+        };
+        ChecklistResponsibilityOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: null | string;
+        };
+        ChecklistRevisionChange: {
+            kind: components["schemas"]["ChecklistChangeKind"];
+            text: string;
+        };
+        ChecklistRevisionItem: {
+            /** Format: int32 */
+            number: number;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: null | string;
+            /** Format: int32 */
+            sections: number;
+            /** Format: int32 */
+            items: number;
+            /** Format: int32 */
+            runs: number;
+            current: boolean;
+            changes: components["schemas"]["ChecklistRevisionChange"][];
+        };
+        ChecklistRunBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            date: null | string;
+            state: components["schemas"]["ChecklistRunState"];
+            late: boolean;
+            /** Format: date-time */
+            completedAt: null | string;
+            completedByName: null | string;
+            assigneeName: null | string;
+        };
+        ChecklistRunCompleteRequest: {
+            handoverNote: null | string;
+            note: null | string;
+        };
+        ChecklistRunDetail: {
+            /** Format: uuid */
+            id: string;
+            checklist: components["schemas"]["ChecklistBrief"];
+            /** Format: int32 */
+            revisionNumber: number;
+            /** Format: int32 */
+            currentRevisionNumber: number;
+            assignment: null | components["schemas"]["ChecklistNamed"];
+            /** Format: date */
+            day: string;
+            /** Format: date */
+            occurrenceDate: null | string;
+            occurrenceKey: null | string;
+            /** Format: date-time */
+            opensAt: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            windowEndsAt: null | string;
+            /** Format: uuid */
+            assigneeUserId: null | string;
+            assigneeName: null | string;
+            assigneeAs: null | string;
+            state: components["schemas"]["ChecklistRunState"];
+            /** Format: date-time */
+            startedAt: null | string;
+            startedByName: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            completedByName: null | string;
+            late: boolean;
+            handoverNote: null | string;
+            note: null | string;
+            host: null | components["schemas"]["ChecklistNamed"];
+            location: null | components["schemas"]["ChecklistNamed"];
+            reason: null | string;
+            /** Format: date-time */
+            reopenedAt: null | string;
+            reopenedByName: null | string;
+            reopenReason: null | string;
+            sections: components["schemas"]["ChecklistRunSectionView"][];
+            files: components["schemas"]["ChecklistRunFile"][];
+            progress: components["schemas"]["ChecklistRunProgress"];
+            people: string[];
+            may: components["schemas"]["ChecklistRunMay"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ChecklistRunEntry: {
+            outcome: null | components["schemas"]["ChecklistItemOutcome"];
+            value: null | string;
+            comment: null | string;
+            outOfRange: boolean;
+            /** Format: uuid */
+            byUserId: null | string;
+            byName: null | string;
+            /** Format: date-time */
+            at: string;
+            photo: null | components["schemas"]["FileItem"];
+        };
+        ChecklistRunFile: {
+            file: components["schemas"]["FileItem"];
+            itemKey: null | string;
+            /** Format: date-time */
+            addedAt: string;
+            addedByName: null | string;
+        };
+        ChecklistRunItemRequest: {
+            outcome: null | components["schemas"]["ChecklistItemOutcome"];
+            value: null | string;
+            comment: null | string;
+        };
+        ChecklistRunItemView: {
+            key: string;
+            text: string;
+            help: null | string;
+            helpPage: null | components["schemas"]["ChecklistPageRef"];
+            kind: components["schemas"]["ChecklistItemKind"];
+            required: boolean;
+            notApplicableAllowed: boolean;
+            unit: null | string;
+            /** Format: double */
+            min: null | number;
+            /** Format: double */
+            max: null | number;
+            photo: components["schemas"]["ChecklistPhoto"];
+            entry: null | components["schemas"]["ChecklistRunEntry"];
+            lastValue: null | components["schemas"]["ChecklistLastValue"];
+        };
+        ChecklistRunMay: {
+            fill: boolean;
+            cancel: boolean;
+            reopen: boolean;
+            delete: boolean;
+        };
+        ChecklistRunProgress: {
+            /** Format: int32 */
+            filled: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            requiredOpen: number;
+            /** Format: int32 */
+            problems: number;
+            /** Format: int32 */
+            problemsWithoutNote: number;
+            /** Format: int32 */
+            photosMissing: number;
+        };
+        ChecklistRunReasonRequest: {
+            reason: null | string;
+        };
+        ChecklistRunRow: {
+            /** Format: uuid */
+            id: string;
+            checklist: components["schemas"]["ChecklistBrief"];
+            assignment: null | components["schemas"]["ChecklistNamed"];
+            /** Format: date */
+            day: string;
+            occurrenceKey: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+            assigneeName: null | string;
+            /** Format: date-time */
+            startedAt: null | string;
+            startedByName: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            completedByName: null | string;
+            /** Format: int32 */
+            durationSeconds: null | number;
+            state: components["schemas"]["ChecklistRunState"];
+            late: boolean;
+            /** Format: int32 */
+            filled: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            problems: number;
+            hostName: null | string;
+            locationName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ChecklistRunSectionView: {
+            key: string;
+            title: string;
+            help: null | string;
+            items: components["schemas"]["ChecklistRunItemView"][];
+        };
+        ChecklistRunStartRequest: {
+            /** Format: uuid */
+            hostId: null | string;
+            /** Format: uuid */
+            locationId: null | string;
+        };
+        /** @enum {unknown} */
+        ChecklistRunState: "Waiting" | "Open" | "InProgress" | "Done" | "DoneWithProblems" | "Missed" | "Skipped" | "Cancelled";
+        /** @enum {unknown} */
+        ChecklistRunTone: "Done" | "Attention" | "Missed" | "Skipped" | "Open";
+        ChecklistSchedule: {
+            kind: components["schemas"]["ChecklistScheduleKind"];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            offsetMinutes: number;
+            time?: null | string;
+            weekdays?: null | components["schemas"]["DayOfWeek"][];
+            /** Format: int32 */
+            dayOfMonth?: null | number;
+        };
+        /** @enum {unknown} */
+        ChecklistScheduleKind: "WorkdayStart" | "WorkdayEnd" | "AtTime" | "Weekly" | "Monthly" | "WhenNeeded";
+        ChecklistSectionRequest: {
+            key: null | string;
+            title: null | string;
+            help: null | string;
+            items: null | components["schemas"]["ChecklistItemRequest"][];
+        };
+        ChecklistSectionView: {
+            key: string;
+            title: string;
+            help: null | string;
+            items: components["schemas"]["ChecklistItemView"][];
+        };
+        ChecklistSensorBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            hostId: string;
+            hostName: string;
+            name: string;
+            /** Format: int32 */
+            code: null | number;
+            message: null | string;
+            /** Format: date-time */
+            at: null | string;
+        };
+        ChecklistSettings: {
+            /**
+             * Format: int32
+             * @default 60
+             */
+            dueAfterMinutes: null | number;
+            /**
+             * Format: int32
+             * @default 15
+             */
+            remindBeforeMinutes: null | number;
+            /**
+             * Format: int32
+             * @default 30
+             */
+            escalateAfterMinutes: null | number;
+            alertLevel?: components["schemas"]["ChecklistAlertLevel"];
+            /** Format: uuid */
+            sensorHostId?: null | string;
+        };
+        ChecklistSettingsItem: {
+            settings: components["schemas"]["ChecklistSettings"];
+            sensorHostName: null | string;
+            defaultHostName: string;
+            /** Format: int32 */
+            keepRunsYears: number;
+        };
+        ChecklistSkipRequest: {
+            /** Format: date */
+            occurrence: string;
+            reason: string;
+        };
+        ChecklistStandIn: {
+            /** Format: uuid */
+            userId: null | string;
+            /** Format: uuid */
+            groupId: null | string;
+            name: null | string;
+        };
+        ChecklistStartable: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            summary: null | string;
+            color: null | string;
+        };
+        ChecklistToday: {
+            /** Format: date */
+            date: string;
+            hours: string;
+            closed: boolean;
+            mine: components["schemas"]["ChecklistDayRun"][];
+            everyone: null | components["schemas"]["ChecklistDayRun"][];
+            startable: null | components["schemas"]["ChecklistStartable"][];
+            handover: null | components["schemas"]["ChecklistHandover"];
+            canStart: boolean;
+        };
+        ChecklistWhoItem: {
+            name: null | string;
+            as: string;
+            people: components["schemas"]["Ref"][];
         };
         /**
          * @default Success
@@ -31022,6 +33553,8 @@ export interface components {
             /** Format: uuid */
             caseId: null | string;
             needsYou: boolean;
+            /** Format: uuid */
+            runId?: null | string;
         };
         CookieThread: {
             messages: components["schemas"]["CookieMessageItem"][];
@@ -31766,7 +34299,7 @@ export interface components {
             number: null | number;
         };
         /** @enum {unknown} */
-        FileUserKind: "Page" | "Location" | "Responsibility" | "Board" | "License";
+        FileUserKind: "Page" | "Location" | "Responsibility" | "Board" | "License" | "ChecklistRun";
         FirewallInfo: {
             profiles: components["schemas"]["FirewallProfileState"][];
             inboundRules: components["schemas"]["FirewallRuleInfo"][];
@@ -32090,7 +34623,7 @@ export interface components {
             alsoInText: boolean;
         };
         /** @enum {unknown} */
-        KbGraphEdgeKind: "PageLink" | "TextLink" | "ObjectLink" | "Structure";
+        KbGraphEdgeKind: "PageLink" | "TextLink" | "ObjectLink" | "Structure" | "ChecklistLink" | "HelpPage";
         KbGraphGroup: {
             id: string;
             name: string;
@@ -32116,7 +34649,7 @@ export interface components {
             group: null | string;
         };
         /** @enum {unknown} */
-        KbGraphNodeKind: "Page" | "Location" | "Host" | "Sensor";
+        KbGraphNodeKind: "Page" | "Location" | "Host" | "Sensor" | "Checklist";
         KbLikeItem: {
             byName: string;
             /** Format: date-time */
@@ -36472,6 +39005,24 @@ export interface components {
             /** Format: int32 */
             totalCount: number;
         };
+        PagedOfChecklistRevisionItem: {
+            items: components["schemas"]["ChecklistRevisionItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
+        PagedOfChecklistRunRow: {
+            items: components["schemas"]["ChecklistRunRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
         PagedOfConnectorCallerItem: {
             items: components["schemas"]["ConnectorCallerItem"][];
             /** Format: int32 */
@@ -38324,6 +40875,23 @@ export interface components {
             /** Format: int32 */
             column: number;
         };
+        SearchChecklist: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            summary: null | string;
+            item: null | string;
+        };
+        SearchChecklistRun: {
+            /** Format: uuid */
+            id: string;
+            checklist: string;
+            assignment: null | string;
+            /** Format: date */
+            day: string;
+            state: components["schemas"]["ChecklistRunState"];
+            late: boolean;
+        };
         SearchHost: {
             /** Format: uuid */
             id: string;
@@ -38369,6 +40937,8 @@ export interface components {
             tickets: components["schemas"]["SearchTicket"][];
             zabbixHosts: components["schemas"]["SearchZabbixHost"][];
             licenses?: null | components["schemas"]["SearchLicense"][];
+            checklists?: null | components["schemas"]["SearchChecklist"][];
+            checklistRuns?: null | components["schemas"]["SearchChecklistRun"][];
         };
         SearchSensor: {
             /** Format: uuid */
@@ -38599,7 +41169,7 @@ export interface components {
             childCount: number;
         };
         /** @enum {unknown} */
-        SensorType: "SIMPLE" | "DNS" | "HEARTBEAT" | "HEARTBEAT_VALUECHECK" | "PING" | "VALUECHECK" | "ENCAPSULADED" | "ONE_WITHIN_TIMESPAN" | "ALL_WITHIN_TIMESPAN" | "UDP_NODE" | "MIKROTIK" | "SYSTEM" | "WINDOWS" | "DIAGNOSTICS" | "LINUX" | "ZABBIX" | "SSL_CERTIFICATE" | "ADVANCED" | "LICENSE";
+        SensorType: "SIMPLE" | "DNS" | "HEARTBEAT" | "HEARTBEAT_VALUECHECK" | "PING" | "VALUECHECK" | "ENCAPSULADED" | "ONE_WITHIN_TIMESPAN" | "ALL_WITHIN_TIMESPAN" | "UDP_NODE" | "MIKROTIK" | "SYSTEM" | "WINDOWS" | "DIAGNOSTICS" | "LINUX" | "ZABBIX" | "SSL_CERTIFICATE" | "ADVANCED" | "LICENSE" | "CHECKLIST";
         SensorTypeInfo: {
             type: components["schemas"]["SensorType"];
             description: string;

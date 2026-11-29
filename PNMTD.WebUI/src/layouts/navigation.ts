@@ -13,6 +13,8 @@ export interface NavItem {
   menu?: 'redmine' | 'mail' | 'zabbix'
   /** Also for everyone in the availability plan, who needs no right for it (docs/cookie-plan.md §9.4). */
   inPlan?: boolean
+  /** Also for whoever has a checklist run of theirs today, who needs no right to fill it (docs/checklists-plan.md §10.1). */
+  checklistRun?: boolean
 }
 
 /** What the deployment has configured or turned on: GET /system/info's flags of the same names. */
@@ -26,9 +28,9 @@ export interface NavGroup {
 }
 
 /**
- * The drawer (docs/menu-proposal.md): what is looked at daily first, then setup, devices and the admin pages; minus what the
- * user lacks the right for (docs/audit-redmine-zabbix-plan.md §10.1). Every icon is used once. Documentation is in the
- * user menu.
+ * The drawer (docs/menu-proposal.md): what is looked at daily first, then the team's pages (docs/checklists-plan.md §3),
+ * setup, devices and the admin pages; minus what the user lacks the right for (docs/audit-redmine-zabbix-plan.md §10.1).
+ * Every icon is used once. Documentation is in the user menu.
  */
 export const navigation: NavGroup[] = [
   {
@@ -42,6 +44,36 @@ export const navigation: NavGroup[] = [
       { label: 'Cookie', icon: 'pi pi-microchip-ai', to: '/cookie', name: 'cookie', right: ['Cookie', 'Use'] },
       // docs/lounge-plan.md §15.1: one conversation for every signed-in user, like the dashboard; writing needs Lounge: Use.
       { label: 'Lounge', icon: 'pi pi-comments', to: '/lounge', name: 'lounge' },
+    ],
+  },
+  // docs/checklists-plan.md §3: how the team runs, not folded: what is done every day, who is there, and who owns what (out of Admin).
+  {
+    label: 'Operations',
+    items: [
+      {
+        label: 'Checklists',
+        icon: 'pi pi-check-square',
+        to: '/operations/checklists',
+        name: 'checklists',
+        right: ['Checklists', 'View'],
+        // Also for whoever has a run of theirs today, without the right (§10.1).
+        checklistRun: true,
+      },
+      {
+        label: 'Availability plan',
+        icon: 'pi pi-calendar',
+        to: '/operations/availability',
+        name: 'availability',
+        right: ['Availability', 'View'],
+        inPlan: true,
+      },
+      {
+        label: 'Responsibilities',
+        icon: 'pi pi-briefcase',
+        to: '/operations/responsibilities',
+        name: 'responsibilities',
+        right: ['Responsibilities', 'View'],
+      },
     ],
   },
   {
@@ -65,46 +97,6 @@ export const navigation: NavGroup[] = [
       },
       { label: 'DNS zones', icon: 'pi pi-globe', to: '/dns-zones', name: 'dns-zones', right: ['Monitoring', 'View'] },
       { label: 'Uplink', icon: 'pi pi-cloud', to: '/uplink', name: 'uplink', right: ['Monitoring', 'View'] },
-    ],
-  },
-  {
-    label: 'Alerts',
-    items: [
-      {
-        label: 'Notification rules',
-        icon: 'pi pi-bell',
-        to: '/notification-rules',
-        name: 'notification-rules',
-        right: ['Monitoring', 'View'],
-      },
-      {
-        label: 'Notification manager',
-        icon: 'pi pi-sliders-h',
-        to: '/notifications',
-        name: 'notifications',
-        right: ['Monitoring', 'View'],
-      },
-    ],
-  },
-  {
-    label: 'Mail',
-    items: [
-      {
-        label: 'Mail inputs',
-        icon: 'pi pi-filter',
-        to: '/mail-inputs',
-        name: 'mail-inputs',
-        right: ['Monitoring', 'View'],
-        menu: 'mail',
-      },
-      {
-        label: 'Mail log',
-        icon: 'pi pi-envelope',
-        to: '/mail-log',
-        name: 'mail-log',
-        right: ['Mail', 'Read'],
-        menu: 'mail',
-      },
     ],
   },
   {
@@ -193,6 +185,46 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
+    label: 'Alerts',
+    items: [
+      {
+        label: 'Notification rules',
+        icon: 'pi pi-bell',
+        to: '/notification-rules',
+        name: 'notification-rules',
+        right: ['Monitoring', 'View'],
+      },
+      {
+        label: 'Notification manager',
+        icon: 'pi pi-sliders-h',
+        to: '/notifications',
+        name: 'notifications',
+        right: ['Monitoring', 'View'],
+      },
+    ],
+  },
+  {
+    label: 'Mail',
+    items: [
+      {
+        label: 'Mail inputs',
+        icon: 'pi pi-filter',
+        to: '/mail-inputs',
+        name: 'mail-inputs',
+        right: ['Monitoring', 'View'],
+        menu: 'mail',
+      },
+      {
+        label: 'Mail log',
+        icon: 'pi pi-envelope',
+        to: '/mail-log',
+        name: 'mail-log',
+        right: ['Mail', 'Read'],
+        menu: 'mail',
+      },
+    ],
+  },
+  {
     label: 'Admin',
     folded: true,
     items: [
@@ -209,21 +241,6 @@ export const navigation: NavGroup[] = [
       { label: 'System health', icon: 'pi pi-heart', to: '/admin/system', name: 'system', right: ['System', 'Manage'] },
       { label: 'AI', icon: 'pi pi-sparkles', to: '/admin/ai', name: 'ai', right: ['Ai', 'Manage'] },
       { label: 'Cookie', icon: 'pi pi-cog', to: '/admin/cookie', name: 'cookie-admin', right: cookieAdminRight },
-      {
-        label: 'Availability plan',
-        icon: 'pi pi-calendar',
-        to: '/admin/availability',
-        name: 'availability',
-        right: ['Availability', 'View'],
-        inPlan: true,
-      },
-      {
-        label: 'Responsibilities',
-        icon: 'pi pi-briefcase',
-        to: '/admin/responsibilities',
-        name: 'responsibilities',
-        right: ['Responsibilities', 'View'],
-      },
       {
         label: 'Location fields',
         icon: 'pi pi-list-check',
@@ -267,13 +284,14 @@ export function visibleNavigation(
   configured: (feature: Feature) => boolean = () => true,
   hiddenMenus: readonly string[] = [],
   inPlan = false,
+  checklistRun = false,
 ): NavGroup[] {
   return navigation
     .map((g) => ({
       ...g,
       items: g.items.filter(
         (i) =>
-          (!i.right || allows(i.right) || (!!i.inPlan && inPlan)) &&
+          (!i.right || allows(i.right) || (!!i.inPlan && inPlan) || (!!i.checklistRun && checklistRun)) &&
           (!i.feature || configured(i.feature)) &&
           (!i.menu || !hiddenMenus.includes(i.menu)),
       ),

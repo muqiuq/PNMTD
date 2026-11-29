@@ -80,6 +80,7 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
         BoardElementType.Lounge => Lounge(e, read, ct),
         BoardElementType.OnDuty => OnDuty(e, read, ct),
         BoardElementType.Certificates => Certificates(e, ct),
+        BoardElementType.ChecklistsToday => ChecklistsToday(e, read, ct),
         BoardElementType.Image => Image(e, ct),
         BoardElementType.Note => Task.FromResult(new BoardElementData(e.Id, e.Type, BoardDataState.Ok, Note: e.Settings.Text ?? "")),
         _ => Task.FromResult(new BoardElementData(e.Id, e.Type, BoardDataState.Ok)),
@@ -567,6 +568,48 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
             ? new BoardDutyNext(n.Day, n.Who.UserIds.Select(Name).Order(StringComparer.CurrentCultureIgnoreCase).Select(x => read.Person(x)!).ToList())
             : null;
         return Ok(e) with { OnDuty = new BoardOnDuty(people, duty.As, snapshot.Closed(today), comment, upcoming, snapshot.Settings.LabelOrDefault()) };
+    }
+
+    /// <summary>
+    /// Today's checklist runs (docs/checklists-plan.md §8.4): the occurrences of today's date of the chosen checklists and assignments (or every
+    /// one), in the order they open; with <i>only problems</i>, those not done in time without a problem. Cancelled runs are left out.
+    /// </summary>
+    private async Task<BoardElementData> ChecklistsToday(BoardElement e, Reads read, CancellationToken ct)
+    {
+        var s = e.Settings;
+        var today = Clock.Today;
+        var checklists = s.ChecklistIds ?? [];
+        var assignments = s.AssignmentIds ?? [];
+        var runs = db.ChecklistRuns.AsNoTracking().Where(r => r.OccurrenceDate == today && r.State != ChecklistRunState.Cancelled);
+        if (checklists.Count > 0 || assignments.Count > 0)
+        {
+            runs = runs.Where(r => checklists.Contains(r.ChecklistId) || (r.AssignmentId != null && assignments.Contains(r.AssignmentId.Value)));
+        }
+        if (s.OnlyProblems)
+        {
+            runs = runs.Where(r => r.State != ChecklistRunState.Skipped && !(r.State == ChecklistRunState.Done && !r.Late));
+        }
+        var found = await (from r in runs
+                           join c in db.Checklists.AsNoTracking() on r.ChecklistId equals c.Id
+                           join a in db.ChecklistAssignments.AsNoTracking() on r.AssignmentId equals a.Id into ofRun
+                           from a in ofRun.DefaultIfEmpty()
+                           orderby r.OpensAt ?? r.DueAt ?? r.CreatedAt, c.Name, a.Name
+                           select new { r.Id, Checklist = c.Name, Assignment = a.Name, r.State, r.Late, r.AssigneeName, r.CompletedByName, r.OpensAt, r.DueAt, r.CompletedAt })
+            .Take((s.Rows ?? 8) + 100).ToListAsync(ct);
+        var rows = s.Rows ?? 8;
+        var shown = found.Take(rows).ToList();
+        var ids = shown.Select(r => r.Id).ToList();
+        var problems = ids.Count == 0 ? []
+            : await db.ChecklistRunItems.AsNoTracking().Where(i => ids.Contains(i.RunId) && i.Outcome == ChecklistItemOutcome.Problem)
+                .GroupBy(i => i.RunId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+        var closed = (await services.GetRequiredService<AvailabilityPlan>().DayAsync(today, ct)).Closed(today);
+        return Ok(e) with
+        {
+            ChecklistsToday = new BoardChecklistsToday(today, closed, [.. shown.Select(r => new BoardChecklistRun(r.Id, r.Checklist, r.Assignment, r.State,
+                Checklists.ChecklistInsights.ToneOf(r.State, r.Late), r.Late, read.Person(r.AssigneeName), read.Person(r.CompletedByName), r.OpensAt, r.DueAt,
+                r.CompletedAt, problems.GetValueOrDefault(r.Id)))]),
+            More = Math.Max(0, found.Count - rows),
+        };
     }
 
     /// <summary>An image element's file (docs/board-messages-plan.md §9.4): what it is, not its bytes.</summary>

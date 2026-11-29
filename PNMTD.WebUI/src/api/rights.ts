@@ -54,6 +54,8 @@ export const levelOrder: Record<Area, readonly Level[]> = {
   // docs/licences-plan.md §9: View includes the costs; Details shows the keys and downloads the documents. Listed by the server only
   // while Licenses__Enabled is on (§13.2).
   Licenses: ['View', 'Details', 'Edit', 'Manage'],
+  // docs/checklists-plan.md §10.1.
+  Checklists: ['View', 'Run', 'Edit', 'Manage'],
 }
 
 /** Admin → Cookie: its Redmine tab is Redmine: Manage's, every other tab Cookie: Manage's. */

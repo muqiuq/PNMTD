@@ -7,8 +7,8 @@ using PNMTD.Models.Db;
 namespace PNMTD.Files;
 
 /// <summary>
-/// What uses a file: a page, a location, a responsibility's description (docs/responsibilities-plan.md §10.4), or a board's image
-/// element (docs/board-messages-plan.md §9.4).
+/// What uses a file: a page, a location, a responsibility's description (docs/responsibilities-plan.md §10.4), a board's image
+/// element (docs/board-messages-plan.md §9.4), a licence's document, or a checklist run's photo (docs/checklists-plan.md §5.4).
 /// </summary>
 public readonly record struct FileOwner(FileUserKind Kind, Guid Id)
 {
@@ -22,6 +22,9 @@ public readonly record struct FileOwner(FileUserKind Kind, Guid Id)
 
     /// <summary>A licence's or service's document (docs/licences-plan.md §7.3).</summary>
     public static FileOwner License(Guid id) => new(FileUserKind.License, id);
+
+    /// <summary>A checklist run's photo or file (docs/checklists-plan.md §5.4).</summary>
+    public static FileOwner ChecklistRun(Guid id) => new(FileUserKind.ChecklistRun, id);
 }
 
 /// <summary>
@@ -54,19 +57,21 @@ public static class FileUses
             FileUserKind.Board => await db.FileUses.Where(u => u.BoardId == ownerId && ids.Contains(u.FileId)).Select(u => u.FileId).ToListAsync(ct),
             FileUserKind.Responsibility => await db.FileUses.Where(u => u.ResponsibilityId == ownerId && ids.Contains(u.FileId)).Select(u => u.FileId).ToListAsync(ct),
             FileUserKind.License => await db.FileUses.Where(u => u.LicenseId == ownerId && ids.Contains(u.FileId)).Select(u => u.FileId).ToListAsync(ct),
+            FileUserKind.ChecklistRun => await db.FileUses.Where(u => u.ChecklistRunId == ownerId && ids.Contains(u.FileId)).Select(u => u.FileId).ToListAsync(ct),
             _ => throw new ArgumentOutOfRangeException(nameof(owner), owner.Kind, "No such owner of a file."),
         };
-        var (pageId, locationId, responsibilityId, boardId, licenseId) = owner.Kind switch
+        var (pageId, locationId, responsibilityId, boardId, licenseId, runId) = owner.Kind switch
         {
-            FileUserKind.Page => ((Guid?)ownerId, (Guid?)null, (Guid?)null, (Guid?)null, (Guid?)null),
-            FileUserKind.Location => (null, ownerId, null, null, null),
-            FileUserKind.Board => (null, null, null, ownerId, null),
-            FileUserKind.Responsibility => (null, null, ownerId, null, null),
-            _ => (null, null, null, null, ownerId),
+            FileUserKind.Page => ((Guid?)ownerId, (Guid?)null, (Guid?)null, (Guid?)null, (Guid?)null, (Guid?)null),
+            FileUserKind.Location => (null, ownerId, null, null, null, null),
+            FileUserKind.Board => (null, null, null, ownerId, null, null),
+            FileUserKind.Responsibility => (null, null, ownerId, null, null, null),
+            FileUserKind.License => (null, null, null, null, ownerId, null),
+            _ => (null, null, null, null, null, ownerId),
         };
         // Uses added earlier in the same unit of work, not saved yet.
         used.AddRange(db.FileUses.Local.Where(u => u.PageId == pageId && u.LocationId == locationId && u.ResponsibilityId == responsibilityId
-            && u.BoardId == boardId && u.LicenseId == licenseId).Select(u => u.FileId));
+            && u.BoardId == boardId && u.LicenseId == licenseId && u.ChecklistRunId == runId).Select(u => u.FileId));
         var now = Clock.UtcNow;
         var added = new List<Guid>();
         foreach (var file in ids.Select(id => files.FirstOrDefault(f => f.Id == id)).OfType<FileEntity>())
@@ -88,7 +93,7 @@ public static class FileUses
                 db.FileUses.Add(new FileUseEntity
                 {
                     Id = Guid.NewGuid(), FileId = file.Id, PageId = pageId, LocationId = locationId, ResponsibilityId = responsibilityId,
-                    BoardId = boardId, LicenseId = licenseId, FirstUsedAt = now,
+                    BoardId = boardId, LicenseId = licenseId, ChecklistRunId = runId, FirstUsedAt = now,
                 });
                 used.Add(file.Id);
                 added.Add(file.Id);
@@ -107,5 +112,21 @@ public static class FileUses
         var stale = await db.FileUses.Where(u => u.BoardId == boardId && !ids.Contains(u.FileId)).ToListAsync(ct);
         db.FileUses.RemoveRange(stale);
         await RecordAsync(db, ids, FileOwner.Board(boardId), ct);
+    }
+
+    /// <summary>
+    /// Files their owner gave up (a page or a checklist run deleted, docs/checklists-plan.md §10.3): those nothing else uses are marked
+    /// deleted, as at once, and FileCleanupTask takes them off the disk KnowledgeBase:DeletedFileDays later. Run after the owner's save.
+    /// </summary>
+    public static async Task<int> ReleaseAsync(PnmtdDbContext db, IReadOnlyCollection<Guid> fileIds, CancellationToken ct)
+    {
+        if (fileIds.Count == 0)
+        {
+            return 0;
+        }
+        var ids = fileIds.Distinct().ToList();
+        var now = Clock.UtcNow;
+        return await db.Files.Where(f => ids.Contains(f.Id) && f.DeletedAt == null && !db.FileUses.Any(u => u.FileId == f.Id))
+            .ExecuteUpdateAsync(u => u.SetProperty(f => f.DeletedAt, now), ct);
     }
 }

@@ -21,7 +21,8 @@ namespace PNMTD.Knowledge;
 /// Structure is followed upwards always: every object brings its host, location and parents. Downwards it only ever leads to pages,
 /// since only objects that pages link to, and what is above them, are in the graph. At most <c>KnowledgeBase:MapMaxNodes</c> nodes,
 /// nearest to the focus (or most linked) first. Names are shown as the pages' links show them; states only with
-/// <i>Monitoring: View</i>.
+/// <i>Monitoring: View</i>. With <i>Checklists: View</i>, checklists are nodes too (docs/checklists-plan.md §4.4), linked to their pages,
+/// hosts and locations, and to the pages their current revision's items name as help.
 /// </summary>
 public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader monitoring, IHttpContextAccessor accessor,
     IOptionsMonitor<KnowledgeBaseOptions> kb)
@@ -34,6 +35,8 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
     private sealed record HostRow(Guid Id, string Name, Guid? LocationId, string? Location, bool Enabled);
 
     private sealed record SensorRow(Guid Id, string Name, Guid HostId);
+
+    private sealed record ChecklistRow(Guid Id, string Name, string? Summary, bool Archived, IReadOnlyList<Guid> HelpPages);
 
     public async Task<KbGraph> GraphAsync(KbMapQuery query, CancellationToken ct)
     {
@@ -79,6 +82,13 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
         {
             hostIds.Add(fh.Id);
         }
+        // Checklists (docs/checklists-plan.md §4.4): their links, and their current revisions' help pages.
+        var checklists = await ChecklistsAsync(query.Archived, focusObject is { Kind: KbGraphNodeKind.Checklist } fc ? fc.Id : null, ct);
+        var checklistLinks = checklists.Count == 0 ? []
+            : (await db.ChecklistLinks.AsNoTracking().Where(l => l.PageId != null || l.HostId != null || l.LocationId != null)
+                .Select(l => new { l.ChecklistId, l.PageId, l.HostId, l.LocationId }).ToListAsync(ct))
+                .Where(l => checklists.ContainsKey(l.ChecklistId)).ToList();
+        hostIds.UnionWith(checklistLinks.Where(l => l.HostId is not null).Select(l => l.HostId!.Value));
         if (focusObject is { Kind: KbGraphNodeKind.Sensor } fs)
         {
             sensorIds.Add(fs.Id);
@@ -98,6 +108,31 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
                 graph.Edge(PageId(l.PageId), target, KbGraphEdgeKind.ObjectLink);
             }
         }
+        foreach (var c in checklists.Values)
+        {
+            graph.Node(ChecklistId(c.Id));
+        }
+        foreach (var l in checklistLinks)
+        {
+            var target = l.PageId is { } page && pageById.ContainsKey(page) ? PageId(page)
+                : l.LocationId is { } loc && locations.Contains(loc) ? LocationId(loc)
+                : l.HostId is { } host && hosts.ContainsKey(host) ? HostId(host) : null;
+            if (target is not null)
+            {
+                graph.Edge(ChecklistId(l.ChecklistId), target, KbGraphEdgeKind.ChecklistLink);
+            }
+        }
+        // An item's help page, unless the checklist links the page itself.
+        foreach (var c in checklists.Values)
+        {
+            foreach (var page in c.HelpPages.Where(pageById.ContainsKey))
+            {
+                if (!checklistLinks.Any(l => l.ChecklistId == c.Id && l.PageId == page))
+                {
+                    graph.Edge(ChecklistId(c.Id), PageId(page), KbGraphEdgeKind.HelpPage);
+                }
+            }
+        }
 
         // What is above an object: the chain of structure edges, in order.
         List<string> Above(string id)
@@ -105,6 +140,10 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
             var chain = new List<string>();
             var (kind, guid) = Parse(id);
             Guid? location = null;
+            if (kind == KbGraphNodeKind.Checklist)
+            {
+                return chain;
+            }
             if (kind == KbGraphNodeKind.Sensor && sensors.TryGetValue(guid, out var s) && hosts.ContainsKey(s.HostId))
             {
                 graph.Edge(id, HostId(s.HostId), KbGraphEdgeKind.Structure);
@@ -249,6 +288,10 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
                     nodes.Add(Object(id, kind, guid, s.Name, hosts.TryGetValue(s.HostId, out var sh) ? sh.Name : null, states.GetValueOrDefault(id),
                         RootOf(hosts.TryGetValue(s.HostId, out var host) ? host.LocationId : null)));
                     break;
+                case KbGraphNodeKind.Checklist:
+                    var c = checklists[guid];
+                    nodes.Add(new KbGraphNode(id, kind, guid, c.Name, c.Summary, null, null, false, false, c.Archived, 0, 0, null, null));
+                    break;
             }
         }
         var edges = graph.Edges.Where(e => shown.Contains(e.Source) && shown.Contains(e.Target)).ToList();
@@ -259,6 +302,24 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
 
     private static KbGraphNode Object(string id, KbGraphNodeKind kind, Guid guid, string name, string? detail, string? state, Guid? group) =>
         new(id, kind, guid, name, detail, null, null, false, false, false, 0, 0, state, group?.ToString());
+
+    private bool SeesChecklists => accessor.HttpContext?.User is { } user && user.Has(Area.Checklists, Level.View);
+
+    /// <summary>The checklists a map shows, for those who may see them: archived ones only when archived pages show, or as the focus.</summary>
+    private async Task<Dictionary<Guid, ChecklistRow>> ChecklistsAsync(bool archived, Guid? focus, CancellationToken ct)
+    {
+        if (!SeesChecklists)
+        {
+            return [];
+        }
+        var rows = await (from c in db.Checklists.AsNoTracking()
+                          where archived || c.ArchivedAt == null || c.Id == focus
+                          join r in db.ChecklistRevisions.AsNoTracking() on c.CurrentRevisionId equals r.Id into current
+                          from r in current.DefaultIfEmpty()
+                          select new { c.Id, c.Name, c.Summary, Archived = c.ArchivedAt != null, Content = r == null ? null : r.Content }).ToListAsync(ct);
+        return rows.ToDictionary(c => c.Id, c => new ChecklistRow(c.Id, c.Name, c.Summary, c.Archived,
+            [.. Checklists.ChecklistContent.Read(c.Content).Items.Select(i => i.HelpPageId).OfType<Guid>().Distinct()]));
+    }
 
     // --- the focus -------------------------------------------------------------------------------------------------------
 
@@ -282,7 +343,7 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
         var parts = focus.Trim().Split(':', 2);
         if (parts.Length != 2 || !Guid.TryParse(parts[1], out var id))
         {
-            throw ApiException.Invalid("focus", "page:42, or location:, host: or sensor: with an id.");
+            throw ApiException.Invalid("focus", "page:42, or location:, host:, sensor: or checklist: with an id.");
         }
         switch (parts[0].ToLowerInvariant())
         {
@@ -294,8 +355,12 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
                 return await db.Sensors.AnyAsync(s => s.Id == id, ct)
                     ? (SensorId(id), new FocusObject(KbGraphNodeKind.Sensor, id))
                     : throw ApiException.NotFound("Sensor");
+            case "checklist":
+                return !SeesChecklists ? throw ApiException.MissingRight(Area.Checklists, Level.View)
+                    : await db.Checklists.AnyAsync(c => c.Id == id, ct) ? (ChecklistId(id), new FocusObject(KbGraphNodeKind.Checklist, id))
+                    : throw ApiException.NotFound("Checklist");
             default:
-                throw ApiException.Invalid("focus", "page:42, or location:, host: or sensor: with an id.");
+                throw ApiException.Invalid("focus", "page:42, or location:, host:, sensor: or checklist: with an id.");
         }
     }
 
@@ -309,6 +374,8 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
 
     private static string SensorId(Guid id) => $"sensor:{id}";
 
+    private static string ChecklistId(Guid id) => $"checklist:{id}";
+
     private static (KbGraphNodeKind Kind, Guid Id) Parse(string node)
     {
         var parts = node.Split(':', 2);
@@ -317,6 +384,7 @@ public sealed class KbMap(PnmtdDbContext db, LocationTree tree, MonitoringReader
             "page" => KbGraphNodeKind.Page,
             "location" => KbGraphNodeKind.Location,
             "host" => KbGraphNodeKind.Host,
+            "checklist" => KbGraphNodeKind.Checklist,
             _ => KbGraphNodeKind.Sensor,
         };
         return (kind, Guid.Parse(parts[1]));

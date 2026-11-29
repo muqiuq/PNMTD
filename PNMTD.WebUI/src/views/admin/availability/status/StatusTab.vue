@@ -37,6 +37,7 @@ import {
 } from './stats'
 import WeekdayColumns from './WeekdayColumns.vue'
 import YearCalendar from './YearCalendar.vue'
+import ChecklistsDone from '@/views/checklists/ChecklistsDone.vue'
 
 /**
  * The plan's Status tab (docs/availability-extensions-plan.md §9, §10), for whoever sees the plan: a row of numbers, the days
@@ -379,6 +380,9 @@ const personOf = (id: string) => people.value.find((p) => p.id === id)
         </p>
       </div>
     </section>
+
+    <!-- The checklists of the day's responsible (docs/checklists-plan.md §8.3). -->
+    <ChecklistsDone :year="shown" :label="label" />
 
     <!-- 3. by weekday -->
     <section class="panel" aria-labelledby="weekday-title">

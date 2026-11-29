@@ -185,6 +185,19 @@ namespace PNMTD.Lib.Models
         public const int LICENSE_EOL = 448;
         public const int LICENSE_OVER_ASSIGNED = 449;
 
+        /// <summary>
+        /// Checklists (docs/checklists-plan.md §7.2), on an assignment's sensor: the last occurrence's run is done (or nothing is due);
+        /// the open run is past its deadline; the last run was done with problems; the last run was missed. Each failure has its
+        /// warning twin (+500), by the assignment's level.
+        /// </summary>
+        public const int CHECKLIST_DONE = 236;
+        public const int CHECKLIST_OVERDUE = 436;
+        public const int CHECKLIST_PROBLEM = 437;
+        public const int CHECKLIST_MISSED = 438;
+        public const int CHECKLIST_OVERDUE_WARNING = 936;
+        public const int CHECKLIST_PROBLEM_WARNING = 937;
+        public const int CHECKLIST_MISSED_WARNING = 938;
+
         public static readonly int[] ONE_OR_ALL_WITHIN_CODES = new int[]{ ONE_WITHIN_TIMESPAN_FAILED, ONE_WITHIN_TIMESPAN_OK, ALL_WITHIN_TIMESPAN_OK, ALL_WITHIN_TIMESPAN_FAILED };
     }
 }

@@ -9,6 +9,13 @@
 | References | <ul><li>**docs/cookie-plan.md §17.2 and decision 2:** "Hosts and locations have no owner", and the decision then against owners in PNMT. This plan brings owners in, as information (§2.1).</li><li>**docs/notification-recipients-plan.md:** *the responsible of the day*.</li><li>**docs/cookie-redmine-tab-plan.md:** the Redmine user links and the lookups.</li><li>**docs/locations-knowledge-plan.md:** the editor (§5.2–5.4), the files folder and `file_uses` (§5.5), and the location history.</li><li>**docs/knowledge-base-extensions-plan.md §7:** the link pattern.</li><li>**docs/knowledge-base-media-plan.md:** videos and the upload buttons, which this editor gets with no extra work.</li><li>**docs/mcp-plan.md:** tools and the ceilings.</li><li>**docs/audit-redmine-zabbix-plan.md §5:** areas and levels.</li><li>**docs/menu-proposal.md:** the drawer's rules.</li></ul> |
 | Target | 1.21.0 |
 
+> **Since the checklists** (docs/checklists-plan.md §3; not released yet), the page is ***Operations → Responsibilities***, in a menu
+> group of its own after *Overview*, at `/operations/responsibilities…`. `/admin/responsibilities…` redirects there with its tab, id,
+> query and hash, and MCP's links and tool descriptions say *Operations*. Wherever this plan says *Admin → Responsibilities* or
+> `/admin/responsibilities`, read *Operations*. A responsibility's page also has a *Checklists* panel (checklists-plan §4.4), and a
+> checklist can be assigned to a responsibility: its runs go to the responsible, then along the escalation order (§6.1 there). The
+> responsibility itself still sends nothing.
+
 **Words.**
 
 - ***A responsibility*** is a row of the new `responsibilities`: an area of work, such as *Network*, *Backup* or *Printers*.

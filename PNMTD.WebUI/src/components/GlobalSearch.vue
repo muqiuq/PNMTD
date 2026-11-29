@@ -5,17 +5,31 @@ import { useRouter } from 'vue-router'
 import { api } from '@/api/resources'
 import { ApiError } from '@/api/client'
 import { typeIcon } from '@/composables/useLookups'
+import { formatDay } from '@/format'
 import { useSession } from '@/stores/session'
+import { stateText } from '@/views/checklists/checklists'
 
 /**
  * The global search (§5.4), Ctrl/⌘ K: hosts and sensors by name; for User and Admin also a sensor's
  * exact write or read token, which replaces v0.12's token box on the dashboard. Locations by name
  * with their paths, and pages by number, title, summary and tag; #tag searches tags only
  * (docs/locations-knowledge-plan.md §6.7, §10.4). With Redmine, #1234 finds the ticket, and text the linked tickets by
- * subject (docs/audit-redmine-zabbix-plan.md §6.6); with Zabbix, its hosts by name or address (§7.6).
+ * subject (docs/audit-redmine-zabbix-plan.md §6.6); with Zabbix, its hosts by name or address (§7.6). With Checklists: View,
+ * checklists by name, summary and an item's text (docs/checklists-plan.md §4.4), and a day's runs by a day and the checklist's name
+ * (§8.4): *morning 28.11.*, *evening yesterday*.
  */
 interface Suggestion {
-  kind: 'host' | 'sensor' | 'token' | 'location' | 'page' | 'ticket' | 'zabbix-host' | 'licence'
+  kind:
+    | 'host'
+    | 'sensor'
+    | 'token'
+    | 'location'
+    | 'page'
+    | 'ticket'
+    | 'zabbix-host'
+    | 'licence'
+    | 'checklist'
+    | 'checklist-run'
   id: string
   label: string
   detail: string
@@ -102,6 +116,22 @@ async function complete(event: { query: string }) {
       detail: [l.product, l.type === 'License' ? 'licence' : l.type.toLowerCase()].filter(Boolean).join(' · '),
       icon: 'pi pi-id-card',
     })),
+    // Checklists (docs/checklists-plan.md §4.4): for their View (the server sends none otherwise); the item that matched, if one did.
+    ...(result.checklists ?? []).map((c) => ({
+      kind: 'checklist' as const,
+      id: c.id,
+      label: c.name,
+      detail: c.item ? `item: ${c.item}` : (c.summary ?? 'checklist'),
+      icon: 'pi pi-check-square',
+    })),
+    // A day's checklist runs (§8.4), when the search names a day.
+    ...(result.checklistRuns ?? []).map((r) => ({
+      kind: 'checklist-run' as const,
+      id: r.id,
+      label: r.assignment ? `${r.checklist} · ${r.assignment}` : r.checklist,
+      detail: `run of ${formatDay(r.day)} · ${stateText(r.state, r.late).toLowerCase()}`,
+      icon: 'pi pi-check-circle',
+    })),
     ...(result.zabbixHosts ?? []).map((z) => ({
       kind: 'zabbix-host' as const,
       id: String(z.id),
@@ -126,10 +156,14 @@ async function open(event: { value: Suggestion }) {
           ? { name: 'zabbix-host', params: { hostId: item.number } }
           : item.kind === 'licence'
             ? { name: 'licence', params: { number: String(item.number) } }
-            : {
-                name: item.kind === 'host' ? 'host' : item.kind === 'location' ? 'location' : 'sensor',
-                params: { id: item.id },
-              },
+            : item.kind === 'checklist'
+              ? { name: 'checklist', params: { id: item.id } }
+              : item.kind === 'checklist-run'
+                ? { name: 'checklist-run', params: { runId: item.id } }
+                : {
+                    name: item.kind === 'host' ? 'host' : item.kind === 'location' ? 'location' : 'sensor',
+                    params: { id: item.id },
+                  },
   )
   ;(document.activeElement as HTMLElement | null)?.blur()
 }
@@ -163,7 +197,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       @option-select="open"
     >
       <template #option="{ option }">
-        <div class="suggestion">
+        <div class="suggestion" :data-kind="option.kind">
           <i :class="option.icon" aria-hidden="true" />
           <span class="label">{{ option.label }}</span>
           <span class="detail muted">{{ option.detail }}</span>

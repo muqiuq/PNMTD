@@ -221,6 +221,14 @@ namespace PNMTD.Data
         public DbSet<ResponsibilityRedmineEntity> ResponsibilityRedmine { get; set; }
         public DbSet<ResponsibilityMapPositionEntity> ResponsibilityMapPositions { get; set; }
         public DbSet<ResponsibilityMapNoteEntity> ResponsibilityMapNotes { get; set; }
+        // Checklists (docs/checklists-plan.md §11): the templates and their revisions, links, assignments, runs and their items.
+        public DbSet<ChecklistEntity> Checklists { get; set; }
+        public DbSet<ChecklistRevisionEntity> ChecklistRevisions { get; set; }
+        public DbSet<ChecklistLinkEntity> ChecklistLinks { get; set; }
+        public DbSet<ChecklistAssignmentEntity> ChecklistAssignments { get; set; }
+        public DbSet<ChecklistRunEntity> ChecklistRuns { get; set; }
+        public DbSet<ChecklistRunItemEntity> ChecklistRunItems { get; set; }
+        public DbSet<ChecklistSettingsEntity> ChecklistSettings { get; set; }
         // Boards (docs/boards-plan.md §11): monitoring dashboards for a wall, at /pnmt-board/<token>.
         public DbSet<BoardEntity> Boards { get; set; }
 
@@ -1172,7 +1180,7 @@ namespace PNMTD.Data
             modelBuilder.Entity<FileUseEntity>(e =>
             {
                 e.ToTable(t => t.HasCheckConstraint("CK_file_uses_one_owner",
-                    "num_nonnulls(\"PageId\", \"LocationId\", \"ResponsibilityId\", \"BoardId\", \"LicenseId\") = 1"));
+                    "num_nonnulls(\"PageId\", \"LocationId\", \"ResponsibilityId\", \"BoardId\", \"LicenseId\", \"ChecklistRunId\") = 1"));
                 e.HasOne<FileEntity>().WithMany().HasForeignKey(u => u.FileId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne<KbPageEntity>().WithMany().HasForeignKey(u => u.PageId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne<LocationEntity>().WithMany().HasForeignKey(u => u.LocationId).OnDelete(DeleteBehavior.Cascade);
@@ -1182,6 +1190,9 @@ namespace PNMTD.Data
                 e.HasOne<BoardEntity>().WithMany().HasForeignKey(u => u.BoardId).OnDelete(DeleteBehavior.Cascade);
                 // A licence's or service's document (docs/licences-plan.md §3.9): deleting the item drops its uses.
                 e.HasOne<LicenseEntity>().WithMany().HasForeignKey(u => u.LicenseId).OnDelete(DeleteBehavior.Cascade);
+                // A checklist run's photo or file (docs/checklists-plan.md §5.4): served only through the run; goes with it.
+                e.HasOne<ChecklistRunEntity>().WithMany().HasForeignKey(u => u.ChecklistRunId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(u => new { u.ChecklistRunId, u.FileId }).IsUnique().HasFilter("\"ChecklistRunId\" IS NOT NULL");
                 // Once per file and owner. The owner leads: a page's attachments (§6.1) and the cascades; where a file is
                 // used, and whether at all, by FileId.
                 e.HasIndex(u => new { u.PageId, u.FileId }).IsUnique().HasFilter("\"PageId\" IS NOT NULL");
@@ -1226,6 +1237,69 @@ namespace PNMTD.Data
                 e.HasIndex(l => new { l.LocationId, l.ResponsibilityId }).IsUnique().HasFilter("\"LocationId\" IS NOT NULL");
                 e.HasIndex(l => new { l.HostId, l.ResponsibilityId }).IsUnique().HasFilter("\"HostId\" IS NOT NULL");
                 e.HasIndex(l => l.ResponsibilityId);
+            });
+            // Checklists (docs/checklists-plan.md §11).
+            modelBuilder.Entity<ChecklistEntity>(e =>
+            {
+                e.HasIndex(c => c.NormalizedName).IsUnique();
+                e.HasOne<UserEntity>().WithMany().HasForeignKey(c => c.OwnerId).OnDelete(DeleteBehavior.SetNull);
+            });
+            modelBuilder.Entity<ChecklistRevisionEntity>(e =>
+            {
+                e.HasOne<ChecklistEntity>().WithMany().HasForeignKey(r => r.ChecklistId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(r => new { r.ChecklistId, r.Number }).IsUnique();
+            });
+            modelBuilder.Entity<ChecklistLinkEntity>(e =>
+            {
+                e.ToTable(t => t.HasCheckConstraint("CK_checklist_links_one_target",
+                    "num_nonnulls(\"PageId\", \"HostId\", \"LocationId\", \"ResponsibilityId\") = 1"));
+                e.HasOne<ChecklistEntity>().WithMany().HasForeignKey(l => l.ChecklistId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<KbPageEntity>().WithMany().HasForeignKey(l => l.PageId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<HostEntity>().WithMany().HasForeignKey(l => l.HostId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<LocationEntity>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<ResponsibilityEntity>().WithMany().HasForeignKey(l => l.ResponsibilityId).OnDelete(DeleteBehavior.Cascade);
+                // Once per object and checklist; the object leads, for the panels (§4.4) and the cascades.
+                e.HasIndex(l => new { l.PageId, l.ChecklistId }).IsUnique().HasFilter("\"PageId\" IS NOT NULL");
+                e.HasIndex(l => new { l.HostId, l.ChecklistId }).IsUnique().HasFilter("\"HostId\" IS NOT NULL");
+                e.HasIndex(l => new { l.LocationId, l.ChecklistId }).IsUnique().HasFilter("\"LocationId\" IS NOT NULL");
+                e.HasIndex(l => new { l.ResponsibilityId, l.ChecklistId }).IsUnique().HasFilter("\"ResponsibilityId\" IS NOT NULL");
+                e.HasIndex(l => l.ChecklistId);
+            });
+            modelBuilder.Entity<ChecklistAssignmentEntity>(e =>
+            {
+                e.ToTable(t => t.HasCheckConstraint("CK_checklist_assignments_one_stand_in",
+                    "num_nonnulls(\"StandInUserId\", \"StandInGroupId\") <= 1"));
+                e.HasOne<ChecklistEntity>().WithMany().HasForeignKey(a => a.ChecklistId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<UserEntity>().WithMany().HasForeignKey(a => a.StandInUserId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne<GroupEntity>().WithMany().HasForeignKey(a => a.StandInGroupId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne<ChecklistAssignmentEntity>().WithMany().HasForeignKey(a => a.ContinuesFromId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne<HostEntity>().WithMany().HasForeignKey(a => a.SensorHostId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne<SensorEntity>().WithMany().HasForeignKey(a => a.SensorId).OnDelete(DeleteBehavior.SetNull);
+                e.HasIndex(a => new { a.ChecklistId, a.Name }).IsUnique();
+            });
+            modelBuilder.Entity<ChecklistRunEntity>(e =>
+            {
+                e.HasOne<ChecklistEntity>().WithMany().HasForeignKey(r => r.ChecklistId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne<ChecklistRevisionEntity>().WithMany().HasForeignKey(r => r.RevisionId).OnDelete(DeleteBehavior.Restrict);
+                // A removed assignment keeps its runs, as runs when needed (§6.3).
+                e.HasOne<ChecklistAssignmentEntity>().WithMany().HasForeignKey(r => r.AssignmentId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne<HostEntity>().WithMany().HasForeignKey(r => r.HostId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne<LocationEntity>().WithMany().HasForeignKey(r => r.LocationId).OnDelete(DeleteBehavior.SetNull);
+                // The group a run is for (§6.1; migration ChecklistsAssignments): a deleted group leaves the run to nobody.
+                e.HasOne<GroupEntity>().WithMany().HasForeignKey(r => r.AssigneeGroupId).OnDelete(DeleteBehavior.SetNull);
+                // One run per occurrence (§6.3).
+                e.HasIndex(r => new { r.AssignmentId, r.OccurrenceKey }).IsUnique().HasFilter("\"AssignmentId\" IS NOT NULL");
+                e.HasIndex(r => new { r.ChecklistId, r.CreatedAt });
+                e.HasIndex(r => r.OccurrenceDate);
+                e.HasIndex(r => new { r.State, r.DueAt });
+                e.HasIndex(r => r.AssigneeUserId);
+            });
+            modelBuilder.Entity<ChecklistRunItemEntity>(e =>
+            {
+                e.HasOne<ChecklistRunEntity>().WithMany().HasForeignKey(i => i.RunId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(i => new { i.RunId, i.ItemKey }).IsUnique();
+                // An item's photo (§5.4): the run's use keeps the file; a file removed from the disk leaves the item without.
+                e.HasOne<FileEntity>().WithMany().HasForeignKey(i => i.PhotoFileId).OnDelete(DeleteBehavior.SetNull);
             });
             modelBuilder.Entity<ResponsibilitySettingsEntity>(e =>
             {

@@ -6,7 +6,7 @@ import { collectProblems, shot, signIn } from './support'
  * (anna, ben), Backup (ben) and Printers (the global responsible stands in). Each test leaves them as it found them.
  */
 
-const list = '/pnmt-admin/admin/responsibilities'
+const list = '/pnmt-admin/operations/responsibilities'
 
 async function openList(page: Page) {
   await page.goto(list)

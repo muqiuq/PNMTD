@@ -31,7 +31,7 @@ public static class DeleteTools
         { AuditEvents = [AuditEvents.NetworkConnectionDeleted] },
         // docs/responsibilities-mcp-and-map-plan.md §6.4: a note on the responsibilities' overview.
         new("responsibility_note_delete", "Delete a note on the responsibilities' overview",
-            "Deletes a note on Admin → Responsibilities → Overview, for everyone; the audit keeps its text." + Window,
+            "Deletes a note on Operations → Responsibilities → Overview, for everyone; the audit keeps its text." + Window,
             Schema(Id("id", "The note's id, from responsibility_notes")), Area.Responsibilities, Level.Edit, ToolKind.Delete, ResponsibilityNoteAsync)
         { AuditEvents = [AuditEvents.ResponsibilityNoteDeleted] },
     ];

@@ -10,8 +10,9 @@ import RedmineTab from './RedmineTab.vue'
 import ResponsibilitiesTab from './ResponsibilitiesTab.vue'
 
 /**
- * Admin → Responsibilities (docs/responsibilities-plan.md §9): who owns which area of work, with a deputy, the global people,
- * and the links. Information only: nothing is sent to these people. Not the availability plan's responsible of the day.
+ * Operations → Responsibilities (docs/responsibilities-plan.md §9): who owns which area of work, with a deputy, the
+ * global people, and the links. Information only: nothing is sent to these people. Not the availability plan's
+ * responsible of the day.
  */
 const route = useRoute()
 const session = useSession()
@@ -34,7 +35,7 @@ const tab = computed(() => {
 
 <template>
   <div class="page">
-    <PageHeader title="Responsibilities" :crumbs="[{ label: 'Admin' }]" />
+    <PageHeader title="Responsibilities" :crumbs="[{ label: 'Operations' }]" />
     <TabNav :items="tabs" :active="tab" label="Responsibilities" />
     <ResponsibilitiesTab v-if="tab === 'list'" :edit="edit" :manage="manage" />
     <LinksTab v-else-if="tab === 'links'" :edit="edit" />

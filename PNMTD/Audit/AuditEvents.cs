@@ -420,6 +420,29 @@ public static class AuditEvents
     public const string LicenseCategoryDeleted = "LicenseCategoryDeleted";
     public const string LicenseSensorsRemoved = "LicenseSensorsRemoved";
     public const string LicenseSensorsMade = "LicenseSensorsMade";
+
+    // Checklists (docs/checklists-plan.md §10.2): checklists (each change with its revision), links, and runs started, completed,
+    // reopened, cancelled and deleted, their files. Not each tick: the run records who ticked what and when.
+    public const string ChecklistCreated = "ChecklistCreated";
+    public const string ChecklistImported = "ChecklistImported";
+    public const string ChecklistChanged = "ChecklistChanged";
+    public const string ChecklistArchived = "ChecklistArchived";
+    public const string ChecklistUnarchived = "ChecklistUnarchived";
+    public const string ChecklistDeleted = "ChecklistDeleted";
+    public const string ChecklistLinked = "ChecklistLinked";
+    public const string ChecklistUnlinked = "ChecklistUnlinked";
+    public const string ChecklistRunStarted = "ChecklistRunStarted";
+    public const string ChecklistRunCompleted = "ChecklistRunCompleted";
+    public const string ChecklistRunReopened = "ChecklistRunReopened";
+    public const string ChecklistRunCancelled = "ChecklistRunCancelled";
+    public const string ChecklistRunDeleted = "ChecklistRunDeleted";
+    public const string ChecklistRunFileAdded = "ChecklistRunFileAdded";
+    public const string ChecklistRunFileRemoved = "ChecklistRunFileRemoved";
+    public const string ChecklistAssignmentCreated = "ChecklistAssignmentCreated";
+    public const string ChecklistAssignmentChanged = "ChecklistAssignmentChanged";
+    public const string ChecklistAssignmentRemoved = "ChecklistAssignmentRemoved";
+    public const string ChecklistOccurrenceSkipped = "ChecklistOccurrenceSkipped";
+    public const string ChecklistSettingsChanged = "ChecklistSettingsChanged";
 }
 
 /// <summary>What an entry is about: its category on the page and in the filter (docs/audit-redmine-zabbix-plan.md §3.2).</summary>
@@ -427,7 +450,7 @@ public enum AuditCategory
 {
     Auth, Users, Hosts, Sensors, Notifications, Locations, Knowledge, Files, Udp, Mikrotik, WireGuard, Agents, SshKeys,
     Diagnostics, Dns, Mail, Ai, Decisions, System, Redmine, Zabbix, Cookie, Availability, Mcp, Certificates, Connectors, Network,
-    Responsibilities, Boards, Licenses,
+    Responsibilities, Boards, Licenses, Checklists,
 }
 
 /// <summary>The colour of an event's tag.</summary>
@@ -487,6 +510,8 @@ public static class AuditTargets
     public const string LicenseTemplate = "LicenseTemplate";
     public const string LicenseCategory = "LicenseCategory";
     public const string Rollout = "Rollout";
+    public const string Checklist = "Checklist";
+    public const string ChecklistRun = "ChecklistRun";
 }
 
 /// <summary>An event type of the catalog: its category, a label for people, the tone of its tag, what it is about.</summary>
@@ -668,6 +693,14 @@ public static class AuditCatalog
             AuditEvents.LicenseTemplateDeleted);
         Add(AuditCategory.Licenses, AuditTargets.LicenseCategory, AuditEvents.LicenseCategoryCreated, AuditEvents.LicenseCategoryChanged,
             AuditEvents.LicenseCategoryDeleted);
+        Add(AuditCategory.Checklists, AuditTargets.Checklist, AuditEvents.ChecklistCreated, AuditEvents.ChecklistImported, AuditEvents.ChecklistChanged,
+            AuditEvents.ChecklistArchived, AuditEvents.ChecklistUnarchived, AuditEvents.ChecklistDeleted, AuditEvents.ChecklistLinked,
+            AuditEvents.ChecklistUnlinked, AuditEvents.ChecklistAssignmentCreated, AuditEvents.ChecklistAssignmentChanged,
+            AuditEvents.ChecklistAssignmentRemoved, AuditEvents.ChecklistOccurrenceSkipped);
+        Add(AuditCategory.Checklists, AuditTargets.ChecklistRun, AuditEvents.ChecklistRunStarted, AuditEvents.ChecklistRunCompleted,
+            AuditEvents.ChecklistRunReopened, AuditEvents.ChecklistRunCancelled, AuditEvents.ChecklistRunDeleted, AuditEvents.ChecklistRunFileAdded,
+            AuditEvents.ChecklistRunFileRemoved);
+        Add(AuditCategory.Checklists, null, AuditEvents.ChecklistSettingsChanged);
     }
 
     public static IReadOnlyList<AuditEventInfo> All => Entries;
@@ -711,6 +744,9 @@ public static class AuditCatalog
         : type is AuditEvents.OsUpdateFindingAcknowledged ? AuditTone.Warn
         // docs/licences-plan.md §10.2: a key shown, a document downloaded, item sensors made or removed by the switch.
         : type is AuditEvents.LicenseKeysShown or AuditEvents.LicenseDocumentDownloaded or AuditEvents.LicenseSensorsMade ? AuditTone.Warn
+        // docs/checklists-plan.md §5.2: a completed run reopened is a correction of the record.
+        : type is AuditEvents.ChecklistRunReopened ? AuditTone.Warn
+        : type is AuditEvents.ChecklistRunCompleted ? AuditTone.Success
         : System.Text.RegularExpressions.Regex.IsMatch(type, "Deleted|Reset|Revoked|Disabled|Cancelled|Retired|Removed|Redacted|Detached") ? AuditTone.Warn
         : System.Text.RegularExpressions.Regex.IsMatch(type, "Succeeded|Enabled|Created|Joined|Registered|Attached|Uploaded") ? AuditTone.Success
         : AuditTone.Neutral;

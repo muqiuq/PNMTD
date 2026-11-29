@@ -13,7 +13,7 @@ namespace PNMTD.Api.V1.Contracts;
 
 /// <summary>
 /// An element's type (§7.1), in the catalog's groups: Redmine, Zabbix, the lounge, PNMT's monitoring, general. Stored by name: the
-/// types of docs/board-messages-plan.md §9 come at the end.
+/// types of docs/board-messages-plan.md §9 come at the end, then <i>Checklists today</i> (docs/checklists-plan.md §8.4).
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<BoardElementType>))]
 public enum BoardElementType
@@ -24,6 +24,7 @@ public enum BoardElementType
     SensorSummary, FailingSensors, StatusTiles, HostBars, RecentChanges, Uplink,
     Clock, Note, OnDuty, Certificates,
     SensorMessage, Image,
+    ChecklistsToday,
 }
 
 /// <summary>What a status bar's rule counts (§8.2).</summary>
@@ -201,7 +202,9 @@ public sealed record BoardElementSettings(
     BoardImageFit? ImageFit = null,
     BoardImageBackground? Background = null,
     string? Caption = null,
-    string? Alt = null);
+    string? Alt = null,
+    IReadOnlyList<Guid>? ChecklistIds = null,
+    IReadOnlyList<Guid>? AssignmentIds = null);
 
 /// <summary>A status tile's host or sensor (§7.1).</summary>
 public sealed record BoardTarget(BoardTargetKind Kind, Guid Id);
@@ -288,7 +291,15 @@ public sealed record BoardTargetOption(BoardTargetKind Kind, Guid Id, string Nam
 /// </summary>
 public sealed record BoardCatalog(IReadOnlyList<BoardCatalogType> Types, IReadOnlyList<BoardCatalogMetric> Metrics, IReadOnlyList<string> Themes,
     IReadOnlyList<BoardLocationOption> Locations, IReadOnlyList<BoardProjectOption> RedmineProjects, IReadOnlyList<string> ZabbixGroups,
-    string TimeZone, long MaxImageBytes, int MessageMaxSeconds);
+    string TimeZone, long MaxImageBytes, int MessageMaxSeconds, IReadOnlyList<BoardChecklistOption>? Checklists = null);
+
+/// <summary>
+/// A checklist for <i>Checklists today</i>'s settings (docs/checklists-plan.md §8.4), with its assignments: only for an editor with
+/// <i>Checklists: View</i>; archived ones are left out.
+/// </summary>
+public sealed record BoardChecklistOption(Guid Id, string Name, IReadOnlyList<BoardAssignmentOption> Assignments);
+
+public sealed record BoardAssignmentOption(Guid Id, string Name);
 
 // --- board messages (docs/board-messages-plan.md §4, §11) -------------------------------------------------------------------------
 
@@ -371,7 +382,8 @@ public sealed record BoardElementData(
     BoardOnDuty? OnDuty = null,
     IReadOnlyList<BoardCertificate>? Certificates = null,
     BoardSensorMessage? SensorMessage = null,
-    BoardImage? Image = null);
+    BoardImage? Image = null,
+    BoardChecklistsToday? ChecklistsToday = null);
 
 public sealed record BoardSensorCounts(int Ok, int Failing, int NoData, int Ignored, int Disabled, int Warning = 0);
 
@@ -454,3 +466,16 @@ public sealed record BoardImage(Guid FileId, string ContentType, int? Width, int
 public sealed record BoardImageItem(Guid Id, string Name, string ContentType, long Size, int? Width, int? Height, DateTime CreatedAt);
 
 public sealed record BoardCertificate(string Host, string Sensor, string? Name, DateTime NotAfter, int Days);
+
+/// <summary>
+/// <i>Checklists today</i> (docs/checklists-plan.md §8.4): today's occurrences of the chosen checklists and assignments (all of them when
+/// none is chosen), in the order they open, and whether the availability plan has today closed.
+/// </summary>
+public sealed record BoardChecklistsToday(DateOnly Day, bool Closed, IReadOnlyList<BoardChecklistRun> Runs);
+
+/// <summary>
+/// A run on a board: the checklist and assignment, its state and tone (green done, amber late or with problems, red missed, grey skipped,
+/// outlined open), who it is for and who completed it as the board names people, its times, and its problems counted.
+/// </summary>
+public sealed record BoardChecklistRun(Guid RunId, string Checklist, string? Assignment, Models.Db.ChecklistRunState State, ChecklistRunTone Tone,
+    bool Late, string? AssignedTo, string? CompletedBy, DateTime? OpensAt, DateTime? DueAt, DateTime? CompletedAt, int Problems);

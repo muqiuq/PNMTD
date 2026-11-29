@@ -6,9 +6,9 @@ import { parseFocus } from '@/components/graph/focus'
  * The knowledge map's state and formats (docs/knowledge-base-extensions-plan.md §8): what the URL holds, the nodes' sizes and labels.
  */
 
-/** A node's radius: a page and a location larger than a host, a sensor smallest. */
+/** A node's radius: a page, a location and a checklist larger than a host, a sensor smallest. */
 export function nodeRadius(kind: KbGraphNode['kind']): number {
-  return kind === 'Page' ? 13 : kind === 'Location' ? 12 : kind === 'Host' ? 10 : 7
+  return kind === 'Page' ? 13 : kind === 'Location' || kind === 'Checklist' ? 12 : kind === 'Host' ? 10 : 7
 }
 
 /** Room around a node for its name below it. */
@@ -32,6 +32,9 @@ export const edgeLabel: Record<KbGraphEdge['kind'], string> = {
   TextLink: 'Linked in the text',
   ObjectLink: 'Linked to',
   Structure: 'Belongs to',
+  // docs/checklists-plan.md §4.4.
+  ChecklistLink: 'Checklist linked to',
+  HelpPage: "An item's help page",
 }
 
 export const kindLabel: Record<KbGraphNode['kind'], string> = {
@@ -39,10 +42,11 @@ export const kindLabel: Record<KbGraphNode['kind'], string> = {
   Location: 'Location',
   Host: 'Host',
   Sensor: 'Sensor',
+  Checklist: 'Checklist',
 }
 
 export interface KbMapState {
-  /** page:42, location:<id>, host:<id>, sensor:<id>; null: the whole knowledge base. */
+  /** page:42, location:<id>, host:<id>, sensor:<id>, checklist:<id>; null: the whole knowledge base. */
   focus: string | null
   depth: number
   tags: string[]
@@ -62,7 +66,11 @@ function one(value: LocationQuery[string]): string {
 const statuses = new Set<string>(['Draft', 'Published', 'NeedsReview'])
 
 export function mapFromQuery(query: LocationQuery): KbMapState {
-  const focus = parseFocus(one(query.focus), ['page', 'location', 'host', 'sensor'] as const, ['page'] as const)
+  const focus = parseFocus(
+    one(query.focus),
+    ['page', 'location', 'host', 'sensor', 'checklist'] as const,
+    ['page'] as const,
+  )
   const depth = Number.parseInt(one(query.depth), 10)
   const status = one(query.status)
   const ai = one(query.ai)

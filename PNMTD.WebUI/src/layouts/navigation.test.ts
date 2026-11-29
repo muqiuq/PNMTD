@@ -76,6 +76,7 @@ describe('visibleNavigation', () => {
   it('has the groups of docs/menu-proposal.md, Devices and Admin folded at first, and every icon once', () => {
     expect(navigation.map((g) => g.label)).toEqual([
       'Overview',
+      'Operations',
       'Monitoring',
       'Alerts',
       'Mail',
@@ -88,6 +89,54 @@ describe('visibleNavigation', () => {
     const icons = navigation.flatMap((g) => g.items.map((i) => i.icon))
     expect(new Set(icons).size).toBe(icons.length)
     expect(navigation.flatMap((g) => g.items.map((i) => i.name))).not.toContain('docs')
+  })
+
+  it('has Operations right after Overview, open, with the availability plan and the responsibilities out of Admin (docs/checklists-plan.md §3)', () => {
+    const operations = navigation[1]!
+    expect([navigation[0]!.label, operations.label, operations.folded]).toEqual(['Overview', 'Operations', undefined])
+    // Checklists first (§3), then the two with their rights and inPlan as they were in Admin.
+    expect(operations.items[0]!.name).toBe('checklists')
+    expect(operations.items.slice(-2)).toEqual([
+      {
+        label: 'Availability plan',
+        icon: 'pi pi-calendar',
+        to: '/operations/availability',
+        name: 'availability',
+        right: ['Availability', 'View'],
+        inPlan: true,
+      },
+      {
+        label: 'Responsibilities',
+        icon: 'pi pi-briefcase',
+        to: '/operations/responsibilities',
+        name: 'responsibilities',
+        right: ['Responsibilities', 'View'],
+      },
+    ])
+    const admin = navigation.find((g) => g.label === 'Admin')!.items.map((i) => i.name)
+    expect(admin).not.toContain('availability')
+    expect(admin).not.toContain('responsibilities')
+    expect(admin).toEqual(expect.arrayContaining(['users', 'groups', 'cookie-admin', 'location-fields', 'debug']))
+
+    // The group shows what the reader may open, and goes when that is nothing.
+    const responsibilities = visibleNavigation(by((area) => area === 'Responsibilities'))
+    expect(responsibilities.map((g) => g.label)).toEqual(['Overview', 'Operations'])
+    expect(responsibilities[1]!.items.map((i) => i.name)).toEqual(['responsibilities'])
+    const inPlan = visibleNavigation(
+      () => false,
+      () => true,
+      [],
+      true,
+    )
+    expect(inPlan.find((g) => g.label === 'Operations')?.items.map((i) => i.name)).toContain('availability')
+    expect(visibleNavigation(() => false).map((g) => g.label)).not.toContain('Operations')
+  })
+
+  it('shows Operations → Checklists with Checklists: View (docs/checklists-plan.md §3)', () => {
+    expect(names(visibleNavigation(by((area, level) => area === 'Checklists' && level === 'View')))).toContain(
+      'checklists',
+    )
+    expect(visibleNavigation(() => false).some((g) => g.label === 'Operations')).toBe(false)
   })
 
   it('shows the network map with its View (docs/network-map-plan.md §8.1)', () => {
@@ -119,6 +168,13 @@ describe('visibleNavigation', () => {
     expect(names(visibleNavigation(none, () => true, [], true))).toEqual(['dashboard', 'lounge', 'availability'])
     const view = names(visibleNavigation(by((area) => area === 'Availability')))
     expect(view).toEqual(['dashboard', 'lounge', 'availability'])
+  })
+
+  it('shows Checklists with its View, and to whoever has a run of theirs today without a right (docs/checklists-plan.md §10.1)', () => {
+    const none = () => false
+    expect(names(visibleNavigation(none, () => true, [], false, true))).toEqual(['dashboard', 'lounge', 'checklists'])
+    expect(names(visibleNavigation(by((area) => area === 'Checklists')))).toEqual(['dashboard', 'lounge', 'checklists'])
+    expect(names(visibleNavigation(none, () => true, [], true, false))).not.toContain('checklists')
   })
 
   it('shows Admin → Certificates with Certificates: Manage only (docs/ssl-certificate-plan.md §8.5)', () => {

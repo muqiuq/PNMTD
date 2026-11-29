@@ -30,6 +30,7 @@ public static partial class BoardLayouts
     public const int MaxRules = 20;
     public const int MaxNote = 4000;
     public const int MaxTargets = 24;
+    public const int MaxChecklists = 30;
 
     /// <summary>The layout's JSON in the database and in the audit's summary: the API's, enums by name.</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -72,6 +73,9 @@ public static partial class BoardLayouts
         new(BoardElementType.OnDuty, "General", "On duty today", "The availability plan's people of the day", "pi pi-user", (Area.Availability, Level.View), null),
         new(BoardElementType.Certificates, "General", "Expiring certificates", "SSL certificates that expire soon, the soonest first", "pi pi-verified",
             (Area.Certificates, Level.View), null),
+        // docs/checklists-plan.md §8.4.
+        new(BoardElementType.ChecklistsToday, "General", "Checklists today", "Today's checklist runs with their state, who and when", "pi pi-check-square",
+            (Area.Checklists, Level.View), null),
     ];
 
     public static readonly IReadOnlyList<BoardMetricInfo> Metrics =
@@ -383,6 +387,15 @@ public static partial class BoardLayouts
                     Caption: caption is { Length: > 200 } ? caption[..200] : caption, Alt: alt is { Length: > 200 } ? alt[..200] : alt);
             case BoardElementType.Certificates:
                 return new BoardElementSettings(Rows: Rows(1, 50, 10), Days: Range(s.Days, 1, 90, 30, $"{path}.days", v));
+            case BoardElementType.ChecklistsToday:
+                // docs/checklists-plan.md §8.4: chosen per checklist or assignment; none chosen is every checklist's.
+                var checklists = (s.ChecklistIds ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+                var assignments = (s.AssignmentIds ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+                v.Check(checklists.Count <= MaxChecklists, $"{path}.checklistIds", $"At most {MaxChecklists} checklists.");
+                v.Check(assignments.Count <= MaxChecklists, $"{path}.assignmentIds", $"At most {MaxChecklists} assignments.");
+                return new BoardElementSettings(Rows: Rows(1, 30, 8), OnlyProblems: s.OnlyProblems,
+                    ChecklistIds: checklists.Count == 0 ? null : checklists.Take(MaxChecklists).ToList(),
+                    AssignmentIds: assignments.Count == 0 ? null : assignments.Take(MaxChecklists).ToList());
             default:
                 return new BoardElementSettings();
         }

@@ -19,7 +19,7 @@ const show = computed(() => {
     <div id="availability-docs-title" class="panel-header">Availability plan</div>
     <div class="panel-body prose">
       <p>
-        <strong>The availability plan says who is responsible, who works, and where</strong>, day by day (Admin →
+        <strong>The availability plan says who is responsible, who works, and where</strong>, day by day (Operations →
         Availability plan). It follows the team's Excel plan, and it is what Cookie and its duties go by when they
         decide whom to reach.
       </p>

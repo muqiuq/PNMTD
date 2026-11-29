@@ -1,4 +1,10 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  type RouteLocation,
+  type RouteLocationRaw,
+  type RouteRecordRaw,
+} from 'vue-router'
 import { cookieAdminRight, type Right } from '@/api/rights'
 import { useSession } from '@/stores/session'
 import { decide } from './guard'
@@ -16,6 +22,18 @@ declare module 'vue-router' {
     title?: string
   }
 }
+
+const availabilityTabs = 'plan|status|people|settings'
+const responsibilitiesTabs = 'list|links|overview|redmine'
+const uuid = '[0-9a-f-]{36}'
+
+/**
+ * A page that moved (docs/checklists-plan.md §3: Admin's availability plan and responsibilities to Operations): its old
+ * path still opens it, with the tab or id, the query and the hash, so bookmarks, e-mails and MCP links keep working.
+ */
+const moved =
+  (name: string) =>
+  (to: RouteLocation): RouteLocationRaw => ({ name, params: to.params, query: to.query, hash: to.hash })
 
 /** The routes of §5.6, relative to /pnmt-admin. */
 export const routes: RouteRecordRaw[] = [
@@ -456,11 +474,13 @@ export const routes: RouteRecordRaw[] = [
   {
     // The availability plan (docs/cookie-plan.md §8.2, §9.4): for Availability: View, and for everyone in the plan, who
     // needs no right for it. So no right here: the API decides, and the page says so when the plan is empty for the reader.
-    path: '/admin/availability/:tab(plan|status|people|settings)?',
+    // In Operations (docs/checklists-plan.md §3); under Admin until 1.31.
+    path: `/operations/availability/:tab(${availabilityTabs})?`,
     name: 'availability',
     component: () => import('@/views/admin/availability/AvailabilityView.vue'),
     meta: { title: 'Availability plan' },
   },
+  { path: `/admin/availability/:tab(${availabilityTabs})?`, redirect: moved('availability') },
   // Licences & services (docs/licences-plan.md §8.1, §8.7): the page's tabs, an item by its number with its tabs, the form. Only while
   // Licenses__Enabled is on (§13.2): otherwise not found.
   {
@@ -489,15 +509,51 @@ export const routes: RouteRecordRaw[] = [
     props: true,
     meta: { title: 'Licence or service', right: ['Licenses', 'View'], feature: 'licenses' },
   },
-  // Responsibilities (docs/responsibilities-plan.md §9.1): who owns what; information only.
+  // Operations → Checklists (docs/checklists-plan.md §13). The list's page and a run need only a session: Today is everyone's own
+  // runs, and a run's assignee fills it without any right (§10.1); the API decides. Static paths before the checklist's id.
   {
-    path: '/admin/responsibilities/:tab(list|links|overview|redmine)?',
+    path: '/operations/checklists/:tab(today|checklists|runs|log|settings)?',
+    name: 'checklists',
+    component: () => import('@/views/checklists/ChecklistsView.vue'),
+    meta: { title: 'Checklists' },
+  },
+  {
+    path: '/operations/checklists/new',
+    name: 'checklist-new',
+    component: () => import('@/views/checklists/ChecklistEditView.vue'),
+    meta: { title: 'New checklist', right: ['Checklists', 'Edit'] },
+  },
+  {
+    path: '/operations/checklists/runs/:runId([0-9a-f-]{36})',
+    name: 'checklist-run',
+    component: () => import('@/views/checklists/RunView.vue'),
+    props: true,
+    meta: { title: 'Checklist run' },
+  },
+  {
+    path: '/operations/checklists/:id([0-9a-f-]{36})',
+    name: 'checklist',
+    component: () => import('@/views/checklists/ChecklistView.vue'),
+    props: true,
+    meta: { title: 'Checklist' },
+  },
+  {
+    path: '/operations/checklists/:id([0-9a-f-]{36})/edit',
+    name: 'checklist-edit',
+    component: () => import('@/views/checklists/ChecklistEditView.vue'),
+    props: true,
+    meta: { title: 'Edit checklist', right: ['Checklists', 'Edit'] },
+  },
+  // Responsibilities (docs/responsibilities-plan.md §9.1): who owns what; information only. In Operations
+  // (docs/checklists-plan.md §3); under Admin until 1.31.
+  {
+    path: `/operations/responsibilities/:tab(${responsibilitiesTabs})?`,
     name: 'responsibilities',
     component: () => import('@/views/admin/responsibilities/ResponsibilitiesView.vue'),
     meta: { title: 'Responsibilities', right: ['Responsibilities', 'View'] },
   },
   {
-    path: '/admin/responsibilities/:id([0-9a-f-]{36})',
+    path: `/operations/responsibilities/:id(${uuid})`,
     name: 'responsibility',
     component: () => import('@/views/admin/responsibilities/ResponsibilityView.vue'),
     props: true,
@@ -505,12 +561,15 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     // The long description on the editing page, as a knowledge base page's (docs/responsibilities-plan.md §9.4).
-    path: '/admin/responsibilities/:id([0-9a-f-]{36})/edit',
+    path: `/operations/responsibilities/:id(${uuid})/edit`,
     name: 'responsibility-edit',
     component: () => import('@/views/admin/responsibilities/ResponsibilityEditView.vue'),
     props: true,
     meta: { title: 'Edit responsibility', right: ['Responsibilities', 'Edit'] },
   },
+  { path: `/admin/responsibilities/:tab(${responsibilitiesTabs})?`, redirect: moved('responsibilities') },
+  { path: `/admin/responsibilities/:id(${uuid})`, redirect: moved('responsibility') },
+  { path: `/admin/responsibilities/:id(${uuid})/edit`, redirect: moved('responsibility-edit') },
   {
     path: '/admin/location-fields',
     name: 'location-fields',

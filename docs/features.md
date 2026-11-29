@@ -13,7 +13,7 @@ where to read more: the setup in [deploy/README.md](../deploy/README.md), and th
   [Linux servers](#linux-servers), [OS updates](#os-updates-on-linux-servers), [the SSH key manager](#the-ssh-key-manager),
   [the agents' versions](#the-agents-versions), [MikroTik routers](#mikrotik-routers), [the network map](#the-network-map)
 - [Knowledge and the team](#knowledge-and-the-team): [locations](#locations), [the knowledge base](#the-knowledge-base),
-  [responsibilities](#responsibilities), [the availability plan](#the-availability-plan),
+  [responsibilities](#responsibilities), [the availability plan](#the-availability-plan), [checklists](#checklists),
   [licences & services](#licences--services), [boards](#boards)
 - [AI, optional](#ai-optional): [AI proposals](#ai-proposals), [Cookie](#cookie-the-assistant),
   [the access watch](#the-access-watch), [the lounge](#the-lounge), [the MCP server](#the-mcp-server)
@@ -311,6 +311,9 @@ More: [deploy/README.md](../deploy/README.md#mikrotik-routers-and-wireguard) · 
 
 ## Knowledge and the team
 
+The team's own pages are in the menu group *Operations*, directly after *Overview*: *Checklists*, the *Availability plan* and
+*Responsibilities*.
+
 ### Locations
 
 - **Locations nest:** a site, its rooms, a rack. Each location gathers its hosts, on a page of its own.
@@ -341,7 +344,8 @@ More: [deploy/README.md](../deploy/README.md#uploaded-files) · [docs/locations-
 
 ### Responsibilities
 
-Who owns which area of work. They are information only: nothing in PNMT changes because of them.
+Who owns which area of work, under *Operations → Responsibilities*. They are information only: nothing in PNMT changes because of
+them, unless a [checklist](#checklists) is assigned to one.
 
 - **Each responsibility has:**
   - a responsible and a deputy;
@@ -362,9 +366,10 @@ More: [docs/responsibilities-plan.md](responsibilities-plan.md) ·
 
 ### The availability plan
 
-It works like a team's Excel plan, under *Admin → Availability plan*.
+It works like a team's Excel plan, under *Operations → Availability plan*.
 
-- **A row per day,** with the responsible, the fallback, a comment and notes.
+- **A row per day,** with the responsible, the fallback, a comment and notes, and a mark for each of the day's responsible's
+  checklist runs.
 - **Count columns** such as *On site* and *Remote*, red below their minimum.
 - **A column per person,** with the types you define: on site, home office, vacation, holiday, work travel, compensation.
 - **Editing:** everyone in the plan edits their own column. *Fill* writes each person's usual week ahead, and a nightly fill keeps
@@ -374,12 +379,53 @@ It works like a team's Excel plan, under *Admin → Availability plan*.
   - vacation days, and the share of days on site;
   - each person's days as responsible against their share;
   - a year calendar of the office, and who is away in the next 14 days;
-  - CSV downloads for Excel.
+  - CSV downloads for Excel;
+  - the day's responsible's [checklists](#checklists) done, late and missed.
 - **It routes messages:** notification rules to *the responsible* and Cookie's reminders follow it. Outside working hours, Cookie
   reaches nobody. The working hours and holidays live here.
 - The day's responsible can have a name of your own, such as *Hero*.
 
 More: [docs/cookie-plan.md](cookie-plan.md) (where it began) · [docs/availability-extensions-plan.md](availability-extensions-plan.md)
+
+### Checklists
+
+Routines that are set up once and done often, such as the day's responsible's morning and evening checks, under
+*Operations → Checklists*. Every fill-out is a *run*, kept with who ticked what and when.
+
+- **A checklist is sections of items.** An item is a *Check*, a *Value* (a number with a unit and a range: outside it is a
+  problem) or a *Text*. Each has help, a knowledge base page beside it, *required*, *N/A allowed*, and a photo (none, optional or
+  required).
+- **Every save is a revision.** A run keeps the one it started with, and a reworded item keeps its history.
+- **Making them:** an editor with a preview, *Duplicate*, *Import from a page* (its headings and task lists), *Archive* (and
+  restore), and *Print* for a clipboard in the server room.
+- **Linked** to pages, hosts, locations and responsibilities, whose *Checklists* panels offer *Start*.
+- **Filling one,** on a phone first, saved at once. Several people can fill one run, and each tick names its person.
+  - Each item is done, N/A with a reason, or a problem with a note, and takes a one-line comment and a photo.
+  - Required items block *Complete…*, which shows a summary first and takes a handover note for whoever is next.
+  - Completed after its deadline, a run is *late*; a missed run can still be completed.
+- **Assignments say who fills it and when:**
+  - the day's responsible from the availability plan (then its fallbacks), a responsibility (its escalation order), a person, a
+    group's members who work that day, or anyone; a stand-in when nobody is there;
+  - at the start or the end of the working day, at a time on chosen weekdays, weekly, monthly, or when needed;
+  - no run on closed days, unless the assignment says *also on closed days*.
+- **When a run isn't done,** its person gets an e-mail before the deadline and at it, and the next one in the chain is told after
+  30 minutes by default, one at a time, in working hours. The checklist's owner hears of problems.
+- **A sensor per scheduled assignment,** a warning by default or a failure: overdue, missed, done with problems, through the team's
+  notification rules. *Acknowledge* closes it with a note.
+- **Seeing it:**
+  - *Today*: your runs, everyone's, and *Start*;
+  - every run, filtered and as CSV, and a checklist's history of revisions;
+  - a checklist's calendar of its runs (morning and evening as two rows), and each item's history: a value as a line with its range,
+    a check as a row of outcomes;
+  - the shift log: a day per row, with the day's responsible, its runs and the handover notes. The last handover note shows at the
+    top of the next run;
+  - a line on your dashboard and in Cookie's *Needs you*, the board element *Checklists today*, and the knowledge map;
+  - the search, for checklists and for a day's runs (`morning 28.11.`, `yesterday`).
+- **Without a right,** a run's assignee (or a member of its group) sees and fills it, and sees *Checklists* in the menu while a run of theirs is due today.
+- **Read over MCP and by Cookie.** Over MCP, *Checklists: Edit* changes checklists and assignments too. No tool fills a run: a
+  checklist's worth is that a person looked.
+
+More: [deploy/README.md](../deploy/README.md#checklists) · [docs/checklists-plan.md](checklists-plan.md)
 
 ### Licences & services
 
@@ -414,7 +460,7 @@ Monitoring dashboards for a wall.
   - failing sensors and hosts;
   - Redmine's overview, the newest tickets, and the tickets received and solved today;
   - Zabbix's problems and their history;
-  - the lounge, a clock, a note, who is on duty, expiring certificates;
+  - the lounge, a clock, a note, who is on duty, today's checklists, expiring certificates;
   - a sensor's last message as large as fits;
   - an uploaded image or animated GIF.
 - **A status bar** turns green, yellow or red by the board's own rules, and grey when it can't tell.
@@ -511,7 +557,7 @@ It is off until `Mcp__Enabled=true`, at `/mcp`.
   - read-only;
   - read & write, which lasts 12 hours and needs 2FA.
 - **The tools** cover hosts, sensors, locations, the knowledge base, rules, mails, Redmine, Zabbix, routers, servers, the network
-  map, responsibilities, licences and Cookie.
+  map, responsibilities, checklists, licences and Cookie.
 - **Deleting needs you each time:** a 10-minute window for at most 20 objects.
 - **Nothing secret comes out:** no tokens, keys or passwords, and no page or field marked sensitive.
 - **Everything is logged,** and 3 refused requests in 24 hours block the token and alert the admins.
@@ -585,6 +631,8 @@ More: [docs/webui-migration-plan.md](webui-migration-plan.md)
 
 - **Groups and rights:** a level per area (such as *View*, *Edit* and *Manage*), or the admin flag.
 - ***Monitoring: Acknowledge*** lets the people on call acknowledge sensors and alarms without changing them. *Edit* includes it.
+- ***Checklists*** has *View*, *Run* (start and fill any run), *Edit* (checklists and assignments) and *Manage* (archive, delete,
+  reopen, the settings). A run's assignee fills it without any right. The update gives it to no group.
 - **Two-factor authentication** with any authenticator app.
 - **Signing in:** the password at least every 30 days and the 2FA code once a day, both adjustable.
 - **Lockout,** and recovery scripts on the server.

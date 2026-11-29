@@ -71,7 +71,7 @@ public static class ResponsibilityReadTools
             ]),
             Area.Responsibilities, Level.View, ToolKind.Read, LinksListAsync),
         new("responsibility_notes", "Notes on the responsibilities' overview",
-            "The notes on Admin → Responsibilities → Overview, free on the map: their Markdown, colour, width, place (the top-left corner, in " +
+            "The notes on Operations → Responsibilities → Overview, free on the map: their Markdown, colour, width, place (the top-left corner, in " +
             "the map's units) and who wrote and changed them. responsibility_note writes them.",
             Schema(), Area.Responsibilities, Level.View, ToolKind.Read, NotesAsync),
     ];
@@ -127,7 +127,7 @@ public static class ResponsibilityReadTools
                 Color = mcp ? r.Color : null, ColorName = mcp ? Colours.NameOf(r.Color) : null, Attention = mcp ? r.Attention : (bool?)null,
                 Responsible = Person(ctx, r.Responsible), Deputy = Person(ctx, r.Deputy), r.GlobalStandsIn, Escalation = Escalation(ctx, r.Escalation),
                 r.Links, RedmineCombinations = r.Combinations, UpdatedAt = mcp ? r.UpdatedAt : (DateTime?)null,
-                Url = ctx.Link($"admin/responsibilities/{r.Id}"),
+                Url = ctx.Link($"operations/responsibilities/{r.Id}"),
             }),
             slice.NextCursor, slice.Total,
             Global = new { Responsible = Person(ctx, list.Global.Responsible), Deputy = Person(ctx, list.Global.Deputy) },
@@ -196,7 +196,7 @@ public static class ResponsibilityReadTools
             // The description's files, by name: a token can't fetch them, and uploading stays in the web UI.
             Files = mcp ? r.Files.Select(f => new { Name = ctx.Untrusted("file name", f.Name, 200), Kind = f.Kind.ToString(), f.Size }) : null,
             CreatedAt = mcp ? r.CreatedAt : (DateTime?)null, CreatedByName = mcp ? r.CreatedByName : null,
-            r.UpdatedAt, UpdatedByName = mcp ? r.UpdatedByName : null, Url = ctx.Link($"admin/responsibilities/{r.Id}"),
+            r.UpdatedAt, UpdatedByName = mcp ? r.UpdatedByName : null, Url = ctx.Link($"operations/responsibilities/{r.Id}"),
             // Over MCP, what changing it needs (docs/mcp-extensions-plan.md §8.2); Cookie only reads, so its answer stays as it was.
             Editing = ctx.Caller == ToolCaller.Mcp ? new
             {
@@ -330,7 +330,7 @@ public static class ResponsibilityReadTools
                 n.CreatedAt, CreatedBy = n.CreatedByName is null ? null : ctx.Privacy.Mask(n.CreatedByName), n.UpdatedAt,
                 UpdatedBy = n.UpdatedByName is null ? null : ctx.Privacy.Mask(n.UpdatedByName),
             }),
-            Url = ctx.Link("admin/responsibilities/overview"),
+            Url = ctx.Link("operations/responsibilities/overview"),
         };
     }
 

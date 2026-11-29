@@ -76,7 +76,9 @@ export const typeLabel = (type: string) =>
                     ? 'Advanced (JSON)'
                     : type === 'LICENSE'
                       ? 'Licence & service'
-                      : humanize(type)
+                      : type === 'CHECKLIST'
+                        ? 'Checklist'
+                        : humanize(type)
 
 /**
  * Types that report themselves and turn 460 after Interval + GracePeriod without a report (Advanced sensors with an interval
@@ -122,6 +124,8 @@ export function typeIcon(type: string): string {
       return 'pi pi-chart-bar'
     case 'LICENSE':
       return 'pi pi-id-card'
+    case 'CHECKLIST':
+      return 'pi pi-list-check'
     case 'SSL_CERTIFICATE':
       return 'pi pi-lock'
     case 'ADVANCED':

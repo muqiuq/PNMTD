@@ -713,6 +713,38 @@ public sealed class EndpointAuditTests
         ["PUT /api/v1/license-categories/{id:guid}"] = ("Licenses:Manage", Roles.Admin),
         ["PUT /api/v1/license-categories/order"] = ("Licenses:Manage", Roles.Admin),
         ["DELETE /api/v1/license-categories/{id:guid}"] = ("Licenses:Manage", Roles.Admin),
+        // Checklists (docs/checklists-plan.md §10.1, §12): a new area, which no former role holds. View reads, Run starts and fills, Edit
+        // makes and links, Manage archives, deletes and reopens. A run's own endpoints are signed in: its assignee needs no right.
+        ["GET /api/v1/checklists"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/{id:guid}"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/{id:guid}/revisions"] = ("Checklists:View", Roles.Admin),
+        ["POST /api/v1/checklists"] = ("Checklists:Edit", Roles.Admin),
+        ["PUT /api/v1/checklists/{id:guid}"] = ("Checklists:Edit", Roles.Admin),
+        ["POST /api/v1/checklists/{id:guid}/duplicate"] = ("Checklists:Edit", Roles.Admin),
+        ["POST /api/v1/checklists/import"] = ("Checklists:Edit&KnowledgeBase:View", Roles.Admin),
+        ["POST /api/v1/checklists/{id:guid}/archive"] = ("Checklists:Manage", Roles.Admin),
+        ["DELETE /api/v1/checklists/{id:guid}"] = ("Checklists:Manage", Roles.Admin),
+        ["PUT /api/v1/checklists/{id:guid}/links"] = ("Checklists:Edit", Roles.Admin),
+        ["GET /api/v1/checklists/linked"] = ("signed-in", Roles.Viewer),
+        ["GET /api/v1/checklists/targets"] = ("Checklists:Edit", Roles.Admin),
+        ["GET /api/v1/checklists/responsibilities"] = ("Checklists:Edit", Roles.Admin),
+        ["GET /api/v1/checklists/people"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/runs"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/runs/export.csv"] = ("Checklists:View", Roles.Admin),
+        ["POST /api/v1/checklists/{id:guid}/runs"] = ("Checklists:Run", Roles.Admin),
+        ["GET /api/v1/checklists/runs/{runId:guid}"] = ("signed-in", Roles.Viewer),
+        ["PUT /api/v1/checklists/runs/{runId:guid}/items/{key}"] = ("signed-in", Roles.Viewer),
+        ["POST /api/v1/checklists/runs/{runId:guid}/complete"] = ("signed-in", Roles.Viewer),
+        ["POST /api/v1/checklists/runs/{runId:guid}/cancel"] = ("Checklists:Run", Roles.Admin),
+        ["POST /api/v1/checklists/runs/{runId:guid}/reopen"] = ("Checklists:Manage", Roles.Admin),
+        ["DELETE /api/v1/checklists/runs/{runId:guid}"] = ("Checklists:Manage", Roles.Admin),
+        ["POST /api/v1/checklists/runs/{runId:guid}/files"] = ("signed-in", Roles.Viewer),
+        ["GET /api/v1/checklists/runs/{runId:guid}/files/{fileId:guid}/{name}"] = ("signed-in", Roles.Viewer),
+        ["DELETE /api/v1/checklists/runs/{runId:guid}/files/{fileId:guid}"] = ("signed-in", Roles.Viewer),
+        // Checklists (docs/checklists-plan.md §8.2): a checklist's run calendar and its items' history, a new area no former role holds.
+        ["GET /api/v1/checklists/{id:guid}/calendar"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/{id:guid}/items/history"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/{id:guid}/items/{key}/history"] = ("Checklists:View", Roles.Admin),
         ["POST /api/v1/responsibilities/{id:guid}/links"] = ("Responsibilities:Edit", Roles.Admin),
         ["DELETE /api/v1/responsibilities/{id:guid}/links/{linkId:guid}"] = ("Responsibilities:Edit", Roles.Admin),
         ["GET /api/v1/responsibilities/{id:guid}/history"] = ("Responsibilities:View", Roles.Admin),
@@ -854,6 +886,22 @@ public sealed class EndpointAuditTests
         ["PUT /api/v1/network-map/skip-rules/{id:guid}"] = ("NetworkMap:Manage", Roles.Admin),
         ["DELETE /api/v1/network-map/skip-rules/{id:guid}"] = ("NetworkMap:Manage", Roles.Admin),
         ["POST /api/v1/network-map/skip-rules/preview"] = ("NetworkMap:Manage", Roles.Admin),
+        // Checklists' assignments and days (docs/checklists-plan.md §10.1, §12): a new area, which no former role holds. Today, a run's
+        // handover and the plan's marks are for everyone signed in: one's own runs need no right, the code checks the rest.
+        ["GET /api/v1/checklists/{id:guid}/assignments"] = ("Checklists:View", Roles.Admin),
+        ["POST /api/v1/checklists/{id:guid}/assignments"] = ("Checklists:Edit", Roles.Admin),
+        ["PUT /api/v1/checklists/{id:guid}/assignments/{assignmentId:guid}"] = ("Checklists:Edit", Roles.Admin),
+        ["DELETE /api/v1/checklists/{id:guid}/assignments/{assignmentId:guid}"] = ("Checklists:Edit", Roles.Admin),
+        ["POST /api/v1/checklists/assignments/{id:guid}/skip"] = ("Checklists:Edit", Roles.Admin),
+        ["GET /api/v1/checklists/assignments/options"] = ("Checklists:Edit", Roles.Admin),
+        ["GET /api/v1/checklists/today"] = ("signed-in", Roles.Viewer),
+        ["GET /api/v1/checklists/log"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/log/export.csv"] = ("Checklists:View", Roles.Admin),
+        ["GET /api/v1/checklists/runs/{runId:guid}/handover"] = ("signed-in", Roles.Viewer),
+        ["GET /api/v1/checklists/plan-marks"] = ("signed-in", Roles.Viewer),
+        ["GET /api/v1/checklists/plan-status"] = ("signed-in", Roles.Viewer),
+        ["GET /api/v1/checklists/settings"] = ("Checklists:View", Roles.Admin),
+        ["PUT /api/v1/checklists/settings"] = ("Checklists:Manage", Roles.Admin),
     };
 
     private sealed record EndpointInfo(string Key, string Method, string Pattern, RouteEndpoint Endpoint);
@@ -915,7 +963,10 @@ public sealed class EndpointAuditTests
         Assert.IsTrue(selfService.All(k => k.Contains("/api/v1/auth/", StringComparison.Ordinal) || k.Contains("/api/v1/account/", StringComparison.Ordinal)
             || k is "PUT /api/v1/availability/entries" or "POST /api/v1/availability/fill/mine"
             || k.StartsWith("POST /api/v1/availability/notes", StringComparison.Ordinal) || k.StartsWith("PUT /api/v1/availability/notes/", StringComparison.Ordinal)
-            || k.StartsWith("DELETE /api/v1/availability/notes/", StringComparison.Ordinal)),
+            || k.StartsWith("DELETE /api/v1/availability/notes/", StringComparison.Ordinal)
+            // A checklist run's assignee fills it without any right (docs/checklists-plan.md §10.1); its code asks ChecklistAccess.
+            || k is "PUT /api/v1/checklists/runs/{runId:guid}/items/{key}" or "POST /api/v1/checklists/runs/{runId:guid}/complete"
+                or "POST /api/v1/checklists/runs/{runId:guid}/files" or "DELETE /api/v1/checklists/runs/{runId:guid}/files/{fileId:guid}"),
             "writes with no right: " + string.Join(", ", selfService));
     }
 

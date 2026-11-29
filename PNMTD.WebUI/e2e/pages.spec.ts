@@ -33,9 +33,13 @@ const pages: [string, string, string][] = [
   ['/admin/location-fields', 'Location fields', 'location-fields'],
   ['/admin/knowledge-base', 'Knowledge base', 'admin-kb'],
   ['/admin/system', 'System health', 'system'],
-  ['/admin/availability', 'Availability plan', 'availability'],
+  ['/operations/availability', 'Availability plan', 'availability'],
   // docs/responsibilities-plan.md §9.1: the list (Responsibilities: View, which admins hold).
-  ['/admin/responsibilities', 'Responsibilities', 'responsibilities'],
+  ['/operations/responsibilities', 'Responsibilities', 'responsibilities'],
+  // docs/checklists-plan.md §8.1: Operations → Checklists, Today (the default) and the seed's checklists and runs.
+  ['/operations/checklists', 'Checklists', 'checklists-today'],
+  ['/operations/checklists/checklists', 'Checklists', 'checklists'],
+  ['/operations/checklists/runs', 'Checklists', 'checklists-runs'],
   // docs/boards-plan.md §10.2: the boards, with the seed's two.
   ['/boards', 'Boards', 'boards'],
   // docs/connectors-plan.md §13.1: the area opens on Calls; its other tabs.
@@ -284,6 +288,8 @@ test('the pages fit a phone', async ({ page }) => {
     '/notification-rules',
     '/dns-zones',
     '/admin/users',
+    '/operations/checklists/checklists',
+    '/operations/checklists/runs',
     '/docs',
   ]) {
     await open(page, path)

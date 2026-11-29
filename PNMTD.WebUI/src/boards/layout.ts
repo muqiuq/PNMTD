@@ -63,6 +63,8 @@ export function blankSettings(): BoardElementSettings {
     background: null,
     caption: null,
     alt: null,
+    checklistIds: null,
+    assignmentIds: null,
   }
 }
 

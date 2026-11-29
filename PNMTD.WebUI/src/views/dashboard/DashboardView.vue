@@ -12,6 +12,7 @@ import OsUpdatesCard from './OsUpdatesCard.vue'
 import ProblemsPanel from './ProblemsPanel.vue'
 import RecentChanges from './RecentChanges.vue'
 import SummaryStrip from './SummaryStrip.vue'
+import TodayLine from '@/views/checklists/TodayLine.vue'
 
 /**
  * "Is anything wrong, and what exactly?" at a glance (§5.5): the summary strip, the problems and the
@@ -31,6 +32,8 @@ const session = useSession()
     <Message v-if="dashboard.data.value && dashboard.isError.value" severity="warn" :closable="false" class="lost">
       Connection lost, retrying. The data below is from the last successful update.
     </Message>
+    <!-- docs/checklists-plan.md §8.4: the assignee's line at the top while a run of theirs is open, rights or not. -->
+    <TodayLine class="today-line" />
     <template v-if="!session.can('Monitoring', 'View')">
       <CookieCard class="no-access" />
       <EmptyState
@@ -76,7 +79,8 @@ const session = useSession()
 }
 
 .lost,
-.summary {
+.summary,
+.today-line {
   grid-column: 1 / -1;
 }
 

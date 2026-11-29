@@ -31,7 +31,8 @@ import KnowledgeMapCanvas, { type Selection } from './KnowledgeMapCanvas.vue'
 import { edgeKey, edgeLabel, kindLabel, mapFromQuery, mapToApi, mapToQuery, type KbMapState } from './knowledgeMap'
 
 /**
- * The knowledge map (docs/knowledge-base-extensions-plan.md §8): pages, locations, hosts and sensors, and how they are connected.
+ * The knowledge map (docs/knowledge-base-extensions-plan.md §8): pages, locations, hosts and sensors, and how they are connected; with
+ * Checklists: View also checklists, with their links and their items' help pages (docs/checklists-plan.md §4.4).
  * Around a focus (`?focus=page:42`, 2 steps), or the whole knowledge base with filters; all of it in the URL. A click opens a side
  * panel, which doesn't block the map.
  */
@@ -89,10 +90,13 @@ function focusOn(target: LinkTarget) {
 function focusHere(n: KbGraphNode) {
   update({ focus: n.kind === 'Page' ? `page:${n.number}` : `${n.kind.toLowerCase()}:${n.refId}` })
 }
+// A checklist (docs/checklists-plan.md §4.4) is no link kind of the knowledge base's: its own page and icon.
 function routeOf(n: KbGraphNode) {
+  if (n.kind === 'Checklist') return { name: 'checklist', params: { id: n.refId } }
   return kbLinkRoute({ kind: kinds[n.kind.toLowerCase()]!, id: n.refId, number: n.number })
 }
 function iconOf(n: KbGraphNode) {
+  if (n.kind === 'Checklist') return 'pi pi-check-square'
   return kbLinkIcon[kinds[n.kind.toLowerCase()]!]
 }
 
@@ -252,6 +256,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
           {{ node.kind === 'Page' ? `${kbNumber(node.number ?? 0)} ${node.name}` : node.name }}
         </h2>
         <p v-if="node.detail && node.kind !== 'Page'" class="muted">{{ node.detail }}</p>
+        <Tag v-if="node.kind === 'Checklist' && node.archived" value="Archived" severity="secondary" />
         <div v-if="node.kind === 'Page'" class="facts">
           <Tag
             v-if="node.status && node.status !== 'Published'"

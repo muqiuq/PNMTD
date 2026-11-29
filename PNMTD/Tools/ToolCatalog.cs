@@ -25,6 +25,7 @@ public static class ToolCatalog
         .. SensorReadTools.All,
         .. BoardReadTools.All,
         .. LicenseReadTools.All,
+        .. ChecklistReadTools.All,
         .. CookieCaseTools.All,
         .. CookieChatTools.All,
         .. Write.MonitoringWriteTools.All,
@@ -34,6 +35,7 @@ public static class ToolCatalog
         .. Write.AdvancedWriteTools.All,
         .. Write.ResponsibilityWriteTools.All,
         .. Write.BoardWriteTools.All,
+        .. Write.ChecklistWriteTools.All,
         .. Actions.CommandTools.All,
         .. Delete.DeleteTools.All,
     ];

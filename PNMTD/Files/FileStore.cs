@@ -216,6 +216,11 @@ public sealed partial class FileStore(IDbContextFactory<PnmtdDbContext> dbs, IOp
         {
             throw Api.ApiException.Conflict("license_document", "Remove it on the licence or service.");
         }
+        // docs/checklists-plan.md §5.4: a run is a record; its photos and files are removed on the run.
+        if (await db.FileUses.AnyAsync(u => u.FileId == id && u.ChecklistRunId != null, ct))
+        {
+            throw Api.ApiException.Conflict("checklist_run_file", "Remove it on the checklist run.");
+        }
         RemoveFromDisk(file);
         db.Files.Remove(file);
         var who = actor.Audit.Origin == "cli" ? AuditWho.Cli

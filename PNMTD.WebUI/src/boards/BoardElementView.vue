@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import CertificatesElement from './elements/CertificatesElement.vue'
+import ChecklistsToday from './elements/ChecklistsToday.vue'
 import ClockElement from './elements/ClockElement.vue'
 import FailingSensors from './elements/FailingSensors.vue'
 import HostBars from './elements/HostBars.vue'
@@ -56,6 +57,7 @@ const components: Record<BoardElementType, Component> = {
   Certificates: CertificatesElement,
   SensorMessage,
   Image: ImageElement,
+  ChecklistsToday,
 }
 
 /** A title of its own, else the type's; a sensor's message is titled by its sensor (docs/board-messages-plan.md §9.3). */

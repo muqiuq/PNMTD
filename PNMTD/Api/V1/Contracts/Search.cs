@@ -8,7 +8,9 @@ namespace PNMTD.Api.V1.Contracts;
 /// paths, and pages (docs/locations-knowledge-plan.md §6.7) by number (<c>KB-42</c>, <c>42</c>), title, summary and tag.
 /// <c>#backup</c> finds only the pages with a tag starting so. Archived pages are left out. With Redmine's View, tickets:
 /// <c>1234</c> or <c>#1234</c> by number, anything else among the linked ones by subject (docs/audit-redmine-zabbix-plan.md §6.6).
-/// With Zabbix's View, Zabbix hosts from the mirror by name or address (§7.6).
+/// With Zabbix's View, Zabbix hosts from the mirror by name or address (§7.6). With Checklists' View, checklists by name, summary and
+/// their items' texts (docs/checklists-plan.md §4.4), archived ones left out; and, given a day (<c>2026-11-28</c>, <c>28.11.</c>,
+/// <c>28 Nov</c>, <c>today</c>, <c>yesterday</c>), that day's runs by the rest as the checklist's name (§8.4).
 /// </summary>
 public sealed record SearchResult(
     IReadOnlyList<SearchHost> Hosts,
@@ -17,7 +19,15 @@ public sealed record SearchResult(
     IReadOnlyList<SearchPage> Pages,
     IReadOnlyList<SearchTicket> Tickets,
     IReadOnlyList<SearchZabbixHost> ZabbixHosts,
-    IReadOnlyList<SearchLicense>? Licenses = null);
+    IReadOnlyList<SearchLicense>? Licenses = null,
+    IReadOnlyList<SearchChecklist>? Checklists = null,
+    IReadOnlyList<SearchChecklistRun>? ChecklistRuns = null);
+
+/// <summary>A checklist: its name and summary, and the item whose text matched, when it was an item's.</summary>
+public sealed record SearchChecklist(Guid Id, string Name, string? Summary, string? Item);
+
+/// <summary>A checklist's run of the day searched for: its checklist and assignment, its day and state.</summary>
+public sealed record SearchChecklistRun(Guid Id, string Checklist, string? Assignment, DateOnly Day, ChecklistRunState State, bool Late);
 
 /// <summary>A Zabbix host: its visible name, the technical one, its first address.</summary>
 public sealed record SearchZabbixHost(long Id, string Name, string TechnicalName, string? Address);

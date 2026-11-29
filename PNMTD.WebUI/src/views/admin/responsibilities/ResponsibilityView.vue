@@ -25,6 +25,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import TabNav from '@/components/TabNav.vue'
 import { useActions } from '@/composables/useActions'
 import { useSession } from '@/stores/session'
+import ChecklistsPanel from '@/views/checklists/ChecklistsPanel.vue'
 import LinkPicker, { type LinkTarget } from '@/views/kb/LinkPicker.vue'
 import ColourPicker from './ColourPicker.vue'
 import CombinationDialog from './CombinationDialog.vue'
@@ -187,7 +188,7 @@ async function remove() {
     <template v-else>
       <PageHeader
         :title="r.name"
-        :crumbs="[{ label: 'Admin' }, { label: 'Responsibilities', to: { name: 'responsibilities' } }]"
+        :crumbs="[{ label: 'Operations' }, { label: 'Responsibilities', to: { name: 'responsibilities' } }]"
       >
         <template v-if="r.color" #status><ColourDot :colour="r.color" size="0.9rem" /></template>
         <template #actions>
@@ -351,6 +352,9 @@ async function remove() {
               />
             </div>
           </section>
+
+          <!-- docs/checklists-plan.md §4.4: the checklists that link this responsibility. -->
+          <ChecklistsPanel :responsibility-id="id" />
 
           <section v-if="r.redmineConfigured" class="panel" aria-labelledby="redmine-title">
             <div class="panel-header with-action">

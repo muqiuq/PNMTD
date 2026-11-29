@@ -84,7 +84,7 @@ public static class ResponsibilityWriteTools
             AuditEvents = [AuditEvents.ResponsibilityLinked, AuditEvents.ResponsibilityUnlinked],
         },
         new("responsibility_note", "Write a note on the responsibilities' overview",
-            $"A note on Admin → Responsibilities → Overview, free on the map: create (text; colour and width, Yellow and Medium when left out; x and " +
+            $"A note on Operations → Responsibilities → Overview, free on the map: create (text; colour and width, Yellow and Medium when left out; x and " +
             "y, its top-left corner in the map's units, else right of everything placed) or update (noteId from responsibility_notes; what is left " +
             $"out stays, the place too). Markdown without images or HTML, 1 to {ResponsibilityMapService.MaxNoteLength:N0} characters. Credentials are " +
             $"refused (looks_like_credential). At most {ResponsibilityMapService.MaxNotes} notes.",
@@ -148,7 +148,7 @@ public static class ResponsibilityWriteTools
             r.Attention, Escalation = Read.ResponsibilityReadTools.Escalation(ctx, r.Escalation),
             Links = r.Links.Select(l => new { l.LinkId, Kind = l.Kind.ToString(), l.Id, l.Name, l.Number }),
             Redmine = r.Redmine.Select(c => new { c.Id, c.ProjectId, c.ProjectPath, c.TrackerId, c.TrackerName, HandledBy = c.User?.Name, c.Note, c.Warning }),
-            Url = ctx.Link($"admin/responsibilities/{r.Id}"),
+            Url = ctx.Link($"operations/responsibilities/{r.Id}"),
         };
     }
 
@@ -459,7 +459,7 @@ public static class ResponsibilityWriteTools
         return new
         {
             note.Id, Text = ctx.Untrusted("overview note", note.Text, ResponsibilityMapService.MaxNoteLength), note.Colour, note.Width, note.X, note.Y,
-            Url = ctx.Link("admin/responsibilities/overview?focus=note:" + note.Id),
+            Url = ctx.Link("operations/responsibilities/overview?focus=note:" + note.Id),
         };
     }
 

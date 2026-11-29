@@ -19,6 +19,7 @@ import { useSession } from '@/stores/session'
 import HostsPanel from '@/views/dashboard/HostsPanel.vue'
 import KbPanel from '@/views/kb/KbPanel.vue'
 import ResponsibilitiesPanel from '@/views/responsibilities/ResponsibilitiesPanel.vue'
+import ChecklistsPanel from '@/views/checklists/ChecklistsPanel.vue'
 import LicencesPanel from '@/views/licences/LicencesPanel.vue'
 import RedminePanel from '@/views/redmine/RedminePanel.vue'
 import { useRelated } from '@/views/redmine/useRelated'
@@ -295,6 +296,8 @@ async function fillIn() {
           </HostsPanel>
           <!-- Responsibilities that link this location, only when one does (docs/responsibilities-plan.md §8). -->
           <ResponsibilitiesPanel :location-id="location.id" />
+          <!-- docs/checklists-plan.md §4.4: the checklists for this location, started from here (§5.1). -->
+          <ChecklistsPanel :location-id="location.id" />
           <!-- Its licences & services and its hosts', with their cost (docs/licences-plan.md §8.8). -->
           <LicencesPanel :location-id="location.id" />
           <!-- The knowledge base: the pages linked to the location, at most 10, with All pages… (§3.4, §6.5). -->

@@ -98,5 +98,8 @@ public class FileUseEntity
     /// <summary>A licence's or service's document (docs/licences-plan.md §3.9): served only through the item. Migration Licenses.</summary>
     public Guid? LicenseId { get; set; }
 
+    /// <summary>A checklist run's photo or file (docs/checklists-plan.md §5.4): served only through the run. Migration Checklists.</summary>
+    public Guid? ChecklistRunId { get; set; }
+
     public DateTime FirstUsedAt { get; set; }
 }

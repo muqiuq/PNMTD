@@ -3,7 +3,8 @@ using PNMTD.Models.Db;
 
 namespace PNMTD.Api.V1.Contracts;
 
-// The knowledge map (docs/knowledge-base-extensions-plan.md §8): pages, locations, hosts and sensors, and how they are connected.
+// The knowledge map (docs/knowledge-base-extensions-plan.md §8): pages, locations, hosts and sensors, and how they are connected; and
+// checklists with what they link (docs/checklists-plan.md §4.4).
 
 [JsonConverter(typeof(JsonStringEnumConverter<KbGraphNodeKind>))]
 public enum KbGraphNodeKind
@@ -12,11 +13,14 @@ public enum KbGraphNodeKind
     Location,
     Host,
     Sensor,
+    /// <summary>A checklist (docs/checklists-plan.md §4.4), only with <i>Checklists: View</i>.</summary>
+    Checklist,
 }
 
 /// <summary>
 /// An edge (§8.1): a page link (mutual), a link in a page's text (one-way), a page's link to an object, or the structure
-/// (sensor → host → location → parent).
+/// (sensor → host → location → parent); a checklist's link to a page, host or location, and a page an item of it names as its help
+/// (docs/checklists-plan.md §4.4), both from the checklist.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<KbGraphEdgeKind>))]
 public enum KbGraphEdgeKind
@@ -25,11 +29,14 @@ public enum KbGraphEdgeKind
     TextLink,
     ObjectLink,
     Structure,
+    ChecklistLink,
+    HelpPage,
 }
 
 /// <summary>
-/// A node: <see cref="Id"/> is <c>page:&lt;id&gt;</c>, <c>location:&lt;id&gt;</c>, <c>host:&lt;id&gt;</c> or <c>sensor:&lt;id&gt;</c>.
-/// <see cref="Detail"/> is a page's <c>KB-42</c>, a location's path, a host's location, a sensor's host. <see cref="State"/> is a
+/// A node: <see cref="Id"/> is <c>page:&lt;id&gt;</c>, <c>location:&lt;id&gt;</c>, <c>host:&lt;id&gt;</c>, <c>sensor:&lt;id&gt;</c> or
+/// <c>checklist:&lt;id&gt;</c>. <see cref="Detail"/> is a page's <c>KB-42</c>, a location's path, a host's location, a sensor's host, a
+/// checklist's summary. <see cref="State"/> is a
 /// host's or sensor's, only with <i>Monitoring: View</i>. <see cref="Group"/> is the top-level location of a location, host or
 /// sensor, for the circles; null for pages.
 /// </summary>
@@ -66,8 +73,8 @@ public sealed record KbGraph(IReadOnlyList<KbGraphNode> Nodes, IReadOnlyList<KbG
     string? Focus);
 
 /// <summary>
-/// <c>GET /kb/map</c> (§8.2). <see cref="Focus"/>: <c>page:42</c> (a number), or <c>location:</c>, <c>host:</c> or <c>sensor:</c> with an
-/// id; around it <see cref="Depth"/> steps (1 to 4). Without a focus, the whole knowledge base: the pages with a link, narrowed by
+/// <c>GET /kb/map</c> (§8.2). <see cref="Focus"/>: <c>page:42</c> (a number), or <c>location:</c>, <c>host:</c>, <c>sensor:</c> or
+/// <c>checklist:</c> (with <i>Checklists: View</i>) with an id; around it <see cref="Depth"/> steps (1 to 4). Without a focus, the whole knowledge base: the pages with a link, narrowed by
 /// the filters.
 /// </summary>
 public sealed class KbMapQuery

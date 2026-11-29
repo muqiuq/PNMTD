@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using PNMTD.Cli;
+using PNMTD.Models.Db;
 
 namespace PNMTD.Tests.Cli;
 
@@ -166,6 +167,14 @@ public sealed class DevSeedTests
         Assert.AreEqual(2, await db.ResponsibilityRedmine.CountAsync(c => c.UserId != null), "Network's and Printers' Redmine projects");
         Assert.AreEqual(3, await db.Responsibilities.CountAsync(r => r.Color != null), "each a colour (docs/responsibilities-extensions-plan.md §9)");
         Assert.AreEqual(2, await db.ResponsibilityMapNotes.CountAsync(), "two notes on the overview");
+        // Checklists (docs/checklists-plan.md §4, §5): five, the morning check in two revisions, runs done, with problems and in progress.
+        CollectionAssert.AreEquivalent(new[] { "Morning check", "Evening check", "Server room weekly", "Onboarding", "Patch day checklist" },
+            await db.Checklists.Select(c => c.Name).ToListAsync());
+        Assert.AreEqual(2, (await db.Checklists.SingleAsync(c => c.Name == "Morning check")).RevisionNumber);
+        Assert.IsTrue(await db.ChecklistLinks.AnyAsync(l => l.LocationId != null) && await db.ChecklistLinks.AnyAsync(l => l.HostId != null));
+        Assert.IsTrue(await db.ChecklistRuns.AnyAsync(r => r.State == ChecklistRunState.DoneWithProblems && r.HandoverNote != null));
+        Assert.IsTrue(await db.ChecklistRuns.AnyAsync(r => r.State == ChecklistRunState.InProgress));
+        Assert.IsTrue(await db.GroupRights.AnyAsync(r => r.Area == PNMTD.Auth.Rights.Area.Checklists && r.Level == PNMTD.Auth.Rights.Level.Run), "Operators fill them");
         // Licences & services (docs/licences-plan.md §16): off by default, so not seeded; on, every type, state and status, failing ones ignored.
         Assert.AreEqual(0, await db.Licenses.CountAsync(), "off by default");
         var on = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -190,6 +199,21 @@ public sealed class DevSeedTests
         CollectionAssert.AreEqual(new[] { "Helpdesk TV", "NOC" }, boards.Select(b => b.Name).ToArray());
         Assert.AreEqual("[]", boards.Single(b => b.Name == "NOC").Networks);
         Assert.IsTrue(boards.All(b => PNMTD.Boards.BoardLayouts.Elements(PNMTD.Boards.BoardLayouts.Read(b.Layout)).Any()));
+        // Checklists' assignments (docs/checklists-plan.md §6.2, §8.3): Morning and Evening for the day's responsible, a weekly walk; the last
+        // 30 days' runs in every state, with handover notes; today's morning run open for the plan's responsible. No sensors: the app makes them.
+        Assert.AreEqual(3, await db.ChecklistAssignments.CountAsync());
+        Assert.AreEqual(2, await db.ChecklistAssignments.CountAsync(a => a.Assignee == Models.Db.ChecklistAssignee.DayResponsible));
+        foreach (var state in new[] { Models.Db.ChecklistRunState.Done, Models.Db.ChecklistRunState.DoneWithProblems, Models.Db.ChecklistRunState.Missed,
+                     Models.Db.ChecklistRunState.Skipped, Models.Db.ChecklistRunState.Open })
+        {
+            Assert.IsTrue(await db.ChecklistRuns.AnyAsync(r => r.State == state), $"a run {state}");
+        }
+        Assert.IsTrue(await db.ChecklistRuns.AnyAsync(r => r.Late) && await db.ChecklistRuns.AnyAsync(r => r.HandoverNote != null));
+        var today = DateOnly.FromDateTime(PNMTD.Lib.Helper.Clock.LocalNow);
+        var open = await db.ChecklistRuns.SingleAsync(r => r.State == Models.Db.ChecklistRunState.Open);
+        Assert.AreEqual(today, open.OccurrenceDate);
+        Assert.IsTrue(await db.Users.AnyAsync(u => u.Id == open.AssigneeUserId && u.NormalizedUsername == "admin"));
+        Assert.IsTrue(await db.ChecklistRunItems.AnyAsync(i => i.Outcome == Models.Db.ChecklistItemOutcome.Problem && i.Comment != null));
         // About twenty pages: statuses, one sensitive and one archived, revisions with notes, links, views over the last 30 days.
         Assert.IsGreaterThanOrEqualTo(20, await db.KbPages.CountAsync());
         Assert.AreEqual(1, await db.KbPages.CountAsync(p => p.Sensitive));

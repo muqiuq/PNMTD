@@ -35,7 +35,102 @@ public sealed partial class SearchService(PnmtdDbContext db, LocationTree locati
             .Select(s => new SearchSensor(s.Id, s.Name, s.Type, s.ParentId, s.Parent.Name))
             .ToListAsync(ct);
         return new SearchResult(hosts, sensors, await LocationsAsync(pattern!, limit, ct), await PagesAsync(term, pattern!, limit, ct), tickets,
-            await ZabbixHostsAsync(pattern!, limit, ct), await LicensesAsync(term, pattern!, limit, ct));
+            await ZabbixHostsAsync(pattern!, limit, ct), await LicensesAsync(term, pattern!, limit, ct), await ChecklistsAsync(term, pattern!, limit, ct),
+            await ChecklistRunsAsync(term, limit, ct));
+    }
+
+    [GeneratedRegex(@"(?<![\d.-])(?:(?<y>\d{4})-(?<m>\d{1,2})-(?<d>\d{1,2})|(?<d>\d{1,2})\.(?<m>\d{1,2})\.(?<y>\d{4}|\d{2})?|(?<d>\d{1,2})\.? (?<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?: (?<y>\d{4}))?|(?<word>today|yesterday))(?![\d.-])",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex DayPattern();
+
+    private static readonly string[] Months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+    /// <summary>
+    /// The day a search names (§8.4), and the rest of it: <c>2026-11-28</c>, <c>28.11.2026</c>, <c>28.11.</c> (this year), <c>28 Nov</c>,
+    /// <c>today</c>, <c>yesterday</c>, with what is left of the search; none for anything else or a day that doesn't exist.
+    /// </summary>
+    internal static (DateOnly Day, string Name)? DayIn(string term, DateOnly today)
+    {
+        if (DayPattern().Match(term) is not { Success: true } m)
+        {
+            return null;
+        }
+        var rest = (term[..m.Index] + " " + term[(m.Index + m.Length)..]).Trim();
+        if (m.Groups["word"].Success)
+        {
+            return (m.Groups["word"].Value.Equals("today", StringComparison.OrdinalIgnoreCase) ? today : today.AddDays(-1), rest);
+        }
+        var year = m.Groups["y"].Success ? int.Parse(m.Groups["y"].Value) : today.Year;
+        year = year < 100 ? 2000 + year : year;
+        var month = m.Groups["mon"].Success ? Array.IndexOf(Months, m.Groups["mon"].Value.ToLowerInvariant()) + 1 : int.Parse(m.Groups["m"].Value);
+        var day = int.Parse(m.Groups["d"].Value);
+        return month is >= 1 and <= 12 && year is >= 2000 and <= 9999 && day >= 1 && day <= DateTime.DaysInMonth(year, month)
+            ? (new DateOnly(year, month, day), rest) : null;
+    }
+
+    /// <summary>
+    /// A day's checklist runs (docs/checklists-plan.md §8.4), for Checklists' View: those of the day the search names (an occurrence's
+    /// day, or the day a run when needed was made), the rest of it a part of the checklist's name; in time order. Waiting ones aren't runs yet.
+    /// </summary>
+    private async Task<IReadOnlyList<SearchChecklistRun>> ChecklistRunsAsync(string term, int limit, CancellationToken ct)
+    {
+        if (accessor.HttpContext?.User is not { } user || !Auth.Rights.RightsExtensions.Has(user, Auth.Rights.Area.Checklists, Auth.Rights.Level.View)
+            || DayIn(term, Lib.Helper.Clock.Today) is not { } named)
+        {
+            return [];
+        }
+        var (day, rest) = named;
+        var start = Lib.Helper.Clock.ToUtc(day.ToDateTime(TimeOnly.MinValue));
+        var end = Lib.Helper.Clock.ToUtc(day.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        var name = Text.Pattern(rest);
+        return await (from r in db.ChecklistRuns.AsNoTracking()
+                      join c in db.Checklists.AsNoTracking() on r.ChecklistId equals c.Id
+                      where r.State != Models.Db.ChecklistRunState.Waiting
+                            && (r.OccurrenceDate == day || (r.OccurrenceDate == null && r.CreatedAt >= start && r.CreatedAt < end))
+                            && (name == null || EF.Functions.ILike(c.Name, name, @"\"))
+                      orderby r.OpensAt ?? r.CreatedAt, c.Name
+                      select new SearchChecklistRun(r.Id, c.Name, db.ChecklistAssignments.Where(a => a.Id == r.AssignmentId).Select(a => a.Name).FirstOrDefault(),
+                          day, r.State, r.Late))
+            .Take(limit).ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// Checklists (docs/checklists-plan.md §4.4), for their View: by name or summary first, then by an item's text in the current revision,
+    /// which the result names. Archived ones are left out.
+    /// </summary>
+    private async Task<IReadOnlyList<SearchChecklist>> ChecklistsAsync(string term, string pattern, int limit, CancellationToken ct)
+    {
+        if (accessor.HttpContext?.User is not { } user || !Auth.Rights.RightsExtensions.Has(user, Auth.Rights.Area.Checklists, Auth.Rights.Level.View))
+        {
+            return [];
+        }
+        var found = await db.Checklists.AsNoTracking()
+            .Where(c => c.ArchivedAt == null && (EF.Functions.ILike(c.Name, pattern, @"\") || (c.Summary != null && EF.Functions.ILike(c.Summary, pattern, @"\"))))
+            .OrderBy(c => c.Name).Take(limit)
+            .Select(c => new SearchChecklist(c.Id, c.Name, c.Summary, null)).ToListAsync(ct);
+        if (found.Count >= limit)
+        {
+            return found;
+        }
+        // An item's text in the current revision: never the keys or kinds the JSON also holds.
+        var byItem = await db.Database.SqlQuery<Guid>($"""
+            SELECT c."Id" AS "Value" FROM checklists c JOIN checklist_revisions r ON r."Id" = c."CurrentRevisionId"
+            WHERE c."ArchivedAt" IS NULL AND EXISTS (
+                SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r."Content"->'items') = 'array' THEN r."Content"->'items' ELSE '[]'::jsonb END) i
+                WHERE i->>'text' ILIKE {pattern})
+            """).ToListAsync(ct);
+        var others = byItem.Except(found.Select(c => c.Id)).ToList();
+        if (others.Count == 0)
+        {
+            return found;
+        }
+        var rows = await (from c in db.Checklists.AsNoTracking()
+                          join r in db.ChecklistRevisions.AsNoTracking() on c.CurrentRevisionId equals r.Id
+                          where others.Contains(c.Id)
+                          orderby c.Name
+                          select new { c.Id, c.Name, c.Summary, r.Content }).Take(limit - found.Count).ToListAsync(ct);
+        return [.. found, .. rows.Select(c => new SearchChecklist(c.Id, c.Name, c.Summary,
+            Checklists.ChecklistContent.Read(c.Content).Items.FirstOrDefault(i => i.Text.Contains(term, StringComparison.CurrentCultureIgnoreCase))?.Text))];
     }
 
     /// <summary>Licences &amp; services (docs/licences-plan.md §8.10): for their View, while the feature is on.</summary>

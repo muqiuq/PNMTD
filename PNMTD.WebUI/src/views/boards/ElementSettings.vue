@@ -216,6 +216,12 @@ function onPaste(event: ClipboardEvent) {
   }
 }
 
+// --- checklists today (docs/checklists-plan.md §8.4): the catalog lists them for those with Checklists: View ------------------
+const checklistOptions = computed(() => props.catalog?.checklists ?? [])
+const assignmentOptions = computed(() =>
+  checklistOptions.value.flatMap((c) => c.assignments.map((a) => ({ id: a.id, label: `${c.name} · ${a.name}` }))),
+)
+
 // --- on duty today ---------------------------------------------------------------------------------------------------------
 const nameSizes: { value: BoardTextSize; label: string }[] = [
   { value: 'Medium', label: 'Medium' },
@@ -870,6 +876,44 @@ const setZone = (i: number, key: 'zone' | 'label', value: string) =>
           The board hides people's names (Look → People): this shows the labels only.
         </p>
       </template>
+      <template v-if="has('ChecklistsToday')">
+        <div class="field">
+          <label for="es-checklists">Checklists</label>
+          <MultiSelect
+            input-id="es-checklists"
+            :model-value="s.checklistIds ?? []"
+            :options="checklistOptions"
+            option-label="name"
+            option-value="id"
+            filter
+            display="chip"
+            placeholder="Every checklist"
+            @update:model-value="(v: string[]) => set('checklistIds', v.length ? v : null)"
+          />
+        </div>
+        <div class="field">
+          <label for="es-assignments">Or single assignments</label>
+          <MultiSelect
+            input-id="es-assignments"
+            :model-value="s.assignmentIds ?? []"
+            :options="assignmentOptions"
+            option-label="label"
+            option-value="id"
+            filter
+            display="chip"
+            placeholder="None besides"
+            @update:model-value="(v: string[]) => set('assignmentIds', v.length ? v : null)"
+          />
+          <small class="field-hint"
+            >Today's runs of the checklists and assignments chosen; with none chosen, every checklist's. A run shows who
+            it is for and who completed it, as the board names people.</small
+          >
+        </div>
+        <label class="check"
+          ><Checkbox :model-value="s.onlyProblems" binary @update:model-value="(v) => set('onlyProblems', v)" /> Only
+          those that need a look: open, late, missed, with problems</label
+        >
+      </template>
       <div v-if="has('Certificates')" class="field">
         <label>Expiring within (days)</label>
         <InputNumber
@@ -892,6 +936,7 @@ const setZone = (i: number, key: 'zone' | 'label', value: string) =>
             'ZabbixHistory',
             'Lounge',
             'Certificates',
+            'ChecklistsToday',
           )
         "
         class="field"
@@ -909,7 +954,9 @@ const setZone = (i: number, key: 'zone' | 'label', value: string) =>
                   ? 15
                   : has('HostBars')
                     ? 200
-                    : 50
+                    : has('ChecklistsToday')
+                      ? 30
+                      : 50
           "
           placeholder="the default"
           show-buttons

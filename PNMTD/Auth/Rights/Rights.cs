@@ -11,7 +11,7 @@ public enum Area
 {
     Monitoring, Commands, Mail, Decisions, Locations, KnowledgeBase, Redmine, Zabbix, UdpNodes, Mikrotik, Servers, SshKeys,
     Diagnostics, Ai, System, AuditLog, Cookie, Availability, Mcp, Certificates, Connectors, NetworkMap, Lounge, Responsibilities, Boards,
-    Licenses,
+    Licenses, Checklists,
 }
 
 /// <summary>
@@ -116,6 +116,11 @@ public static class RightsCatalog
             (Level.Details, "View, plus showing the keys and downloading the documents (both audited)."),
             (Level.Edit, "Details, plus adding, changing, duplicating, assigning and unassigning, linking sensors, renewing, reviewing, cancelling and retiring items; recording and correcting charges; adding and removing documents; choosing the notices about items nobody owns."),
             (Level.Manage, "Edit, plus the templates, the categories, renaming manufacturers, vendors and cost centres, deleting items, renewals and people's charges.")]),
+        new(Area.Checklists, "Checklists", [
+            (Level.View, "Checklists, their assignments, runs, the shift log and the history, the board element. Whoever a run is for sees and fills it without any right."),
+            (Level.Run, "View, plus starting checklists and filling out any run."),
+            (Level.Edit, "Run, plus creating and changing checklists and their assignments, links, importing from a page, skipping an occurrence."),
+            (Level.Manage, "Edit, plus archiving and deleting checklists, reopening and deleting runs, the settings.")]),
     ];
 
     private static readonly Dictionary<Area, AreaInfo> ByArea = Areas.ToDictionary(a => a.Area);

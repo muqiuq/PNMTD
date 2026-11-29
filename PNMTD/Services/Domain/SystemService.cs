@@ -226,6 +226,13 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
         new(PNMTStatusCodes.LICENSE_EOL_SOON, "LICENSE_EOL_SOON", false, "An item's product reaches its end of life (or end of service) within the warning days."),
         new(PNMTStatusCodes.LICENSE_EOL, "LICENSE_EOL", false, "An item's product passed its end of life (or end of service)."),
         new(PNMTStatusCodes.LICENSE_OVER_ASSIGNED, "LICENSE_OVER_ASSIGNED", false, "More seats are used on hosts than an item covers (for items whose seats are counted on hosts)."),
+        new(PNMTStatusCodes.CHECKLIST_DONE, "CHECKLIST_DONE", true, "A checklist assignment's last run is done, or nothing is due yet (docs/checklists-plan.md §7.2)."),
+        new(PNMTStatusCodes.CHECKLIST_OVERDUE, "CHECKLIST_OVERDUE", false, "A checklist assignment's open run is past its deadline; 936 is the same as a warning."),
+        new(PNMTStatusCodes.CHECKLIST_PROBLEM, "CHECKLIST_PROBLEM", false, "A checklist assignment's last run was done with problems, until the next run is done without or the sensor is acknowledged; 937 is the same as a warning."),
+        new(PNMTStatusCodes.CHECKLIST_MISSED, "CHECKLIST_MISSED", false, "A checklist assignment's last run was missed, until the next run is done or the sensor is acknowledged; 938 is the same as a warning."),
+        new(PNMTStatusCodes.CHECKLIST_OVERDUE_WARNING, "CHECKLIST_OVERDUE_WARNING", false, "A checklist assignment's open run is past its deadline, as a warning."),
+        new(PNMTStatusCodes.CHECKLIST_PROBLEM_WARNING, "CHECKLIST_PROBLEM_WARNING", false, "A checklist assignment's last run was done with problems, as a warning."),
+        new(PNMTStatusCodes.CHECKLIST_MISSED_WARNING, "CHECKLIST_MISSED_WARNING", false, "A checklist assignment's last run was missed, as a warning."),
         new(PNMTStatusCodes.ERROR, "ERROR", false, "The default failure code. Codes from 400 to 899, and from 1000 up, count as failures; 900 to 999 are warnings."),
     ];
 
@@ -254,6 +261,7 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
         new(SensorType.ADVANCED, "An app POSTs a JSON object to /report with the write token (Authorization: Bearer); PNMT stores it, and its evaluator judges it by the sensor's rules within moments: 295 when every rule holds, 296 when only warning rules don't, 495 when a rule fails, 496 when the report can't be read; with an interval, 460 after Interval + GracePeriod without a report.", null, true, true),
         new(SensorType.LINUX, "A Linux server running the PNMT agent, added with a join token (Add server): 260 with each heartbeat, 261 after a restart, 263 for a notable change, 264 for an admin login; 461 for an agent problem, 462 for pending security updates, 463 for a new critical journal entry, 464 for failed-login bursts, 465 for an unregistered SSH key; 460 after Interval + GracePeriod without a heartbeat.", null, false, true),
         new(SensorType.LICENSE, "A licence, service or piece of hardware (Licences & services), on a host it is assigned to. PNMTD evaluates it every minute: 245 while valid, 246 once after a renewal, 445 within the item's warning days before it expires or before its cancellation deadline, 446 once expired, 447 within the warning days before its end of life, 448 after it, 449 when more seats are used than bought.", null, false, false),
+        new(SensorType.CHECKLIST, "A checklist assignment's sensor (Operations → Checklists), made and kept by the assignment: 236 while its last run is done, 436 (or 936) while a run is past its deadline, 437 (937) after a run with problems, 438 (938) after a missed run.", null, false, false),
     ];
 
     public static IReadOnlyList<NotificationRuleTypeInfo> NotificationRuleTypes() =>

@@ -22,6 +22,7 @@ internal static class DevSeedBoards
             return "Boards exist already: left as they are.";
         }
         var protector = new BoardTokenProtector(DevSeedConnectors.Protection(configuration));
+        var checklists = db.Checklists.Any();
         BoardElement E(BoardElementType type, int? height = null, BoardElementSettings? settings = null) =>
             BoardLayouts.NewElement(type) with { Height = height, Settings = BoardLayouts.Normalize(type, settings ?? new BoardElementSettings()) };
 
@@ -53,7 +54,9 @@ internal static class DevSeedBoards
                 new BoardColumn(2, [E(BoardElementType.RedmineOverview, 1)]),
                 new BoardColumn(1, [E(BoardElementType.Clock, settings: new BoardElementSettings(Date: true, Zones: [new BoardZone("America/New_York", "New York")])),
                     E(BoardElementType.Note, settings: new BoardElementSettings(Text: "**Hotline** 044 555 12 34\n\nOn call tonight: see the plan.", Large: true)),
-                    E(BoardElementType.OnDuty)]),
+                    E(BoardElementType.OnDuty),
+                    // Today's checklist runs (docs/checklists-plan.md §8.4), when the seed has checklists.
+                    .. checklists ? new[] { E(BoardElementType.ChecklistsToday) } : []]),
             ],
         };
         foreach (var (name, description, layout, networks, minutes) in new[]

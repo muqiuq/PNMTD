@@ -15,9 +15,12 @@ using PNMTD.Services.Domain;
 
 namespace PNMTD.Notifications;
 
-/// <summary>What happened, for whom: one row per recipient in the caller's transaction (§10.4).</summary>
+/// <summary>
+/// What happened, for whom: one row per recipient in the caller's transaction (§10.4). <see cref="Immediate"/>: due at once, not after the
+/// batch minutes, for a reminder at its time (docs/checklists-plan.md §7.1).
+/// </summary>
 public sealed record UserNotice(string Kind, IReadOnlyList<Guid> Recipients, Guid? SubjectId, string BatchKey, Guid? SourceId, Guid? ActorId,
-    string ActorName, string? Detail = null);
+    string ActorName, string? Detail = null, bool Immediate = false);
 
 /// <summary>
 /// Notifications to people about their own work (docs/knowledge-base-extensions-plan.md §10): the one place that enqueues them, cancels
@@ -66,7 +69,8 @@ public sealed class UserNotifications(IDbContextFactory<PnmtdDbContext> dbs, Not
             {
                 UserId = recipient, Kind = kind.Key, BatchKey = Cut(notice.BatchKey, 128), SubjectId = notice.SubjectId, SourceId = notice.SourceId,
                 ActorUserId = notice.ActorId, ActorName = Cut(notice.ActorName, 200), Detail = notice.Detail is null ? null : Cut(notice.Detail, 300),
-                CreatedAt = now, DueAt = open.TryGetValue(recipient, out var due) ? due : now.AddMinutes(Math.Max(0, o.BatchMinutes)), NextAttemptAt = now,
+                CreatedAt = now, DueAt = notice.Immediate ? now : open.TryGetValue(recipient, out var due) ? due : now.AddMinutes(Math.Max(0, o.BatchMinutes)),
+                NextAttemptAt = now,
                 State = UserNotificationState.Pending,
             });
         }
@@ -88,7 +92,8 @@ public sealed class UserNotifications(IDbContextFactory<PnmtdDbContext> dbs, Not
         var email = await db.Users.AsNoTracking().Where(u => u.Id == id).Select(u => u.Email).SingleOrDefaultAsync(ct);
         var stored = await db.UserNotificationPreferences.AsNoTracking().Where(p => p.UserId == id).ToListAsync(ct);
         var o = options.CurrentValue;
-        var kinds = UserNotificationKinds.All.Where(k => k.IsAvailable(configuration) && rights.Has(k.Area, k.Level)).Select(k => new UserNotificationKindItem(k.Key, k.Label, k.Help,
+        var concerned = await ConcernedAsync(db, id, ct);
+        var kinds = UserNotificationKinds.All.Where(k => k.IsAvailable(configuration) && k.OfferedTo(rights, concerned)).Select(k => new UserNotificationKindItem(k.Key, k.Label, k.Help,
             [new UserNotificationChannelItem(UserNotificationChannel.Email,
                 stored.FirstOrDefault(p => p.Kind == k.Key && p.Channel == UserNotificationChannel.Email)?.Enabled ?? k.EmailByDefault, k.EmailByDefault)]))
             .ToList();
@@ -101,11 +106,12 @@ public sealed class UserNotifications(IDbContextFactory<PnmtdDbContext> dbs, Not
         var id = principal.UserId() ?? throw ApiException.NotFound("User");
         var rights = UserRights.Of(principal);
         await using var db = await dbs.CreateDbContextAsync(ct);
+        var concerned = await ConcernedAsync(db, id, ct);
         var said = new List<string>();
         foreach (var choice in request.Items ?? [])
         {
             var kind = UserNotificationKinds.Find(choice.Kind ?? "");
-            if (kind is null || !kind.IsAvailable(configuration) || !rights.Has(kind.Area, kind.Level))
+            if (kind is null || !kind.IsAvailable(configuration) || !kind.OfferedTo(rights, concerned))
             {
                 throw ApiException.Invalid("items", $"“{choice.Kind}” is not a notification you can choose.");
             }
@@ -135,6 +141,14 @@ public sealed class UserNotifications(IDbContextFactory<PnmtdDbContext> dbs, Not
         AuditLog.Summary(Cut($"Notifications: {string.Join("; ", said)}", 1000));
         return await SettingsAsync(principal, ct);
     }
+
+    /// <summary>
+    /// Whether the kinds that need no right concern the person (docs/checklists-plan.md §7.1, §10.1): in the availability plan, or a
+    /// checklist run was theirs.
+    /// </summary>
+    private static async Task<bool> ConcernedAsync(PnmtdDbContext db, Guid id, CancellationToken ct) =>
+        await db.Users.AsNoTracking().AnyAsync(u => u.Id == id && u.InPlan && u.ShortCode != null, ct)
+        || await db.ChecklistRuns.AsNoTracking().AnyAsync(r => r.AssigneeUserId == id, ct);
 
     // --- sending (§10.5) ----------------------------------------------------------------------------------------------------
 
@@ -232,7 +246,7 @@ public sealed class UserNotifications(IDbContextFactory<PnmtdDbContext> dbs, Not
         }
         var levels = await db.UserGroups.AsNoTracking().Where(m => m.UserId == person.Id).SelectMany(m => m.Group.Rights.Select(r => new { r.Area, r.Level }))
             .ToListAsync(ct);
-        if (!new UserRights(person.IsAdmin, UserRights.Combine(levels.Select(l => (l.Area, l.Level)))).Has(kind.Area, kind.Level))
+        if (!kind.AllowedFor(new UserRights(person.IsAdmin, UserRights.Combine(levels.Select(l => (l.Area, l.Level))))))
         {
             return Skip(rows, $"{person.DisplayName} no longer has {RightsCatalog.Of(kind.Area).Label}: {kind.Level}.");
         }

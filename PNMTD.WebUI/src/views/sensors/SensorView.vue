@@ -160,6 +160,9 @@ const isZabbix = computed(() => sensor.value?.type === 'ZABBIX' && !!sensor.valu
 const isCertificateType = computed(() => sensor.value?.type === 'SSL_CERTIFICATE')
 /** An item sensor (docs/licences-plan.md §8.9): its name and host follow the item; Unassign… instead of Delete. */
 const isLicense = computed(() => sensor.value?.type === 'LICENSE')
+/** A checklist assignment's sensor (docs/checklists-plan.md §7.2): made and kept by its assignment, as an item sensor is. */
+const isChecklist = computed(() => sensor.value?.type === 'CHECKLIST')
+const madeByOwner = computed(() => isLicense.value || isChecklist.value)
 const isCertificate = computed(() => isCertificateType.value && !!sensor.value?.certificate)
 const canCertificates = computed(() => session.can('Certificates', 'View'))
 const canCheck = computed(() => session.can('Certificates', 'Edit'))
@@ -582,14 +585,14 @@ const more = computed(() =>
         ...udpItems.value,
         ...mikrotikItems.value,
         ...rebootItems.value,
-        ...(sensor.value?.integration && !isAgent.value && !isLicense.value
+        ...(sensor.value?.integration && !isAgent.value && !madeByOwner.value
           ? [{ label: 'New tokens…', icon: 'pi pi-key', command: () => (rotating.value = true) }]
           : []),
         ...(isLicense.value
           ? sensor.value?.license && session.can('Licenses', 'Edit')
             ? [{ label: 'Unassign…', icon: 'pi pi-times', command: unassign }]
             : []
-          : canEditSensor.value
+          : canEditSensor.value && !isChecklist.value
             ? [{ label: 'Delete sensor…', icon: 'pi pi-trash', command: remove }]
             : []),
       ],
@@ -827,10 +830,11 @@ const more = computed(() =>
                   :value="sensor.name"
                   label="Name"
                   field="name"
-                  :readonly="!canEditSensor || isLicense"
+                  :readonly="!canEditSensor || madeByOwner"
                   :save="(v) => save({ name: String(v) })"
                 />
                 <small v-if="isLicense" class="field-hint">Follows the licence or service.</small>
+                <small v-else-if="isChecklist" class="field-hint">Follows the checklist and its assignment.</small>
               </dd>
               <dt>Importance</dt>
               <dd>
@@ -928,6 +932,7 @@ const more = computed(() =>
               <dt>Type</dt>
               <dd>
                 <span v-if="isLicense">Licence &amp; service · made by its assignment</span>
+                <span v-else-if="isChecklist">Checklist · made by its assignment (Operations → Checklists)</span>
                 <span v-else-if="isSystem"
                   >PNMT's own condition<template v-if="sensor.parameters === 'uplink'">
                     · <RouterLink :to="{ name: 'uplink' }">the uplink page</RouterLink></template
@@ -944,7 +949,7 @@ const more = computed(() =>
                 />
                 <span v-else>DNS · <RouterLink :to="{ name: 'dns-zones' }">its zone</RouterLink></span>
               </dd>
-              <template v-if="!isLicense">
+              <template v-if="!madeByOwner">
                 <dt>Text id</dt>
                 <dd>
                   <InlineField
@@ -1002,7 +1007,7 @@ const more = computed(() =>
             </div>
           </section>
           <section
-            v-else-if="sensor.integration && !isMikrotik && !isSystem && !isAgent && !isCertificateType && !isLicense"
+            v-else-if="sensor.integration && !isMikrotik && !isSystem && !isAgent && !isCertificateType && !madeByOwner"
             class="panel"
             aria-labelledby="integration-title"
           >

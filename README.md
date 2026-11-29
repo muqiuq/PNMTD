@@ -57,6 +57,8 @@ Each feature in detail: **[docs/features.md](docs/features.md)**.
 - **[A knowledge base](docs/features.md#the-knowledge-base)** with history, links, a map and a full-text search.
 - **[Responsibilities](docs/features.md#responsibilities):** who owns which area, with a deputy, an escalation order and a map.
 - **[The availability plan](docs/features.md#the-availability-plan):** who works where on each day, and who is responsible.
+- **[Checklists](docs/features.md#checklists):** the morning and evening checks of the day's responsible, filled on a phone, every
+  run kept, with reminders and a sensor when one isn't done.
 - **[Licences & services](docs/features.md#licences--services)** (off by default): what IT pays for, with keys, renewals and
   costs.
 - **[Boards](docs/features.md#boards):** dashboards for a wall in fifteen themes, shown without sign-in on networks you choose.

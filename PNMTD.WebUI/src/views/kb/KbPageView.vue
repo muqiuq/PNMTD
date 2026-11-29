@@ -38,6 +38,7 @@ import AiTagsDialog from './AiTagsDialog.vue'
 import LinkPicker, { type LinkTarget } from './LinkPicker.vue'
 import RedminePanel from '@/views/redmine/RedminePanel.vue'
 import ResponsibilitiesPanel from '@/views/responsibilities/ResponsibilitiesPanel.vue'
+import ChecklistsPanel from '@/views/checklists/ChecklistsPanel.vue'
 
 /**
  * A page (docs/locations-knowledge-plan.md §6.1): its title, status, tags and a lock if sensitive; the content as read;
@@ -484,6 +485,9 @@ const more = computed(() => {
 
           <!-- Responsibilities that link this page, only when one does (docs/responsibilities-plan.md §8). -->
           <ResponsibilitiesPanel :page-id="page.id" />
+
+          <!-- Checklists that link this page or use it as an item's help, with Start and Import (docs/checklists-plan.md §4.4). -->
+          <ChecklistsPanel :page-id="page.id" :page-title="page.title" :page-content="page.content" />
 
           <!-- Related pages (docs/knowledge-base-extensions-plan.md §7.1): mutual links, then links in the texts either way. -->
           <section v-if="related.length || inText.length || writable" class="panel" aria-labelledby="kb-related-title">

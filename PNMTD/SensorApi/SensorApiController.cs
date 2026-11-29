@@ -86,6 +86,10 @@ public class SensorApiController(PnmtdDbContext db) : ControllerBase
         {
             return LicenseSensor();
         }
+        if (sensor.Type == SensorType.CHECKLIST)
+        {
+            return ChecklistSensor();
+        }
 
         // A $ marks a message that is Base64 of UTF-8 text. Culture-sensitive StartsWith, as in v0.12.
         if (message != null && message.StartsWith("$"))
@@ -124,6 +128,10 @@ public class SensorApiController(PnmtdDbContext db) : ControllerBase
         if (sensor.Type == SensorType.LICENSE)
         {
             return LicenseSensor();
+        }
+        if (sensor.Type == SensorType.CHECKLIST)
+        {
+            return ChecklistSensor();
         }
 
         using var transaction = BeginSensorTransaction(sensor.Id);
@@ -291,6 +299,10 @@ public class SensorApiController(PnmtdDbContext db) : ControllerBase
     /// An item sensor's events are the licence evaluation's (docs/licences-plan.md §5.3): one posted with its write token would stand for weeks,
     /// since the verdict writes only when it changes.
     /// </summary>
+    /// <summary>A checklist assignment's sensor (docs/checklists-plan.md §7.2): PNMT writes its events from the runs; no app reports to it.</summary>
+    private ObjectResult ChecklistSensor() =>
+        StatusCode(StatusCodes.Status409Conflict, new DefaultResponse { Success = false, Message = "checklist_sensor: this sensor is a checklist assignment's; PNMT writes its events." });
+
     private ObjectResult LicenseSensor() =>
         StatusCode(StatusCodes.Status409Conflict, new DefaultResponse { Success = false, Message = "license_sensor: this sensor is a licence's or service's; PNMT writes its events." });
 

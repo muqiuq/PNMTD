@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { edgeKey, mapFromQuery, mapToApi, mapToQuery, nodeLabel } from './knowledgeMap'
+import {
+  edgeKey,
+  edgeLabel,
+  kindLabel,
+  mapFromQuery,
+  mapToApi,
+  mapToQuery,
+  nodeLabel,
+  nodeRadius,
+} from './knowledgeMap'
 
 describe('the knowledge map', () => {
   const id = '0193f3c2-7d1e-7c55-9a35-8e2f1a6b4c90'
@@ -34,6 +43,14 @@ describe('the knowledge map', () => {
       depth: 2,
       status: null,
     })
+  })
+
+  it('focuses on a checklist by its id (docs/checklists-plan.md §4.4)', () => {
+    expect(mapFromQuery({ focus: `checklist:${id}` }).focus).toBe(`checklist:${id}`)
+    expect(mapFromQuery({ focus: 'checklist:7' }).focus).toBeNull()
+    expect(nodeRadius('Checklist')).toBe(nodeRadius('Location'))
+    expect(kindLabel.Checklist).toBe('Checklist')
+    expect(edgeLabel.HelpPage).toBe("An item's help page")
   })
 
   it('labels pages with their number and cuts long names', () => {

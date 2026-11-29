@@ -122,7 +122,7 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         }
         var note = Text.Trimmed(request.Note);
         new ApiValidator().Check(note is null || note.Length <= MaxAcknowledgeNote, "note", $"At most {MaxAcknowledgeNote} characters.").ThrowIfInvalid();
-        if (!sensor.Acknowledgeable || !sensor.Type.CanAcknowledge())
+        if (!sensor.Acknowledgeable || !(sensor.Type.CanAcknowledge() || sensor.Type.AcknowledgeableAsMade()))
         {
             throw ApiException.Conflict("not_acknowledgeable", "This sensor can't be acknowledged: its configuration doesn't allow it.");
         }
@@ -222,11 +222,13 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
             sensor.Importance = request.Importance;
             sensor.Notes = Text.Trimmed(request.Notes) is null ? null : request.Notes;
         }
-        else if (sensor.Type == SensorType.LICENSE)
+        else if (sensor.Type is SensorType.LICENSE or SensorType.CHECKLIST)
         {
-            // An item sensor is its assignment's (docs/licences-plan.md §5.3): its name and host follow the item.
+            // An item sensor is its assignment's (docs/licences-plan.md §5.3), a checklist's its assignment's (docs/checklists-plan.md §7.2):
+            // its name and host follow the item or the assignment.
             new ApiValidator()
-                .Check(request.Type == SensorType.LICENSE, "type", "These sensors are made by assigning a licence or service.")
+                .Check(request.Type == sensor.Type, "type", sensor.Type == SensorType.LICENSE
+                    ? "These sensors are made by assigning a licence or service." : "These sensors are made by a checklist's assignment.")
                 .Check(request.Notes is null || request.Notes.Length <= UdpNodeService.MaxNotes, "notes", $"At most {UdpNodeService.MaxNotes} characters.")
                 .ThrowIfInvalid();
             sensor.Enabled = request.Enabled;
@@ -347,6 +349,10 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         {
             throw ApiException.Conflict("license_sensor", "Unassign it on the licence or service instead.");
         }
+        if (type == SensorType.CHECKLIST)
+        {
+            throw ApiException.Conflict("checklist_sensor", "It goes with its assignment: turn the assignment's sensor off on the checklist instead.");
+        }
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (Agents.AgentPlatformInfo.IsAgentType(type))
         {
@@ -445,6 +451,7 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         v.Check(request.Type != SensorType.LINUX || existing?.Type == SensorType.LINUX, "type", "A Linux server joins with a token: Add server.");
         v.Check(request.Type != SensorType.DIAGNOSTICS || existing?.Type == SensorType.DIAGNOSTICS, "type", "A diagnostics sensor is created by assigning a set on Admin → Diagnostics.");
         v.Check(request.Type != SensorType.LICENSE, "type", "These sensors are made by assigning a licence or service.");
+        v.Check(request.Type != SensorType.CHECKLIST, "type", "These sensors are made by a checklist's assignment.");
         v.Check(request.Interval is >= 0 and <= 31_536_000, "interval", "Between 0 and 31536000 seconds.");
         v.Check(request.GracePeriod is >= 0 and <= 31_536_000, "gracePeriod", "Between 0 and 31536000 seconds.");
         v.Check(request.TextId is null || request.TextId.Length <= 200, "textId", "At most 200 characters.");

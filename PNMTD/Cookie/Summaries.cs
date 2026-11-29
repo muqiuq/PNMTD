@@ -22,8 +22,8 @@ public sealed record SummaryLine(
     [property: Description("One line, at most 200 characters, without the case's id")] string Text,
     [property: Description("The case's id from the list, or empty")] string CaseId);
 
-/// <summary>A summary line for the reader, placeholders restored.</summary>
-public sealed record CookieSummaryLine(string Text, Guid? CaseId, bool NeedsYou);
+/// <summary>A summary line for the reader, placeholders restored; <see cref="RunId"/>: a checklist run of theirs (docs/checklists-plan.md §8.4).</summary>
+public sealed record CookieSummaryLine(string Text, Guid? CaseId, bool NeedsYou, Guid? RunId = null);
 
 public sealed record CookieSummaryItem(IReadOnlyList<CookieSummaryLine> Lines, string Source, DateTime At);
 
@@ -45,14 +45,34 @@ public sealed partial class Summaries(IDbContextFactory<PnmtdDbContext> dbs, Coo
         var key = $"cookie-summary:{userId}";
         if (cache.TryGetValue(key, out CookieSummaryItem? cached) && cached is not null)
         {
-            return cached;
+            return await WithChecklistsAsync(cached, userId, ct);
         }
         var lastVisit = cache.TryGetValue($"{key}:visit", out DateTime visit) ? visit : (DateTime?)null;
         cache.Set($"{key}:visit", Clock.UtcNow, TimeSpan.FromDays(7));
         var summary = await WriteAsync(user, userId, lastVisit, ct);
         // Cookie's is kept 15 minutes (§8); the code's only a minute, so that a summary written before the case book ran doesn't stay.
         cache.Set(key, summary, summary.Source == "cookie" ? KeepFor : TimeSpan.FromMinutes(1));
-        return summary;
+        return await WithChecklistsAsync(summary, userId, ct);
+    }
+
+    /// <summary>
+    /// "Needs you" (docs/checklists-plan.md §8.4): the reader's open checklist runs of today and the handover note waiting, first, as they
+    /// are now (not kept with the summary). The "nothing needs you" line goes when they are there.
+    /// </summary>
+    private async Task<CookieSummaryItem> WithChecklistsAsync(CookieSummaryItem summary, Guid userId, CancellationToken ct)
+    {
+        if (userId == Guid.Empty)
+        {
+            return summary;
+        }
+        await using var db = await dbs.CreateDbContextAsync(ct);
+        var runs = await Checklists.ChecklistDays.NeedsYouAsync(db, userId, ct);
+        if (runs.Count == 0)
+        {
+            return summary;
+        }
+        var rest = summary.Lines.Where(l => !(l.CaseId is null && l.RunId is null && l.Text.StartsWith("Nothing needs you", StringComparison.Ordinal)));
+        return summary with { Lines = [.. runs.Select(r => new CookieSummaryLine($"Needs you: {r.Text}", null, true, r.RunId)), .. rest] };
     }
 
     private async Task<CookieSummaryItem> WriteAsync(ClaimsPrincipal user, Guid userId, DateTime? lastVisit, CancellationToken ct)

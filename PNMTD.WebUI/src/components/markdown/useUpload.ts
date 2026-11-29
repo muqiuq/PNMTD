@@ -160,7 +160,8 @@ export async function gifIsAnimated(file: Blob): Promise<boolean> {
 
 // --- the canvas ---------------------------------------------------------------------------------
 
-function encode(
+/** The image drawn at this size through a canvas, written as this type; null where the canvas can't (checklist runs' photos too). */
+export function encode(
   bitmap: ImageBitmap,
   width: number,
   height: number,

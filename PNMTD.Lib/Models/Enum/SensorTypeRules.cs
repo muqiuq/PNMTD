@@ -38,5 +38,11 @@ namespace PNMTD.Lib.Models.Enum
         /// </summary>
         public static bool CanAcknowledge(this SensorType sensorType) =>
             sensorType is SensorType.SIMPLE or SensorType.VALUECHECK or SensorType.HEARTBEAT or SensorType.HEARTBEAT_VALUECHECK;
+
+        /// <summary>
+        /// The typed sensors that are acknowledgeable as PNMT makes them, with their own success code (docs/checklists-plan.md §7.2): a
+        /// checklist assignment's, whose acknowledgement is a CHECKLIST_DONE. Nobody sets it; the sensor is made so.
+        /// </summary>
+        public static bool AcknowledgeableAsMade(this SensorType sensorType) => sensorType is SensorType.CHECKLIST;
     }
 }

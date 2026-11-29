@@ -32,7 +32,9 @@ namespace PNMTD.Lib.Models.Enum
         /// <summary>An app POSTs a JSON object to /report (docs/advanced-sensor-plan.md §4); PNMTD's evaluator judges it by the sensor's rules.</summary>
         ADVANCED = 130,
         /// <summary>A licence, service or piece of hardware assigned to this host (docs/licences-plan.md §5.3); PNMTD evaluates it, made by the assignment.</summary>
-        LICENSE = 140
+        LICENSE = 140,
+        /// <summary>A checklist assignment's sensor (docs/checklists-plan.md §7.2): made and kept by the assignment; PNMTD writes its events.</summary>
+        CHECKLIST = 150
     }
 }
 

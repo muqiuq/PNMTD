@@ -2,6 +2,10 @@
 
 **Built** (2026-11-14), with the defaults below: *Devices* and *Admin* fold and start folded.
 
+> **Since the checklists** (docs/checklists-plan.md §3; not released yet), a group ***Operations*** follows *Overview*, open by
+> default: *Checklists* (new), and *Availability plan* and *Responsibilities*, out of *Admin*, at `/operations/…`. The old
+> `/admin/availability…` and `/admin/responsibilities…` paths redirect. *Proposed* below has the row.
+
 ## Today
 
 | Group | Entries |
@@ -23,6 +27,7 @@ What's wrong with it:
 | Group | Entries | Changes |
 |---|---|---|
 | **Overview** | Dashboard, Decisions, Events | new group |
+| **Operations** | Checklists, Availability plan, Responsibilities | later, with the checklists (docs/checklists-plan.md §3): a new group, not folded; the plan and the responsibilities from *Admin*; *Checklists* also for whoever has a run of theirs today |
 | **Monitoring** | Hosts, Locations, DNS zones, Uplink | |
 | **Alerts** | Notification rules, Notification manager | from *Monitoring* |
 | **Mail** | Mail inputs, Mail log | from *Monitoring*; `Mail__HideMenu` hides the group |

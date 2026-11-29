@@ -77,7 +77,15 @@ public sealed class FileAdmin(IDbContextFactory<PnmtdDbContext> dbs, FileStore s
             .Select(x => new { x.FileId, Use = new FileUseRef(FileUserKind.License, x.Id,
                 off ? "Licences & services (turned off)" : named ? PNMTD.Licenses.LicenseWords.Number(x.Type, x.Number) : "a licence or service",
                 named ? x.Number : null) }).ToList();
-        var uses = pages.Concat(locations).Concat(responsibilities).Concat(boards).Concat(licenses).ToLookup(x => x.FileId, x => x.Use);
+        // A checklist run's photo or file (docs/checklists-plan.md §5.4): the checklist's name and the run's day for whoever may see runs.
+        var runsNamed = accessor.HttpContext?.User is { } viewer && Auth.Rights.RightsExtensions.Has(viewer, Auth.Rights.Area.Checklists, Auth.Rights.Level.View);
+        var runs = (await (from u in db.FileUses where ids.Contains(u.FileId) && u.ChecklistRunId != null
+                           join r in db.ChecklistRuns on u.ChecklistRunId equals r.Id
+                           join c in db.Checklists on r.ChecklistId equals c.Id
+                           select new { u.FileId, r.Id, c.Name, r.OccurrenceDate, r.CreatedAt }).ToListAsync(ct))
+            .Select(x => new { x.FileId, Use = new FileUseRef(FileUserKind.ChecklistRun, x.Id,
+                runsNamed ? $"{x.Name}, {x.OccurrenceDate ?? DateOnly.FromDateTime(Clock.ToLocal(Clock.AsUtc(x.CreatedAt))):yyyy-MM-dd}" : "a checklist run", null) }).ToList();
+        var uses = pages.Concat(locations).Concat(responsibilities).Concat(boards).Concat(licenses).Concat(runs).ToLookup(x => x.FileId, x => x.Use);
         var days = options.CurrentValue.DeletedFileDays;
         var items = page.Items.Select(f => new FileAdminItem(FileNames.Item(f), Clock.AsUtc(f.CreatedAt), f.CreatedByName, f.DeletedAt,
             f.DeletedAt?.AddDays(days), uses[f.Id].OrderBy(u => u.Kind).ThenBy(u => u.Name, StringComparer.OrdinalIgnoreCase).ToList())).ToList();

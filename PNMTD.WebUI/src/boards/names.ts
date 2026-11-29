@@ -21,6 +21,7 @@ export const typeNames: Record<BoardElementType, string> = {
   Certificates: 'Expiring certificates',
   SensorMessage: 'Sensor message',
   Image: 'Image',
+  ChecklistsToday: 'Checklists today',
 }
 
 export const metricNames: Record<BoardMetric, string> = {

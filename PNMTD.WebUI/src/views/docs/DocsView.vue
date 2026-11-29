@@ -23,6 +23,7 @@ import LoungeDocs from './LoungeDocs.vue'
 import NetworkMapDocs from './NetworkMapDocs.vue'
 import OsUpdatesDocs from './OsUpdatesDocs.vue'
 import ResponsibilitiesDocs from './ResponsibilitiesDocs.vue'
+import ChecklistsDocs from './ChecklistsDocs.vue'
 import BoardsDocs from './BoardsDocs.vue'
 import LicencesDocs from './LicencesDocs.vue'
 
@@ -189,6 +190,7 @@ const visibleRules = computed(() => ruleTypes.list.value.filter((r) => has(r.typ
     <LoungeDocs :search="search" />
     <AvailabilityDocs :search="search" />
     <ResponsibilitiesDocs :search="search" />
+    <ChecklistsDocs :search="search" />
     <LicencesDocs :search="search" />
     <BoardsDocs :search="search" />
     <NetworkMapDocs :search="search" />

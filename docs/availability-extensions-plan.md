@@ -2,6 +2,12 @@
 
 **Status:** **Built** (2026-11-26, §15 *As built*). Released in 1.28.0; [release-notes-1.28.md](release-notes-1.28.md). Revision 2 takes your answers to revision 1's questions (§14). It extends the availability plan of [cookie-plan.md](cookie-plan.md) §8.2 and §9.4 and [adjustments1.md](adjustments1.md). Below, *decision N* means this plan's §13.
 
+> **Since the checklists** (docs/checklists-plan.md §3, §8.3; not released yet), the page is ***Operations → Availability plan***, in
+> a menu group of its own after *Overview*, at `/operations/availability/:tab?`. `/admin/availability…` redirects there with its tab,
+> query and hash. Wherever this plan says *Admin → Availability plan* or `/admin/availability`, read *Operations*. Two things were
+> added: each day's row marks the runs of the day's-responsible checklists, and the *Status* tab has a *Checklists done* column. The
+> rest holds as written.
+
 | | |
 |---|---|
 | **Goal** | <ol><li>**Fixes:** the hours in the table are off when `TZ` is set; *Periods may not overlap* stays on screen after the periods are fixed; nothing on the page says which time zone the plan uses (§3).</li><li>**The plan's table:** every month's row stands out as January's does today, and a row of its own marks each new year (§4). A day field next to *Today* jumps to any day (§5).</li><li>**Notes:** a second comment column. Anyone in the plan adds a note with *+*, and the note shows its author's name (§6).</li><li>**The responsible's name** is a setting: *Responsible* by default; one production use calls it *Hero* (§7).</li><li>**A share of the days as responsible per person,** set on the person (§8).</li><li>**A *Status* tab:** counts per person per month and per year, *Responsible for x days* against each person's share (for the year, the last 365 days and the last 30 days), and a few charts (§9 to §11).</li></ol> |

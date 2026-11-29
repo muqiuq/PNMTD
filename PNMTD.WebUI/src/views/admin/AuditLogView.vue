@@ -163,6 +163,11 @@ const targetLink = (e: S['AuditLogItem']) => {
       return { name: 'audit-log', query: { userId: e.targetId, user: e.targetName ?? '' } }
     case 'Group':
       return { name: 'group', params: { id: e.targetId } }
+    // docs/checklists-plan.md §10.2: a checklist and a run, as their pages show them.
+    case 'Checklist':
+      return { name: 'checklist', params: { id: e.targetId } }
+    case 'ChecklistRun':
+      return { name: 'checklist-run', params: { runId: e.targetId } }
     default:
       return null
   }

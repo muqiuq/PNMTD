@@ -72,7 +72,7 @@ Local changes to the stack go into `docker-compose.override.yml`. Git ignores th
 
 **Users** sign in at `/pnmt-admin/`:
 
-- **Rights:** a user is an admin, with every right and alone managing users and groups, or has what their groups give: a level in each area (Monitoring *View*, *Acknowledge* or *Edit*, Mail *Read*, Redmine *View* or *Link*, Zabbix *View* or *Details*, Servers *Manage*, …), listed with what each allows under *Documentation → Groups and rights*. The update to 1.4 made the old roles into the groups *Operators* (what *User* could do) and *Viewers* (what *Viewer* could). *Admin → Groups* changes them or adds others.
+- **Rights:** a user is an admin, with every right and alone managing users and groups, or has what their groups give: a level in each area (Monitoring *View*, *Acknowledge* or *Edit*, Mail *Read*, Redmine *View* or *Link*, Zabbix *View* or *Details*, Servers *Manage*, Checklists *Run*, …), listed with what each allows under *Documentation → Groups and rights*. The update to 1.4 made the old roles into the groups *Operators* (what *User* could do) and *Viewers* (what *Viewer* could). *Admin → Groups* changes them or adds others.
 - **What PNMT sent** (*Admin → System health → Outbound*): every e-mail, Pushover message and webhook, simulated ones too, with its headers, its body, the provider's answer and an e-mail's SMTP conversation; and every call to Redmine. Two logs, the newest `Outbound__KeepNotifications` (10,000) notifications and `Outbound__KeepRedmine` (1,000) Redmine calls, each body cut at `Outbound__MaxBodyKiB` (256). PNMT's own keys are masked (Redmine's keys, Pushover's app token, the SMTP password, a Pushover user key but for its last 4 characters); webhook URLs are kept as they are. Admins only (*System: Manage*). They are in the backups.
 - **The audit log** (*Admin → Audit log*) records every change, sign-in and refusal: who, when, from where, and each field's old and new value (never a secret's). It keeps `Audit__KeepDays` (400) days and at most `Audit__MaxEntries` (500,000) entries; *Download CSV* exports what the filters show. A host's or sensor's *History* tab shows its own.
 - **Temporary passwords:** a password from `add-user.sh` or `reset-password.sh` is valid for 7 days and must be changed at the first sign-in. With `--password-stdin`, the first line of standard input is a permanent password of your choice.
@@ -444,6 +444,43 @@ area, sensors, panels, e-mails or MCP tools), and an update adds only its empty 
   | `Licenses__EstimateDays` | `45` | An estimated charge older than this without an invoice is *worth a look*. |
   | `Licenses__MaxAssignments` | `1000` | Hosts per item: each is a sensor. |
 
+## Checklists
+
+Routines the team fills out, such as the day's responsible's morning and evening checks, each fill-out kept as a *run*
+(docs/checklists-plan.md). They are under *Operations → Checklists*, and need nothing in `.env`.
+
+- **The menu group *Operations*,** directly after *Overview*, holds *Checklists*, and the *Availability plan* and
+  *Responsibilities*, which moved there from *Admin*. Their pages moved to `/pnmt-admin/operations/availability…` and
+  `/pnmt-admin/operations/responsibilities…`. **The old `/pnmt-admin/admin/availability…` and `/pnmt-admin/admin/responsibilities…`
+  addresses redirect**, with their tab, id, query and hash, so bookmarks and links in e-mails keep working. A reverse proxy needs
+  nothing new: it is all still under `/pnmt-admin/` and `/api/`.
+- **Who:** the rights area *Checklists*. *View* sees checklists, runs, the shift log and the history; *Run* starts checklists and
+  fills any run; *Edit* changes checklists, assignments and links, imports from a page and skips an occurrence; *Manage* archives
+  and deletes checklists, reopens and deletes runs, and keeps the settings. **The update grants it to no group:** admins have it.
+  Give *Run* to the people who fill checklists and *Edit* to whoever sets them up. A run's assignee sees and fills that run without
+  any right, and sees *Checklists* in the menu while a run of theirs is due today.
+- **The scheduler** runs every minute with the other background tasks, and at once after an assignment changes. It makes today's and
+  tomorrow's runs, opens them, sends the reminders, marks the missed ones and writes the sensors. The times come from the
+  availability plan's working hours and holidays, in PNMT's time zone (`TZ`; empty is UTC).
+- **The e-mails** to the people who fill a run, and to a checklist's owner, are notifications to people (*Notifications to people*
+  below).
+- **The sensors:** each scheduled assignment has one (*Checklist*), on the host *PNMT* or the host the assignment or *Settings*
+  chooses, at *Warning* by default, or *Failure*, or *Off*. It reports 236 done, 436/936 overdue, 437/937 done with problems and
+  438/938 missed. The assignment makes and keeps it: it can't be edited by hand, and `/event` answers 409 for it.
+  *Acknowledge…* (*Monitoring: Acknowledge*) writes 236 with the person's name.
+- **Photos and files** of runs lie in the files folder (*Uploaded files* below) and in `files.tar`, and are served only through
+  their run, with its rights. Images lose their metadata, the phone's location included. **An item's photo is an image (PNG, JPEG,
+  GIF or WebP; not HEIC) up to `KnowledgeBase__MaxImageBytes` (2 MB),** as a page's images are. The browser redraws a larger photo
+  at 2,048 px before it goes up, so a phone's photo fits. The proxy's 32 MB of *Behind a reverse proxy* cover that.
+- **The settings:**
+
+  | Setting | Default | |
+  |---|---|---|
+  | `Checklists__KeepRunsYears` | `0` | Runs kept for this many years; `0` keeps them for good. Older runs and their files are deleted every night. *Settings* shows it. |
+
+  The defaults of new assignments (deadline, reminder, escalation, the sensor's level and host) are on *Operations → Checklists →
+  Settings* (*Manage*), not in `.env`.
+
 ## AI (optional)
 
 PNMT can use AI models through [OpenRouter](https://openrouter.ai): to propose rules for mails no rule handles and to rate RouterOS releases (docs/ai-operations-plan.md). Cookie, the assistant, uses the same key (see *Cookie* below). It is off until `.env` has `Ai__Enabled=true` and `Ai__ApiKey`.
@@ -490,7 +527,7 @@ Cookie is PNMT's assistant (docs/cookie-plan.md). PNMT keeps a case book, keeps 
 
 - **Turning it on:** `Cookie__Enabled=true`. From then on the case book runs: a case per host with bad sensors or Zabbix problems, and a case per ticket of the projects watched on *Admin → Cookie → Redmine*. **Cookie itself stays stopped** until someone with *Cookie: Manage* starts it on *Admin → Cookie*; after a restart it resumes if it was running.
 - **Cookie's rights:** it reads with a group chosen on *Admin → Cookie → Rights*, never with the admin flag. Without a group it pauses and says so.
-- **The duties** (reminders and escalations on tickets, the ticket after 2 days without progress, its closing note) are sent by code from template texts, whether Cookie runs or not. **Each is off until switched on** on *Admin → Cookie → Actions*. **Tickets and notes need `Redmine__WriteApiKey`**, the key of a second Redmine account that may create issues and add notes in the watched projects; without it, those duties say they aren't possible. Messages go by e-mail (the SMTP settings) and Pushover (`Pushover__ApiKey`), to the addresses and keys people set on *Account* (admins on *Admin → Users*), routed by the availability plan (*Admin → Availability plan*): the assignee by their Redmine user, the project's escalation group, and whoever is responsible that day. Outside working hours, Cookie reaches nobody.
+- **The duties** (reminders and escalations on tickets, the ticket after 2 days without progress, its closing note) are sent by code from template texts, whether Cookie runs or not. **Each is off until switched on** on *Admin → Cookie → Actions*. **Tickets and notes need `Redmine__WriteApiKey`**, the key of a second Redmine account that may create issues and add notes in the watched projects; without it, those duties say they aren't possible. Messages go by e-mail (the SMTP settings) and Pushover (`Pushover__ApiKey`), to the addresses and keys people set on *Account* (admins on *Admin → Users*), routed by the availability plan (*Operations → Availability plan*): the assignee by their Redmine user, the project's escalation group, and whoever is responsible that day. Outside working hours, Cookie reaches nobody.
 - **The limits:** every message, note and ticket goes through the outbox, which counts the limits of *Admin → Cookie → Actions* (up to ceilings in code). What is over a limit is held back, and an admin can send it from *Admin → Cookie → Overview*.
 - **Privacy:** with `Cookie__Privacy=Code` (the default), people's names, e-mail addresses and phone numbers become placeholders before a request leaves PNMT, and come back when the answer is shown. Host names and IP addresses stay. Pages marked sensitive never reach Cookie. Requests go only to zero-data-retention endpoints (`Cookie__Zdr`) with fp8 or better (`Cookie__MinQuantization`).
 - **What it costs:** Cookie has a budget of its own, `Cookie__BudgetUsd` (30 USD a month), apart from `Ai__Budget__Usd`. A round in which nothing changed makes no call. Every request is in *Admin → AI*'s request log under `cookie.*`.
@@ -560,6 +597,11 @@ Since 1.20, the authors of a knowledge base page get an e-mail when someone like
 - **A sensitive page** is named by its number only: an e-mail leaves PNMT.
 - **Licences & services** (1.30, while `Licenses__Enabled` is on) adds three: the owner's warnings and reviews due (on by default),
   and the warnings about items nobody owns (off by default, for *Licences & services: Edit*).
+- **Checklists** (docs/checklists-plan.md §7.1) add four: a run of yours opens (off by default), is due soon (on; 15 minutes before its
+  deadline, as the assignment says) and is overdue (on; at the deadline, and to whoever is next in line, one step every 30 minutes
+  after it), and a checklist you own has a problem (on, for *Checklists: View*). The first three need no right: they are
+  offered to everyone in the availability plan, everyone with a *Checklists* level, and anyone a run was for. They go out at once,
+  not batched, wait for working hours unless the assignment runs on closed days too, and count towards the daily limit.
 - **`UserNotifications__Enabled=false`** turns them off for everyone; the choices stay.
 
 ## What lives where

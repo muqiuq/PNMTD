@@ -93,7 +93,17 @@ internal static class DevSeedCommand
         {
             Console.WriteLine(DevSeedResponsibilities.Seed(responsibilitiesDb, Clock.UtcNow));
         }
-        // Boards (docs/boards-plan.md §15): NOC from anywhere, Helpdesk TV from private networks only.
+        // Checklists (docs/checklists-plan.md §4, §5): the morning and evening checks, a weekly walk, onboarding, the imported patch day.
+        using (var checklistsDb = database())
+        {
+            Console.WriteLine(DevSeedChecklists.Seed(checklistsDb, Clock.UtcNow));
+        }
+        // Their assignments and the last 30 days' runs (docs/checklists-plan.md §6, §8.3): after the checklists, before the boards.
+        using (var checklistAssignmentsDb = database())
+        {
+            Console.WriteLine(DevSeedChecklistAssignments.Seed(checklistAssignmentsDb, Clock.UtcNow));
+        }
+        // Boards (docs/boards-plan.md §15): NOC from anywhere, Helpdesk TV from private networks only; Checklists today (§8.4) needs the above.
         using (var boardsDb = database())
         {
             Console.WriteLine(DevSeedBoards.Seed(boardsDb, settings, Clock.UtcNow));

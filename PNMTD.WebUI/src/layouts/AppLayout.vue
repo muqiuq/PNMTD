@@ -9,6 +9,7 @@ import LogoMark from '@/components/LogoMark.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { refreshDashboard, useDashboard } from '@/composables/useDashboard'
 import { useMedia } from '@/composables/useMedia'
+import { checklistScheduleApi, checklistScheduleKeys } from '@/api/checklistSchedule'
 import { api, keys } from '@/api/resources'
 import { pageTitle } from '@/router'
 import { usePreferences } from '@/stores/preferences'
@@ -68,12 +69,21 @@ async function refresh() {
 
 // Everyone in the availability plan sees it without a right (docs/cookie-plan.md §9.4): asked only of those without one.
 const contact = useContact(computed(() => !!session.user && !session.can('Availability', 'View')))
+// Whoever has a checklist run of theirs today sees Checklists without a right (docs/checklists-plan.md §10.1): asked only of those.
+const ownRuns = useQuery({
+  queryKey: checklistScheduleKeys.today(true),
+  queryFn: () => checklistScheduleApi.today(true),
+  staleTime: 60_000,
+  refetchInterval: 5 * 60_000,
+  enabled: computed(() => !!session.user && !session.can('Checklists', 'View')),
+})
 const groups = computed(() =>
   visibleNavigation(
     session.allows,
     (f) => !!session.info?.[f],
     session.info?.hiddenMenus ?? [],
     contact.data.value?.inPlan ?? false,
+    (ownRuns.data.value?.mine ?? []).some((r) => r.state !== 'Skipped' && r.state !== 'Cancelled'),
   ),
 )
 // An editing page holds the drawer as a rail while it is open (docs/locations-knowledge-plan.md §5.9);

@@ -34,6 +34,8 @@ public static class McpRights
         [Area.Boards] = Level.Message,
         // docs/licences-plan.md §9, §11: reading; keys and documents are no tool's at any level.
         [Area.Licenses] = Level.View,
+        // docs/checklists-plan.md §9: reading, and changing checklists and assignments (Edit); never Run: no token answers a run.
+        [Area.Checklists] = Level.Edit,
     };
 
     /// <summary>
@@ -55,6 +57,7 @@ public static class McpRights
         [Area.Responsibilities] = Level.View,
         [Area.Boards] = Level.View,
         [Area.Licenses] = Level.View,
+        [Area.Checklists] = Level.View,
     };
 
     public static UserRights For(UserRights user, McpTokenKind kind)

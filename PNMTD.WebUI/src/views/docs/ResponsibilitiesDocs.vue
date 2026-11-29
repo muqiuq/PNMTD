@@ -26,9 +26,9 @@ const show = computed(() => {
     <div id="responsibilities-docs-title" class="panel-header">Responsibilities</div>
     <div class="panel-body prose">
       <p>
-        <strong>Responsibilities say who owns which area of work</strong>, such as Network, Backup or Printers (Admin →
-        Responsibilities). They are information only: nobody is sent anything because of them. Alerts and Cookie's
-        reminders still follow the notification rules and the availability plan.
+        <strong>Responsibilities say who owns which area of work</strong>, such as Network, Backup or Printers
+        (Operations → Responsibilities). They are information only: nobody is sent anything because of them. Alerts and
+        Cookie's reminders still follow the notification rules and the availability plan.
       </p>
       <ul>
         <li>
