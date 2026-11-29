@@ -201,6 +201,8 @@ export const navigation: NavGroup[] = [
         name: 'notifications',
         right: ['Monitoring', 'View'],
       },
+      // docs/logic-plan.md §8: what PNMT does by itself when an event comes in, after the notification rules.
+      { label: 'Logic', icon: 'pi pi-bolt', to: '/logic', name: 'logic', right: ['Logic', 'View'] },
     ],
   },
   {

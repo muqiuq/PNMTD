@@ -7,8 +7,12 @@ namespace PNMTD.Api.V1.Contracts;
 // The lounge (docs/lounge-plan.md §14): one conversation for every signed-in user, and Admin → Cookie → Lounge.
 
 /// <summary>
-/// A line of the lounge, names restored. <see cref="From"/>: cookie, seraph, person or system. <see cref="Kind"/>: message or comment.
-/// A removed one keeps its place with no text; a refused one is marked; a comment the voices haven't taken up yet has no <see cref="TakenById"/>.
+/// A line of the lounge, names restored. <see cref="From"/>: cookie, seraph, person, system, or logic. <see cref="Kind"/>: message or comment,
+/// or notice for a logic's (docs/logic-plan.md §4.7). A removed one keeps its place with no text; a refused one is marked; a comment the
+/// voices haven't taken up yet has no <see cref="TakenById"/>.
+/// <para>A logic's notice is a card: <see cref="Title"/>, <see cref="NoticeKind"/> (the board messages' five), the logic
+/// (<see cref="LogicId"/>, <see cref="LogicName"/>) and the sensor it is about (<see cref="SensorId"/>). Its end line is a notice too, with
+/// <see cref="OnId"/> the card, and stands under it. A notice the voices took up has <see cref="TakenById"/>.</para>
 /// </summary>
 public sealed record LoungeMessageItem(
     long Id,
@@ -28,7 +32,12 @@ public sealed record LoungeMessageItem(
     Guid? CaseId,
     string? CaseTitle,
     LoungeEmailItem? Email,
-    bool Important = false);
+    bool Important = false,
+    string? Title = null,
+    BoardMessageKind? NoticeKind = null,
+    Guid? LogicId = null,
+    string? LogicName = null,
+    Guid? SensorId = null);
 
 /// <summary>What came of a lounge e-mail (§15.2): to whom, and waiting for a person, sent, or not.</summary>
 public sealed record LoungeEmailItem(string To, string Outcome);
@@ -65,7 +74,10 @@ public sealed record LoungeSwitches(bool Mentions, bool Emails);
 /// <summary>An area and level the lounge reads with, and the active users who lack it (§3.2): they still hear what the voices say about it.</summary>
 public sealed record LoungeGapItem(string Area, string Level, int Lacking, IReadOnlyList<string> Users);
 
-/// <summary>The tab's status (§14): running or stopped and by whom, the state, today's numbers, spend, the group's gap, who may write.</summary>
+/// <summary>
+/// The tab's status (§14): running or stopped and by whom, the state, today's numbers, spend, the group's gap, who may write; logic's notices
+/// today and those the voices took up (docs/logic-plan.md §8.5).
+/// </summary>
 public sealed record LoungeAdminStatus(
     bool Enabled,
     bool Running,
@@ -92,7 +104,9 @@ public sealed record LoungeAdminStatus(
     IReadOnlyList<string> ReadsWith,
     IReadOnlyList<LoungeGapItem> Gap,
     int Users,
-    IReadOnlyList<string> Writers);
+    IReadOnlyList<string> Writers,
+    int NoticesToday = 0,
+    int NoticesTakenUpToday = 0);
 
 public sealed record LoungeSceneItem(long Id, DateTime StartedAt, DateTime? EndedAt, string Kind, string Opener, string? Seed, bool Disagree, int PlannedLength,
     int Messages, int ToolCalls, decimal Cost, string Outcome);

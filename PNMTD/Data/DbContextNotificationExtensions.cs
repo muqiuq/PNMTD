@@ -70,7 +70,13 @@ namespace PNMTD.Data
             return oldEventEntities.Count;
         }
 
-        public static IList<PendingNotification> GetAllPendingNotificationsForLastMinutes(this PnmtdDbContext db, int minutes = 30)
+        /// <summary>
+        /// The events of the last <paramref name="minutes"/> without a rule's record, one entry per event and rule that covers its sensor.
+        /// With <paramref name="uncovered"/> (docs/logic-plan.md §6): also the events no rule covers, minus those handed over to logic
+        /// already, so the notification task can hand each over once, in the run that first sees it.
+        /// </summary>
+        public static IList<PendingNotification> GetAllPendingNotificationsForLastMinutes(this PnmtdDbContext db, int minutes = 30,
+            ICollection<EventEntity>? uncovered = null)
         {
             // The window in SQL: v0.12 loaded every event without a notification row into memory
             // and filtered by age afterwards, every 10 s.
@@ -117,6 +123,21 @@ namespace PNMTD.Data
             foreach (var pending in pendingNotifications)
             {
                 pending.Importance = pending.EventEntity.Sensor.Importance ?? pending.EventEntity.Sensor.Parent.Importance;
+            }
+
+            if (uncovered is not null && pendingEvents.Count > 0)
+            {
+                var covered = pendingNotifications.Select(p => p.EventEntity.Id).ToHashSet();
+                var candidates = pendingEvents.Where(e => !covered.Contains(e.Id)).ToList();
+                if (candidates.Count > 0)
+                {
+                    var ids = candidates.Select(e => e.Id).ToList();
+                    var handed = db.LogicHandoffs.Where(h => ids.Contains(h.EventId)).Select(h => h.EventId).ToHashSet();
+                    foreach (var e in candidates.Where(e => !handed.Contains(e.Id)))
+                    {
+                        uncovered.Add(e);
+                    }
+                }
             }
 
             return pendingNotifications;

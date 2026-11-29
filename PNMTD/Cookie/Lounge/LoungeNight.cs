@@ -56,11 +56,15 @@ public sealed class LoungeNight(IDbContextFactory<PnmtdDbContext> dbs, CookieMod
         var now = Clock.UtcNow;
         string Time(DateTime at) => Clock.ToLocal(at).ToString("HH:mm", CultureInfo.InvariantCulture);
 
-        // Today: the conversation (the last 120 lines), and every scene in one line, so that a continuous day is seen whole (§7.3).
-        var lines = (await db.LoungeMessages.AsNoTracking().Where(m => m.At >= since && m.DeletedAt == null && m.RefusedWhy == null && m.From != "system")
+        // Today: the conversation (the last 120 lines), and every scene in one line, so that a continuous day is seen whole (§7.3). A logic's
+        // notice only when a voice took it up (docs/logic-plan.md §4.7); the others and the end lines, like the room's own lines, never.
+        var lines = (await db.LoungeMessages.AsNoTracking().Where(m => m.At >= since && m.DeletedAt == null && m.RefusedWhy == null && m.From != "system"
+                && (m.From != LoungeNotices.Source || m.ForVoices && m.OnId == null && m.TakenById != null))
             .OrderByDescending(m => m.Id).Take(DayMessages).ToListAsync(ct)).OrderBy(m => m.Id)
-            .Select(m => $"{Time(m.At)} {(m.From == voice ? "you" : LoungeVoices.Known(m.From) ? other : people.As(m.UserId, p))}" +
-                $"{(m.Kind == "comment" ? " (a comment)" : "")}: {p.Mask(InputSanitizer.Clean(m.Text, 600).Text)}").ToList();
+            .Select(m => m.From == LoungeNotices.Source
+                ? $"{Time(m.At)} PNMT (logic «{p.Mask(InputSanitizer.Clean(m.LogicName, 100).Text)}»), a notice: {p.Mask(InputSanitizer.Clean(LoungeNotices.Said(m), 600).Text)}"
+                : $"{Time(m.At)} {(m.From == voice ? "you" : LoungeVoices.Known(m.From) ? other : people.As(m.UserId, p))}" +
+                  $"{(m.Kind == "comment" ? " (a comment)" : "")}: {p.Mask(InputSanitizer.Clean(m.Text, 600).Text)}").ToList();
         var scenes = await db.LoungeScenes.AsNoTracking().Where(s => s.StartedAt >= since && s.Kind != "night").OrderBy(s => s.Id)
             .Select(s => new { s.StartedAt, s.Kind, s.Seed, s.Opener, s.Messages }).ToListAsync(ct);
         var memories = await db.LoungeMemories.Where(m => m.Voice == voice).ToListAsync(ct);

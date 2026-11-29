@@ -26,6 +26,7 @@ public static class ToolCatalog
         .. BoardReadTools.All,
         .. LicenseReadTools.All,
         .. ChecklistReadTools.All,
+        .. LogicReadTools.All,
         .. CookieCaseTools.All,
         .. CookieChatTools.All,
         .. Write.MonitoringWriteTools.All,

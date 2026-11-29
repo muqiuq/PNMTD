@@ -1966,6 +1966,9 @@ namespace PNMTD.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("LogicRunId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Seconds")
                         .HasColumnType("integer");
 
@@ -6255,6 +6258,263 @@ namespace PNMTD.Data.Migrations
                     b.ToTable("location_values");
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.LogicEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Definition")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("LastOutcome")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastRunAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.HasIndex("Position");
+
+                    b.ToTable("logics");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.LogicEventOriginEntity", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("Chain")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("logic_event_origins");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.LogicHandoffEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("EventCode")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EventCreated")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("HandedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Outcome")
+                        .HasColumnType("integer");
+
+                    b.Property<short>("Reached")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("RulesFired")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.HasIndex("HandedAt");
+
+                    b.HasIndex("Id")
+                        .HasDatabaseName("IX_logic_handoffs_pending")
+                        .HasFilter("\"HandledAt\" IS NULL");
+
+                    b.ToTable("logic_handoffs");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.LogicReferenceEntity", b =>
+                {
+                    b.Property<Guid>("LogicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("LogicId", "Kind", "TargetId");
+
+                    b.HasIndex("Kind", "TargetId");
+
+                    b.ToTable("logic_references");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.LogicRunEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("Chain")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<string>("Definition")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EndSteps")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EndedByEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("EscalationStep")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("EventCode")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EventCreated")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EventMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("HostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LogicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LogicName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Matches")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Steps")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("Test")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DueAt")
+                        .HasFilter("\"DueAt\" IS NOT NULL");
+
+                    b.HasIndex("StartedAt");
+
+                    b.HasIndex("LogicId", "EventId")
+                        .IsUnique()
+                        .HasFilter("\"EventId\" IS NOT NULL AND NOT \"Test\"");
+
+                    b.HasIndex("LogicId", "SensorId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_logic_runs_open")
+                        .HasFilter("\"State\" IN (0, 1) AND NOT \"Test\"");
+
+                    b.HasIndex("SensorId", "StartedAt");
+
+                    b.ToTable("logic_runs");
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.LoungeMemoryEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -6345,6 +6605,9 @@ namespace PNMTD.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<bool>("ForVoices")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("From")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -6358,9 +6621,23 @@ namespace PNMTD.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<Guid?>("LogicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LogicName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("LogicRunId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Model")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NoticeKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<long?>("OnId")
                         .HasColumnType("bigint");
@@ -6375,12 +6652,19 @@ namespace PNMTD.Data.Migrations
                     b.Property<long?>("SceneId")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("SensorId")
+                        .HasColumnType("uuid");
+
                     b.Property<long?>("TakenById")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("ToolCalls")
                         .HasColumnType("integer");
@@ -6396,6 +6680,9 @@ namespace PNMTD.Data.Migrations
 
                     b.HasIndex("Kind")
                         .HasFilter("\"Kind\" = 'comment' AND \"TakenById\" IS NULL AND \"RefusedWhy\" IS NULL");
+
+                    b.HasIndex("LogicRunId")
+                        .HasFilter("\"LogicRunId\" IS NOT NULL");
 
                     b.HasIndex("OnId");
 
@@ -12284,6 +12571,24 @@ namespace PNMTD.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Field");
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.LogicReferenceEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.LogicEntity", null)
+                        .WithMany()
+                        .HasForeignKey("LogicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.LogicRunEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.LogicEntity", null)
+                        .WithMany()
+                        .HasForeignKey("LogicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PNMTD.Models.Db.LoungeMessageEntity", b =>

@@ -11,7 +11,7 @@ public enum Area
 {
     Monitoring, Commands, Mail, Decisions, Locations, KnowledgeBase, Redmine, Zabbix, UdpNodes, Mikrotik, Servers, SshKeys,
     Diagnostics, Ai, System, AuditLog, Cookie, Availability, Mcp, Certificates, Connectors, NetworkMap, Lounge, Responsibilities, Boards,
-    Licenses, Checklists,
+    Licenses, Checklists, Logic,
 }
 
 /// <summary>
@@ -121,6 +121,10 @@ public static class RightsCatalog
             (Level.Run, "View, plus starting checklists and filling out any run."),
             (Level.Edit, "Run, plus creating and changing checklists and their assignments, links, importing from a page, skipping an occurrence."),
             (Level.Manage, "Edit, plus archiving and deleting checklists, reopening and deleting runs, the settings.")]),
+        // docs/logic-plan.md §9.1: saving a logic also needs each of its actions' rights.
+        new(Area.Logic, "Logic", [
+            (Level.View, "Alerts → Logic: the logics, their runs, the test's dry run and who an action would reach today."),
+            (Level.Edit, "View, plus creating, changing, reordering, switching and deleting logics, sending a test for real, and ending an open run. Saving a logic also needs the right of each of its actions (a board message Boards: Message, a lounge message Lounge: Use, an event on a sensor Monitoring: Edit, …).")]),
     ];
 
     private static readonly Dictionary<Area, AreaInfo> ByArea = Areas.ToDictionary(a => a.Area);

@@ -478,6 +478,37 @@ Routines the team fills out, such as the day's responsible's morning and evening
   |---|---|---|
   | `Checklists__KeepRunsYears` | `0` | Runs kept for this many years; `0` keeps them for good. Older runs and their files are deleted every night. *Settings* shows it. |
 
+## Logic
+
+What PNMT does by itself when an event comes in: a box on a board, a notice in the lounge, Pushover or e-mail to the day's responsible
+with or without the fallbacks, a webhook, an event on a sensor, acknowledging, a checklist run or a Redmine ticket (docs/logic-plan.md).
+Logics are under *Alerts → Logic*, and need nothing in `.env`.
+
+- **Who:** the rights area *Logic*. *View* sees the logics, their runs, the test's dry run and who an action reaches today; *Edit*
+  creates, changes, switches and deletes them, sends a test for real and ends a run. **Saving a logic also needs each of its actions'
+  own rights:** *Boards: Message* for a board message, *Lounge: Use* for a lounge notice, *Monitoring: Edit* for an event on a sensor,
+  *Monitoring: Acknowledge* for acknowledging, *Checklists: Edit* for a checklist run, *Redmine: Manage* for a ticket. Pushover, e-mail
+  and webhooks need *Logic: Edit* only. **The update grants *Logic* to no group:** admins have it.
+- **After the notification rules:** the notification task hands each event over once it has decided every rule for it, and wakes the
+  logic task. A logic never delays an alert. When the notification task is slow or stalled, so is logic: *System → Task health* shows
+  both, as *Notifications* and *Logic*.
+- **Nothing is handed over while no logic is on,** so the feature costs nothing until it is used.
+- **The system sensor *Logic*,** on the host *PNMT*, made with the first logic: 220 while every logic's last run went well, 939 when one
+  reached nobody, failed, was throttled, looped or got events too late, 439 for a logic set to *fail* when nobody is available. A
+  notification rule on it tells someone that a logic didn't do its job.
+- **The settings:**
+
+  | Setting | Default | |
+  |---|---|---|
+  | `Logic__IntervalSeconds` | `5` | The logic task's tick (2 to 60); the notification task's hand-overs wake it in between. |
+  | `Logic__MaxEventAgeMinutes` | `30` | Events older than this when logic gets to them are dropped as *too old*, after a long stop for example. |
+  | `Logic__MaxRunsPerHour` | `30` | Per logic: above it, its matches are *throttled* and do nothing until the hour's count drops. |
+  | `Logic__MaxOpenHours` | `24` | A logic open for a sensor this long ends, with its end actions. |
+  | `Logic__KeepRunsDays` | `90` | Runs older than this are deleted every night. |
+  | `Logic__MaxChainDepth` | `3` | The most logics in one chain through *pass through* (1 to 5). |
+  | `Logic__MaxLoungePerHour` | `6` | Lounge notices an hour, all logics together. |
+  | `Logic__LoungeTakeUpMinutes` | `60` | How long the lounge's voices may still take up a notice. |
+
   The defaults of new assignments (deadline, reminder, escalation, the sensor's level and host) are on *Operations → Checklists →
   Settings* (*Manage*), not in `.env`.
 

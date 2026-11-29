@@ -34,6 +34,9 @@ public static class SystemSensorKeys
 
     /// <summary>Rollouts (docs/fix-run1-plan.md §8.4.2): 220, 935 for one paused after a failure, 435 for one stopped. Created with the first rollout.</summary>
     public const string Rollouts = "rollouts";
+
+    /// <summary>Logic (docs/logic-plan.md §7.5): 220, 939 for a logic's problem, 439 for one set to fail. Created with the first logic.</summary>
+    public const string Logic = "logic";
 }
 
 /// <summary>A system sensor: its key, its name, its importance, and when it exists.</summary>
@@ -66,6 +69,8 @@ public sealed class SystemSensors(IDbContextFactory<PnmtdDbContext> dbs, IConfig
             c => c.GetValue("OsUpdates:Enabled", true) && c.GetValue("OsUpdates:Advisories:Enabled", false)),
         // Not at start: the first rollout creates it.
         new(SystemSensorKeys.Rollouts, "Rollouts", Importance.Normal, _ => false),
+        // Not at start: the first logic creates it (docs/logic-plan.md §7.5).
+        new(SystemSensorKeys.Logic, "Logic", Importance.Normal, _ => false),
     ];
 
     private readonly ConcurrentDictionary<string, Guid> ids = new();

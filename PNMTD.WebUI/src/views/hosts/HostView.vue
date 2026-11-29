@@ -37,6 +37,8 @@ import RedminePanel from '@/views/redmine/RedminePanel.vue'
 import CookieNotesPanel from '@/views/cookie/CookieNotesPanel.vue'
 import { useCookieNotes } from '@/views/cookie/cookieNotes'
 import TicketCount from '@/views/redmine/TicketCount.vue'
+import LogicUsedByPanel from '@/views/logic/LogicUsedByPanel.vue'
+import { usedByLine } from '@/views/logic/usedBy'
 
 /**
  * A host (§5.6): its state and 90 days, its properties edited in place, and every sensor with its
@@ -89,9 +91,11 @@ async function save(patch: Partial<S['HostRequest']>) {
 
 async function remove() {
   const h = host.value!
+  // docs/logic-plan.md §8.5: the logics that use it, with Logic: View.
+  const logics = await usedByLine(queryClient, session.can('Logic', 'View'), 'Host', h.id)
   const ok = await ask(
     `Delete ${h.name}?`,
-    `Its ${h.sensorCounts.total} sensor${h.sensorCounts.total === 1 ? '' : 's'} and ${h.eventCount.toLocaleString()} event${h.eventCount === 1 ? '' : 's'} are deleted with it. This cannot be undone.`,
+    `Its ${h.sensorCounts.total} sensor${h.sensorCounts.total === 1 ? '' : 's'} and ${h.eventCount.toLocaleString()} event${h.eventCount === 1 ? '' : 's'} are deleted with it. This cannot be undone.${logics}`,
   )
   if (ok && (await done(() => api.hosts.remove(h.id), { success: `${h.name} deleted`, invalidate: [keys.hosts] }))) {
     await router.replace({ name: 'hosts' })
@@ -242,6 +246,8 @@ const more = computed(() => [
           <ResponsibilitiesPanel :host-id="host.id" />
           <!-- docs/checklists-plan.md §4.4: the checklists for this host, started from here (§5.1). -->
           <ChecklistsPanel :host-id="host.id" />
+          <!-- The logics that name it, and their open runs on its sensors (docs/logic-plan.md §8.5), only with Logic: View. -->
+          <LogicUsedByPanel :id="host.id" kind="Host" />
           <!-- Its licences & services, only when it has any and the feature is on (docs/licences-plan.md §8.8). -->
           <LicencesPanel :host-id="host.id" />
           <CookieNotesPanel

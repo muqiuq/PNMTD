@@ -17745,6 +17745,775 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/logic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicListItem"][];
+                        "text/json": components["schemas"]["LogicListItem"][];
+                        "text/plain": components["schemas"]["LogicListItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicRequest"];
+                    "text/json": components["schemas"]["LogicRequest"];
+                    "application/*+json": components["schemas"]["LogicRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicDetail"];
+                        "text/json": components["schemas"]["LogicDetail"];
+                        "text/plain": components["schemas"]["LogicDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicDetail"];
+                        "text/json": components["schemas"]["LogicDetail"];
+                        "text/plain": components["schemas"]["LogicDetail"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicRequest"];
+                    "text/json": components["schemas"]["LogicRequest"];
+                    "application/*+json": components["schemas"]["LogicRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicDetail"];
+                        "text/json": components["schemas"]["LogicDetail"];
+                        "text/plain": components["schemas"]["LogicDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/{id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicEnabledRequest"];
+                    "text/json": components["schemas"]["LogicEnabledRequest"];
+                    "application/*+json": components["schemas"]["LogicEnabledRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicDetail"];
+                        "text/json": components["schemas"]["LogicDetail"];
+                        "text/plain": components["schemas"]["LogicDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicOrderRequest"];
+                    "text/json": components["schemas"]["LogicOrderRequest"];
+                    "application/*+json": components["schemas"]["LogicOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicDetail"];
+                        "text/json": components["schemas"]["LogicDetail"];
+                        "text/plain": components["schemas"]["LogicDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicTestRequest"];
+                    "text/json": components["schemas"]["LogicTestRequest"];
+                    "application/*+json": components["schemas"]["LogicTestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicTestResult"];
+                        "text/json": components["schemas"]["LogicTestResult"];
+                        "text/plain": components["schemas"]["LogicTestResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/test/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicTestEventsRequest"];
+                    "text/json": components["schemas"]["LogicTestEventsRequest"];
+                    "application/*+json": components["schemas"]["LogicTestEventsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicTestEventItem"][];
+                        "text/json": components["schemas"]["LogicTestEventItem"][];
+                        "text/plain": components["schemas"]["LogicTestEventItem"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/who": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicWhoRequest"];
+                    "text/json": components["schemas"]["LogicWhoRequest"];
+                    "application/*+json": components["schemas"]["LogicWhoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicWhoPreview"];
+                        "text/json": components["schemas"]["LogicWhoPreview"];
+                        "text/plain": components["schemas"]["LogicWhoPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicTemplate"][];
+                        "text/json": components["schemas"]["LogicTemplate"][];
+                        "text/plain": components["schemas"]["LogicTemplate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    logicId?: string;
+                    sensorId?: string;
+                    states?: components["schemas"]["LogicRunState"][];
+                    from?: string;
+                    to?: string;
+                    tests?: boolean;
+                    page?: number;
+                    pageSize?: number;
+                    sort?: string;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedOfLogicRunItem"];
+                        "text/json": components["schemas"]["PagedOfLogicRunItem"];
+                        "text/plain": components["schemas"]["PagedOfLogicRunItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/runs/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    logicId?: string;
+                    sensorId?: string;
+                    states?: components["schemas"]["LogicRunState"][];
+                    from?: string;
+                    to?: string;
+                    tests?: boolean;
+                    page?: number;
+                    pageSize?: number;
+                    sort?: string;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["FileContentResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicRunItem"];
+                        "text/json": components["schemas"]["LogicRunItem"];
+                        "text/plain": components["schemas"]["LogicRunItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/runs/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogicRunEndRequest"];
+                    "text/json": components["schemas"]["LogicRunEndRequest"];
+                    "application/*+json": components["schemas"]["LogicRunEndRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicRunItem"];
+                        "text/json": components["schemas"]["LogicRunItem"];
+                        "text/plain": components["schemas"]["LogicRunItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/used-by": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    kind?: components["schemas"]["LogicReferenceKind"];
+                    id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicUsedBy"];
+                        "text/json": components["schemas"]["LogicUsedBy"];
+                        "text/plain": components["schemas"]["LogicUsedBy"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicPickers"];
+                        "text/json": components["schemas"]["LogicPickers"];
+                        "text/plain": components["schemas"]["LogicPickers"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicStatus"];
+                        "text/json": components["schemas"]["LogicStatus"];
+                        "text/plain": components["schemas"]["LogicStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logic/lounge-audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogicLoungeAudience"];
+                        "text/json": components["schemas"]["LogicLoungeAudience"];
+                        "text/plain": components["schemas"]["LogicLoungeAudience"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lounge": {
         parameters: {
             query?: never;
@@ -30253,13 +31022,13 @@ export interface components {
             removalsHash: string;
         };
         /** @enum {unknown} */
-        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses" | "Checklists";
+        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic";
         /** @enum {unknown} */
         AssignMode: "Add" | "Remove";
         /** @enum {unknown} */
         AuditActor: "User" | "Cli" | "Agent" | "System" | "Cookie" | "Mcp" | "Connector";
         /** @enum {unknown} */
-        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses" | "Checklists";
+        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic";
         AuditChange: {
             object: null | string;
             field: string;
@@ -31160,7 +31929,7 @@ export interface components {
          */
         BoardMessageSize: "Large" | "Full";
         /** @enum {unknown} */
-        BoardMessageSource: "Person" | "Cookie" | "Mcp";
+        BoardMessageSource: "Person" | "Cookie" | "Mcp" | "Logic";
         BoardMessageView: {
             /** Format: uuid */
             id: string;
@@ -36322,6 +37091,426 @@ export interface components {
             problem: string;
             fix: null | string;
         };
+        LogicAction: {
+            kind?: components["schemas"]["LogicActionKind"];
+            title?: null | string;
+            text?: null | string;
+            boardIds?: string[];
+            allBoards?: boolean;
+            boardKind?: null | components["schemas"]["BoardMessageKind"];
+            /** Format: int32 */
+            seconds?: null | number;
+            withdrawWhenOver?: boolean;
+            who?: null | components["schemas"]["LogicWho"];
+            priority?: components["schemas"]["LogicPushoverPriority"];
+            /** Format: int32 */
+            escalateEveryMinutes?: null | number;
+            address?: null | string;
+            /** Format: uuid */
+            sensorId?: null | string;
+            /** Format: int32 */
+            code?: null | number;
+            passThrough?: boolean;
+            /** Format: uuid */
+            checklistId?: null | string;
+            /** Format: int32 */
+            dueMinutes?: null | number;
+            /** Format: int32 */
+            projectId?: null | number;
+            /** Format: int32 */
+            trackerId?: null | number;
+            forVoices?: boolean;
+        };
+        /** @enum {unknown} */
+        LogicActionKind: "BoardMessage" | "LoungeMessage" | "Pushover" | "Email" | "Address" | "SensorEvent" | "Acknowledge" | "ChecklistRun" | "RedmineTicket" | "LoungeLine";
+        LogicBrief: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            enabled: boolean;
+        };
+        /** @enum {unknown} */
+        LogicChange: "Starts" | "EveryEvent";
+        /** @enum {unknown} */
+        LogicCodeKind: "Any" | "Ok" | "Warning" | "Failure" | "NotOk";
+        LogicCondition: {
+            kind?: components["schemas"]["LogicConditionKind"];
+            when?: null | components["schemas"]["LogicTimeWhen"];
+            weekdays?: null | components["schemas"]["DayOfWeek"][];
+            from?: null | string;
+            to?: null | string;
+            /** Format: uuid */
+            sensorId?: null | string;
+            state?: null | components["schemas"]["LogicSensorState"];
+            is?: boolean;
+            /** Format: int32 */
+            count?: null | number;
+            /** Format: int32 */
+            withinMinutes?: null | number;
+            perSensor?: boolean;
+            /** Format: int32 */
+            atLeast?: null | number;
+        };
+        /** @enum {unknown} */
+        LogicConditionKind: "Time" | "Sensor" | "HowOften" | "HowMany";
+        LogicDefinition: {
+            /** Format: int32 */
+            v?: number;
+            trigger?: components["schemas"]["LogicTrigger"];
+            conditions?: components["schemas"]["LogicCondition"][];
+            /** Format: int32 */
+            waitMinutes?: null | number;
+            /** Format: int32 */
+            cooldownMinutes?: number;
+            duringRollouts?: boolean;
+            actions?: components["schemas"]["LogicAction"][];
+            endActions?: components["schemas"]["LogicAction"][];
+        };
+        LogicDelivery: {
+            /** Format: uuid */
+            userId: null | string;
+            person: string;
+            channel: string;
+            recipient: string;
+            as: null | string;
+            ok: boolean;
+        };
+        LogicDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: null | string;
+            enabled: boolean;
+            /** Format: int32 */
+            position: number;
+            mode: components["schemas"]["LogicMode"];
+            definition: components["schemas"]["LogicDefinition"];
+            names: components["schemas"]["LogicRefName"][];
+            /** Format: int32 */
+            openNow: number;
+            lastRun: null | components["schemas"]["LogicLastRun"];
+            /** Format: int32 */
+            runs24h: number;
+            problems: string[];
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName: null | string;
+            reactsTo: components["schemas"]["LogicBrief"][];
+            reactedBy: components["schemas"]["LogicBrief"][];
+        };
+        LogicEnabledRequest: {
+            enabled: boolean;
+        };
+        /** @enum {unknown} */
+        LogicIfNobody: "Warn" | "Fail" | "Nothing";
+        LogicLastRun: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["LogicRunState"];
+            /** Format: date-time */
+            at: string;
+        };
+        LogicListItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: null | string;
+            enabled: boolean;
+            /** Format: int32 */
+            position: number;
+            mode: components["schemas"]["LogicMode"];
+            definition: components["schemas"]["LogicDefinition"];
+            names: components["schemas"]["LogicRefName"][];
+            /** Format: int32 */
+            openNow: number;
+            lastRun: null | components["schemas"]["LogicLastRun"];
+            /** Format: int32 */
+            runs24h: number;
+            problems: string[];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName: null | string;
+        };
+        LogicLoungeAudience: {
+            /** Format: int32 */
+            users: number;
+            /** Format: int32 */
+            withoutMonitoringView: number;
+            closed: null | string;
+        };
+        LogicMessageMatch: {
+            mode: components["schemas"]["LogicMessageMode"];
+            text: string;
+        };
+        /** @enum {unknown} */
+        LogicMessageMode: "Contains" | "Matches";
+        /** @enum {unknown} */
+        LogicMode: "WhileItLasts" | "EachTime";
+        /** @enum {unknown} */
+        LogicNotified: "Any" | "NobodyReached" | "SomebodyReached";
+        LogicOpenRun: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: uuid */
+            logicId: string;
+            logicName: string;
+            /** Format: uuid */
+            sensorId: string;
+            /** Format: date-time */
+            since: string;
+        };
+        LogicOrderRequest: {
+            ids: string[];
+        };
+        LogicPickerBoard: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            enabled: boolean;
+            showsMessages: boolean;
+        };
+        LogicPickerItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            hint: null | string;
+        };
+        LogicPickers: {
+            people: components["schemas"]["NotificationPeople"];
+            responsibilities: components["schemas"]["LogicPickerItem"][];
+            boards: components["schemas"]["LogicPickerBoard"][];
+            checklists: components["schemas"]["LogicPickerItem"][];
+            hosts: components["schemas"]["LogicPickerItem"][];
+            /** Format: int32 */
+            messageMaxSeconds: number;
+            timeZone: string;
+        };
+        /** @enum {unknown} */
+        LogicPushoverPriority: "ByImportance" | "Low" | "Normal" | "High" | "Emergency";
+        /** @enum {unknown} */
+        LogicReferenceKind: "Sensor" | "Host" | "Board" | "User" | "Group" | "Responsibility" | "Checklist";
+        LogicRefName: {
+            kind: components["schemas"]["LogicReferenceKind"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            exists: boolean;
+            detail: null | string;
+        };
+        LogicRequest: {
+            name: string;
+            description: null | string;
+            enabled: boolean;
+            mode: components["schemas"]["LogicMode"];
+            definition: components["schemas"]["LogicDefinition"];
+            /** Format: date-time */
+            updatedAt?: null | string;
+        };
+        LogicRunEndRequest: {
+            endActions: boolean;
+        };
+        LogicRunItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            logicId: string;
+            logicName: string;
+            /** Format: uuid */
+            sensorId: string;
+            sensorName: string;
+            /** Format: uuid */
+            hostId: string;
+            hostName: string;
+            /** Format: uuid */
+            eventId: null | string;
+            /** Format: int32 */
+            eventCode: number;
+            eventMessage: null | string;
+            /** Format: date-time */
+            eventCreated: string;
+            state: components["schemas"]["LogicRunState"];
+            detail: null | string;
+            test: boolean;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            escalationStep: number;
+            chain: components["schemas"]["LogicBrief"][];
+            steps: components["schemas"]["LogicStepResult"][];
+            endSteps: components["schemas"]["LogicStepResult"][];
+        };
+        /** @enum {unknown} */
+        LogicRunState: "Waiting" | "Open" | "Done" | "Ended" | "EndedBeforeWait" | "Nobody" | "Failed" | "NotMet" | "Cooldown" | "Throttled" | "TooOld" | "Loop" | "TooDeep";
+        LogicScope: {
+            sensorIds?: string[];
+            hostIds?: string[];
+            everything?: boolean;
+            importanceAtLeast?: null | components["schemas"]["Importance"];
+            excludeSensorIds?: string[];
+        };
+        /** @enum {unknown} */
+        LogicSensorState: "Ok" | "Warning" | "Failure" | "NotOk";
+        LogicStatus: {
+            task: null | components["schemas"]["TaskStatus"];
+            notificationTask: null | components["schemas"]["TaskStatus"];
+            /** Format: uuid */
+            sensorId: null | string;
+            /** Format: int32 */
+            sensorCode: null | number;
+            sensorMessage: null | string;
+        };
+        /** @enum {unknown} */
+        LogicStepOutcome: "Done" | "Nobody" | "Failed" | "Skipped";
+        LogicStepPreview: {
+            /** Format: int32 */
+            index: number;
+            kind: components["schemas"]["LogicActionKind"];
+            possible: boolean;
+            summary: string;
+            title: null | string;
+            text: null | string;
+            deliveries: components["schemas"]["LogicDelivery"][];
+            boards: string[];
+        };
+        LogicStepResult: {
+            /** Format: int32 */
+            index?: number;
+            kind?: components["schemas"]["LogicActionKind"];
+            outcome?: components["schemas"]["LogicStepOutcome"];
+            detail?: string;
+            /** Format: date-time */
+            at?: string;
+            /** Format: int32 */
+            step?: number;
+            boardMessageIds?: string[];
+            deliveries?: components["schemas"]["LogicDelivery"][];
+            /** Format: int64 */
+            loungeMessageId?: null | number;
+            /** Format: uuid */
+            eventId?: null | string;
+            /** Format: int32 */
+            ticketId?: null | number;
+            /** Format: uuid */
+            checklistRunId?: null | string;
+            removed?: boolean;
+        };
+        LogicTemplate: {
+            key: string;
+            name: string;
+            description: string;
+            mode: components["schemas"]["LogicMode"];
+            definition: components["schemas"]["LogicDefinition"];
+        };
+        LogicTestCheck: {
+            part: string;
+            ok: boolean;
+            detail: string;
+        };
+        LogicTestEventItem: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            sensorId: string;
+            sensorName: string;
+            hostName: string;
+            /** Format: int32 */
+            code: number;
+            message: null | string;
+            /** Format: date-time */
+            created: string;
+        };
+        LogicTestEventsRequest: {
+            scope: components["schemas"]["LogicScope"];
+            /**
+             * Format: int32
+             * @default 50
+             */
+            limit: number;
+        };
+        LogicTestRequest: {
+            name: null | string;
+            mode: components["schemas"]["LogicMode"];
+            definition: components["schemas"]["LogicDefinition"];
+            /** Format: uuid */
+            logicId: null | string;
+            /** Format: uuid */
+            eventId: null | string;
+            sample: null | components["schemas"]["LogicTestSample"];
+            send: boolean;
+        };
+        LogicTestResult: {
+            matches: boolean;
+            checks: components["schemas"]["LogicTestCheck"][];
+            actions: components["schemas"]["LogicStepPreview"][];
+            endActions: components["schemas"]["LogicStepPreview"][];
+            /** Format: uuid */
+            runId: null | string;
+        };
+        LogicTestSample: {
+            /** Format: uuid */
+            sensorId: string;
+            /** Format: int32 */
+            code: number;
+            message: null | string;
+        };
+        /** @enum {unknown} */
+        LogicTimeWhen: "WorkingHours" | "OutsideWorkingHours" | "WorkingDay" | "ClosedDay" | "Window";
+        LogicTrigger: {
+            scope?: components["schemas"]["LogicScope"];
+            codes?: null | string;
+            codeKind?: components["schemas"]["LogicCodeKind"];
+            change?: components["schemas"]["LogicChange"];
+            message?: null | components["schemas"]["LogicMessageMatch"];
+            notified?: components["schemas"]["LogicNotified"];
+        };
+        LogicUsedBy: {
+            logics: components["schemas"]["LogicBrief"][];
+            open: components["schemas"]["LogicOpenRun"][];
+        };
+        LogicWho: {
+            kind?: components["schemas"]["LogicWhoKind"];
+            /** Format: uuid */
+            id?: null | string;
+            fallbacks?: boolean;
+            hours?: components["schemas"]["NotificationHours"];
+            /** Format: uuid */
+            standInUserId?: null | string;
+            /** Format: uuid */
+            standInGroupId?: null | string;
+            ifNobody?: components["schemas"]["LogicIfNobody"];
+        };
+        /** @enum {unknown} */
+        LogicWhoKind: "DayResponsible" | "Responsibility" | "Person" | "Group" | "Same";
+        LogicWhoPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            available: boolean;
+            why: null | string;
+        };
+        LogicWhoPreview: {
+            steps: components["schemas"]["LogicWhoStep"][];
+            now: string;
+            ifNot: null | string;
+        };
+        LogicWhoRequest: {
+            who: components["schemas"]["LogicWho"];
+            channel: components["schemas"]["LogicActionKind"];
+        };
+        LogicWhoStep: {
+            as: string;
+            people: components["schemas"]["LogicWhoPerson"][];
+            reached: boolean;
+        };
         LoginAlarmSettings: {
             level?: components["schemas"]["AlarmLevel"];
             successful?: boolean;
@@ -36389,6 +37578,16 @@ export interface components {
             /** Format: int32 */
             users: number;
             writers: string[];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            noticesToday: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            noticesTakenUpToday: number;
         };
         LoungeConvictionItem: {
             key: string;
@@ -36469,6 +37668,13 @@ export interface components {
             email: null | components["schemas"]["LoungeEmailItem"];
             /** @default false */
             important: boolean;
+            title?: null | string;
+            noticeKind?: null | components["schemas"]["BoardMessageKind"];
+            /** Format: uuid */
+            logicId?: null | string;
+            logicName?: null | string;
+            /** Format: uuid */
+            sensorId?: null | string;
         };
         LoungeMoveItem: {
             /** Format: date-time */
@@ -38147,10 +39353,7 @@ export interface components {
             /** Format: int32 */
             members: number;
         };
-        /**
-         * @default Always
-         * @enum {unknown}
-         */
+        /** @enum {unknown} */
         NotificationHours: "Always" | "WorkingHours";
         NotificationMatrix: {
             rules: components["schemas"]["NotificationRuleItem"][];
@@ -39196,6 +40399,15 @@ export interface components {
         };
         PagedOfLocationHistoryItem: {
             items: components["schemas"]["LocationHistoryItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
+        PagedOfLogicRunItem: {
+            items: components["schemas"]["LogicRunItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */

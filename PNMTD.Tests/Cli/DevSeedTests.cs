@@ -214,6 +214,18 @@ public sealed class DevSeedTests
         Assert.AreEqual(today, open.OccurrenceDate);
         Assert.IsTrue(await db.Users.AnyAsync(u => u.Id == open.AssigneeUserId && u.NormalizedUsername == "admin"));
         Assert.IsTrue(await db.ChecklistRunItems.AnyAsync(i => i.Outcome == Models.Db.ChecklistItemOutcome.Problem && i.Comment != null));
+        // Logic (docs/logic-plan.md §14, L6): U1, off, on ups-01's battery monitor and the NOC board, a definition the validator passes.
+        var logic = await db.Logics.AsNoTracking().SingleAsync();
+        Assert.AreEqual((PNMTD.Cli.DevSeedLogics.Name, false, Models.Db.LogicMode.WhileItLasts), (logic.Name, logic.Enabled, logic.Mode));
+        var definition = PNMTD.Logics.LogicQueries.Definition(logic.Definition);
+        var errors = new PNMTD.Api.ApiValidator();
+        PNMTD.Logics.LogicValidator.CheckDefinition(errors, logic.Mode, definition, PNMTD.Logics.LogicLimits.Default);
+        Assert.IsFalse(errors.HasErrors, "the seed's logic is valid");
+        Assert.AreEqual("471", definition.Trigger.Codes);
+        var references = await db.LogicReferences.AsNoTracking().Where(r => r.LogicId == logic.Id).ToListAsync();
+        Assert.IsTrue(references.Any(r => r.Kind == Models.Db.LogicReferenceKind.Sensor
+            && db.Sensors.Any(s => s.Id == r.TargetId && s.Name == "battery monitor" && s.Parent.Name == "ups-01")), "ups-01's battery monitor");
+        Assert.IsTrue(references.Any(r => r.Kind == Models.Db.LogicReferenceKind.Board && db.Boards.Any(b => b.Id == r.TargetId && b.Name == "NOC")), "the NOC board");
         // About twenty pages: statuses, one sensitive and one archived, revisions with notes, links, views over the last 30 days.
         Assert.IsGreaterThanOrEqualTo(20, await db.KbPages.CountAsync());
         Assert.AreEqual(1, await db.KbPages.CountAsync(p => p.Sensitive));

@@ -2,13 +2,13 @@
 
 What each part of PNMT does, a section per feature. The [README](../README.md) has the short list. Each section ends with
 where to read more: the setup in [deploy/README.md](../deploy/README.md), and the design with its decisions in a plan in
-`docs/`. The release notes ([docs/release-notes-1.30.md](release-notes-1.30.md) and older) say what came when.
+`docs/`. The release notes ([docs/release-notes-1.33.md](release-notes-1.33.md) and older) say what came when.
 
 **Contents**
 
 - [Monitoring](#monitoring): [sensors](#sensors), [advanced sensors](#advanced-sensors), [SSL certificates](#ssl-certificates),
   [DNS zones](#dns-zones), [e-mail input](#e-mail-input), [IoT nodes over UDP](#iot-nodes-over-udp),
-  [PNMT's own condition](#pnmts-own-condition), [notifications](#notifications)
+  [PNMT's own condition](#pnmts-own-condition), [notifications](#notifications), [logic](#logic)
 - [Servers and the network](#servers-and-the-network): [Windows servers](#windows-servers-and-pcs),
   [Linux servers](#linux-servers), [OS updates](#os-updates-on-linux-servers), [the SSH key manager](#the-ssh-key-manager),
   [the agents' versions](#the-agents-versions), [MikroTik routers](#mikrotik-routers), [the network map](#the-network-map)
@@ -132,6 +132,37 @@ The uplink check needs a remote endpoint. [examples/digitalocean_function.py](..
 
 More: [deploy/README.md](../deploy/README.md#notifications-to-people) ·
 [docs/notification-recipients-plan.md](notification-recipients-plan.md) · [docs/fix-run1-plan.md](fix-run1-plan.md) (§3)
+
+### Logic
+
+What PNMT does by itself when an event comes in, beyond notifying, under *Alerts → Logic*. A logic is *when → only if → then*,
+and *when it's over*. There can be many, each on or off, run in the page's order.
+
+- **After the notification rules:** the notification task hands each event over once it has decided every rule, so an alert never
+  waits for a logic. A board shows a logic's box within about 16 seconds of the event.
+- **When:** sensors, hosts or everything from an importance up, with exclusions; codes and ranges (`471, 473-479`) or a kind (not
+  OK, failure, warning); when it starts or every event; text in the message; and whether a notification rule reached anybody.
+- **Only if:** working hours, outside them, a closed day, weekdays and times; another sensor's state; *N times within M minutes*;
+  *at least N of these sensors* failing now.
+- **Then:**
+  - a box on chosen boards, withdrawn when it's over;
+  - a notice in the lounge, which the voices leave alone or may take up;
+  - Pushover or e-mail to the day's responsible, a responsibility's owner, a person or a group. **With *fallbacks* on**, the
+    plan's next steps and a stand-in are asked when nobody is available; with it off, only the first;
+  - a notification address or webhook, an event on a Simple sensor, acknowledging the sensor, a checklist run, a Redmine ticket.
+- **While it lasts** (the default): one problem is one box and one push. The sensor's next event that no longer matches closes it,
+  withdraws the box and tells the same people it's resolved. A wait (*only if it lasts 5 minutes*) keeps flapping quiet, and
+  escalation tells the next one in the chain every N minutes until someone acknowledges.
+- **Each time:** every match acts, with a cooldown.
+- **Chains:** an event a logic writes reaches other logics only with *pass through* on. A circle is refused when saving, a logic
+  never runs twice in one chain, and chains stop at three.
+- **Every run is kept,** with why: who got the push and as what, which condition didn't hold, why nobody was reached. *Test* runs
+  a logic against a past or a sample event without sending anything, or sends it for real with *[Test]*.
+- **Safe by default:** at most 30 runs an hour per logic, six lounge notices an hour, and the system sensor *Logic* warns (939)
+  when a logic reached nobody, failed, was throttled or looped. Saving a logic needs each of its actions' own rights.
+- **Read over MCP and by Cookie;** neither changes a logic.
+
+More: [docs/logic-plan.md](logic-plan.md)
 
 ---
 

@@ -218,6 +218,10 @@ const usd = (v: number) => `${v.toFixed(2)} USD`
               {{ st.scenesToday }} scenes, {{ st.messagesToday }} messages, {{ st.commentsToday }} comments,
               {{ st.emailsToday }} e-mails, {{ st.casesToday }} cases raised
             </dd>
+            <template v-if="st.noticesToday > 0">
+              <dt>Logic's notices</dt>
+              <dd>{{ st.noticesToday }} today, {{ st.noticesTakenUpToday }} taken up by Cookie and Seraph</dd>
+            </template>
             <dt>This month</dt>
             <dd>{{ usd(st.budget.spent) }} of {{ st.budget.limit > 0 ? usd(st.budget.limit) : 'no limit' }}</dd>
             <template v-if="st.nextAt && st.running">

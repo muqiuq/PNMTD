@@ -229,6 +229,13 @@ namespace PNMTD.Data
         public DbSet<ChecklistRunEntity> ChecklistRuns { get; set; }
         public DbSet<ChecklistRunItemEntity> ChecklistRunItems { get; set; }
         public DbSet<ChecklistSettingsEntity> ChecklistSettings { get; set; }
+
+        // Logic (docs/logic-plan.md §12): the logics, their references, the hand-overs, the runs and the events written with pass through.
+        public DbSet<LogicEntity> Logics { get; set; }
+        public DbSet<LogicReferenceEntity> LogicReferences { get; set; }
+        public DbSet<LogicHandoffEntity> LogicHandoffs { get; set; }
+        public DbSet<LogicRunEntity> LogicRuns { get; set; }
+        public DbSet<LogicEventOriginEntity> LogicEventOrigins { get; set; }
         // Boards (docs/boards-plan.md §11): monitoring dashboards for a wall, at /pnmt-board/<token>.
         public DbSet<BoardEntity> Boards { get; set; }
 
@@ -1294,6 +1301,38 @@ namespace PNMTD.Data
                 e.HasIndex(r => new { r.State, r.DueAt });
                 e.HasIndex(r => r.AssigneeUserId);
             });
+            // Logic (docs/logic-plan.md §12).
+            modelBuilder.Entity<LogicEntity>(e =>
+            {
+                e.HasIndex(l => l.NormalizedName).IsUnique();
+                e.HasIndex(l => l.Position);
+            });
+            modelBuilder.Entity<LogicReferenceEntity>(e =>
+            {
+                e.HasKey(r => new { r.LogicId, r.Kind, r.TargetId });
+                e.HasOne<LogicEntity>().WithMany().HasForeignKey(r => r.LogicId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(r => new { r.Kind, r.TargetId });
+            });
+            modelBuilder.Entity<LogicHandoffEntity>(e =>
+            {
+                e.HasIndex(h => h.EventId).IsUnique();
+                // The task's queue: the hand-overs not handled, oldest first.
+                e.HasIndex(h => h.Id).HasFilter("\"HandledAt\" IS NULL").HasDatabaseName("IX_logic_handoffs_pending");
+                e.HasIndex(h => h.HandedAt);
+            });
+            modelBuilder.Entity<LogicRunEntity>(e =>
+            {
+                e.HasOne<LogicEntity>().WithMany().HasForeignKey(r => r.LogicId).OnDelete(DeleteBehavior.Cascade);
+                // One run per logic and event (§7.3); tests sent for real are apart.
+                e.HasIndex(r => new { r.LogicId, r.EventId }).IsUnique().HasFilter("\"EventId\" IS NOT NULL AND NOT \"Test\"");
+                // One waiting or open run per logic and sensor (§4.4).
+                e.HasIndex(r => new { r.LogicId, r.SensorId }).IsUnique().HasFilter("\"State\" IN (0, 1) AND NOT \"Test\"")
+                    .HasDatabaseName("IX_logic_runs_open");
+                e.HasIndex(r => r.StartedAt);
+                e.HasIndex(r => new { r.SensorId, r.StartedAt });
+                e.HasIndex(r => r.DueAt).HasFilter("\"DueAt\" IS NOT NULL");
+            });
+            modelBuilder.Entity<LogicEventOriginEntity>(e => e.HasIndex(o => o.CreatedAt));
             modelBuilder.Entity<ChecklistRunItemEntity>(e =>
             {
                 e.HasOne<ChecklistRunEntity>().WithMany().HasForeignKey(i => i.RunId).OnDelete(DeleteBehavior.Cascade);
@@ -1553,6 +1592,9 @@ namespace PNMTD.Data
                 e.HasIndex(m => m.OnId);
                 e.HasIndex(m => new { m.UserId, m.At });
                 e.HasIndex(m => m.Kind).HasFilter("\"Kind\" = 'comment' AND \"TakenById\" IS NULL AND \"RefusedWhy\" IS NULL");
+                // A logic's notice (docs/logic-plan.md §4.7): its kind as text, as board messages keep theirs.
+                e.Property(m => m.NoticeKind).HasConversion<string>().HasMaxLength(20);
+                e.HasIndex(m => m.LogicRunId).HasFilter("\"LogicRunId\" IS NOT NULL");
             });
             modelBuilder.Entity<LoungeSceneEntity>().HasIndex(s => s.StartedAt);
             modelBuilder.Entity<LoungeStepEntity>(e =>

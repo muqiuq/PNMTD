@@ -81,6 +81,9 @@ public sealed class PlanSnapshot
 
     public AvailabilityTypeEntity? Type(Guid id) => typesById.GetValueOrDefault(id);
 
+    /// <summary>The members of a group the snapshot read (the global fallback group, the count columns' groups), whether they work or not.</summary>
+    public IReadOnlyList<Guid> MembersOf(Guid group) => members.GetValueOrDefault(group) ?? [];
+
     /// <summary>The person's default day: whether they usually work that weekday.</summary>
     public DefaultDay DefaultDay(Guid user, DateOnly day) =>
         (weeks.TryGetValue(user, out var week) ? week : global::PNMTD.Auth.People.StandardWeek).First(d => d.Day == day.DayOfWeek);

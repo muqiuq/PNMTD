@@ -56,6 +56,8 @@ export const levelOrder: Record<Area, readonly Level[]> = {
   Licenses: ['View', 'Details', 'Edit', 'Manage'],
   // docs/checklists-plan.md §10.1.
   Checklists: ['View', 'Run', 'Edit', 'Manage'],
+  // docs/logic-plan.md §9.1: saving a logic also needs each action's right.
+  Logic: ['View', 'Edit'],
 }
 
 /** Admin → Cookie: its Redmine tab is Redmine: Manage's, every other tab Cookie: Manage's. */

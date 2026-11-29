@@ -15,6 +15,7 @@ public sealed class KeyValueService(PnmtdDbContext db)
         [Key(KeyValueKeyEnums.LAST_HEARTBEAT_TASK_RUN)] = "When the heartbeat check last ran.",
         [Key(KeyValueKeyEnums.NUM_OF_HEARTBEAT_SENSORS_PROCESSED)] = "Heartbeat sensors the last heartbeat check looked at.",
         [Key(KeyValueKeyEnums.LAST_NOTIFICATION_TASK_RUN)] = "When the notification task last ran.",
+        [Key(KeyValueKeyEnums.LAST_LOGIC_TASK_RUN)] = "When the logic task last ran (docs/logic-plan.md §7.1).",
         [Key(KeyValueKeyEnums.LAST_PING_TASK_RUN)] = "When the ping check last ran.",
         [Key(KeyValueKeyEnums.NUM_OF_SUCCESSFULL_PINGS)] = "Successful pings in the last ping check.",
         [Key(KeyValueKeyEnums.NUM_OF_FAILED_PINGS)] = "Failed pings in the last ping check.",

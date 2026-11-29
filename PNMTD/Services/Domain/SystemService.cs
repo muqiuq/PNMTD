@@ -54,6 +54,8 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
             c => c.GetValue("Mikrotik:Enabled", true) && c.GetValue("NetworkMap:Enabled", true)),
         // docs/licences-plan.md §5.5: every minute, only while Licenses__Enabled is on (off otherwise, §13.2).
         new("Licence checks", KeyValueKeyEnums.LAST_LICENSE_EVALUATION, 60, Licenses.LicenseSetup.Enabled),
+        // docs/logic-plan.md §7.1: the logic task every Logic:IntervalSeconds (5), nudged by the notification task's hand-overs.
+        new("Logic", KeyValueKeyEnums.LAST_LOGIC_TASK_RUN, 5, _ => true),
     ];
 
     public static bool MailboxConfigured(IConfiguration c) =>
@@ -209,6 +211,8 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
         new(PNMTStatusCodes.OS_ADVISORIES_FAILING, "OS_ADVISORIES_FAILING", false, "The OS updates' high-risk check is partly blind: a source wasn't fetched for hours, or one of its roles (what an update fixes, how dangerous a CVE is) has no working source."),
         new(PNMTStatusCodes.ROLLOUT_STOPPED, "ROLLOUT_STOPPED", false, "A rollout stopped after failures (docs/fix-run1-plan.md §8.4.2); the message names it, its kind and the servers that failed, until a person retries them or marks it handled."),
         new(PNMTStatusCodes.ROLLOUT_PAUSED, "ROLLOUT_PAUSED", false, "A rollout paused by itself, after a failure or a changed agent version, and waits for a person to resume or stop it (a warning)."),
+        new(PNMTStatusCodes.LOGIC_FAILED, "LOGIC_FAILED", false, "The system sensor Logic (docs/logic-plan.md §7.5): a logic whose 'if nobody is available' is 'fail' reached nobody, or its run had another problem; the message names the logics and what went wrong."),
+        new(PNMTStatusCodes.LOGIC_WARNING, "LOGIC_WARNING", false, "The system sensor Logic (docs/logic-plan.md §7.5): a logic's run reached nobody, an action failed, a logic was throttled, a chain looped or went too deep, or hand-overs were too old (a warning)."),
         new(PNMTStatusCodes.DIAGNOSTICS_FAILED, "DIAGNOSTICS_FAILED", false, "At least one check of a diagnostics set failed; the message names them."),
         new(PNMTStatusCodes.CONNECTORS_REFUSED, "CONNECTORS_REFUSED", false, "A 3rd Party Connector's call was refused in a way that may mean a leaked key: a valid key from outside its caller's networks, a refusal by the review, or an address blocked for failed keys."),
         new(PNMTStatusCodes.SSL_ABOUT_TO_EXPIRE, "SSL_ABOUT_TO_EXPIRE", false, "An SSL certificate, or an intermediate of its chain, expires within the sensor's warning days."),

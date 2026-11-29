@@ -1,9 +1,7 @@
-using Microsoft.EntityFrameworkCore;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Availability;
 using PNMTD.Data;
 using PNMTD.Models.Db;
-using PNMTD.Responsibilities;
 
 namespace PNMTD.Checklists;
 
@@ -14,119 +12,49 @@ namespace PNMTD.Checklists;
 public sealed record ChecklistStep(IReadOnlyList<Guid> Users, string As, Guid? GroupId, string? Name);
 
 /// <summary>
-/// Who fills an assignment's runs and who is next (docs/checklists-plan.md §6.1), read once for a set of assignments: the people's names
-/// and whether they are active, the groups' members, the responsibilities and the global responsible and deputy. The first step of
-/// <see cref="Chain"/> is the run's assignee; the later ones are escalated to, one at a time (§7.1); the stand-in comes last. Empty:
-/// nobody, or anyone with <i>Checklists: Run</i>.
+/// Who fills an assignment's runs and who is next (docs/checklists-plan.md §6.1), read once for a set of assignments: the shared
+/// <see cref="PeopleChain"/> (docs/logic-plan.md §5.3) with the assignments as its whos. The first step of <see cref="Chain"/> is the run's
+/// assignee; the later ones are escalated to, one at a time (§7.1); the stand-in comes last. Empty: nobody, or anyone with
+/// <i>Checklists: Run</i>.
 /// </summary>
 public sealed class ChecklistAssignees
 {
-    private readonly Dictionary<Guid, (string Name, bool Active)> users;
-    private readonly Dictionary<Guid, (string Name, List<Guid> Members)> groups;
-    private readonly Dictionary<Guid, ResponsibilityEntity> responsibilities;
-    private readonly ResponsibilitySettingsEntity? global;
-    private readonly AvailabilitySettings settings;
+    private readonly PeopleChain people;
 
-    private ChecklistAssignees(Dictionary<Guid, (string, bool)> users, Dictionary<Guid, (string, List<Guid>)> groups,
-        Dictionary<Guid, ResponsibilityEntity> responsibilities, ResponsibilitySettingsEntity? global, AvailabilitySettings settings)
+    private ChecklistAssignees(PeopleChain people)
     {
-        this.users = users;
-        this.groups = groups;
-        this.responsibilities = responsibilities;
-        this.global = global;
-        this.settings = settings;
+        this.people = people;
     }
 
     /// <summary>The groups' members whose weeks a plan snapshot should read (<see cref="AvailabilityPlan.ReadAsync"/>'s <c>alsoUsers</c>).</summary>
-    public IEnumerable<Guid> Members => groups.Values.SelectMany(g => g.Members).Distinct();
+    public IEnumerable<Guid> Members => people.Members;
 
     public static async Task<ChecklistAssignees> LoadAsync(PnmtdDbContext db, IReadOnlyCollection<ChecklistAssignmentEntity> assignments,
-        AvailabilitySettings settings, CancellationToken ct)
+        AvailabilitySettings settings, CancellationToken ct) =>
+        new(await PeopleChain.LoadAsync(db, assignments.Select(WhoOf).OfType<PeopleWho>().ToList(), settings, ct));
+
+    /// <summary>The assignment as the shared chain's who; null for <i>anyone</i>.</summary>
+    public static PeopleWho? WhoOf(ChecklistAssignmentEntity a)
     {
-        var groupIds = assignments.Where(a => a.Assignee == ChecklistAssignee.Group && a.AssigneeId != null).Select(a => a.AssigneeId!.Value)
-            .Concat(assignments.Where(a => a.StandInGroupId != null).Select(a => a.StandInGroupId!.Value))
-            .Concat(settings.GlobalFallbackGroupId is { } g ? [g] : []).Distinct().ToList();
-        var groupNames = await db.Groups.AsNoTracking().Where(x => groupIds.Contains(x.Id)).Select(x => new { x.Id, x.Name }).ToListAsync(ct);
-        var members = (await db.UserGroups.AsNoTracking().Where(m => groupIds.Contains(m.GroupId)).Select(m => new { m.GroupId, m.UserId }).ToListAsync(ct))
-            .ToLookup(m => m.GroupId, m => m.UserId);
-        var responsibilityIds = assignments.Where(a => a.Assignee == ChecklistAssignee.Responsibility && a.AssigneeId != null).Select(a => a.AssigneeId!.Value)
-            .Distinct().ToList();
-        var responsibilities = await db.Responsibilities.AsNoTracking().Where(r => responsibilityIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
-        var global = responsibilityIds.Count > 0 ? await db.ResponsibilitySettings.AsNoTracking().FirstOrDefaultAsync(ct) : null;
-        // Everyone: the plan's people come and go with the days, and names are cheap.
-        var users = await db.Users.AsNoTracking().Select(u => new { u.Id, u.DisplayName, u.IsActive }).ToDictionaryAsync(u => u.Id, u => (u.DisplayName, u.IsActive), ct);
-        return new ChecklistAssignees(users, groupNames.ToDictionary(x => x.Id, x => (x.Name, members[x.Id].ToList())), responsibilities, global, settings);
+        PeopleKind? kind = a.Assignee switch
+        {
+            ChecklistAssignee.DayResponsible => PeopleKind.DayResponsible,
+            ChecklistAssignee.Responsibility => PeopleKind.Responsibility,
+            ChecklistAssignee.Person => PeopleKind.Person,
+            ChecklistAssignee.Group => PeopleKind.Group,
+            _ => null,
+        };
+        return kind is { } k ? new PeopleWho(k, a.AssigneeId, a.StandInUserId, a.StandInGroupId) : null;
     }
 
-    public string? NameOf(Guid user) => users.TryGetValue(user, out var u) ? u.Name : null;
+    public string? NameOf(Guid user) => people.NameOf(user);
 
-    public string? GroupName(Guid group) => groups.TryGetValue(group, out var g) ? g.Name : null;
-
-    private bool Active(Guid user) => users.TryGetValue(user, out var u) && u.Active;
+    public string? GroupName(Guid group) => people.GroupName(group);
 
     /// <summary>The chain for <paramref name="day"/> (§6.1), each person once, the inactive left out, the stand-in last.</summary>
-    public IReadOnlyList<ChecklistStep> Chain(ChecklistAssignmentEntity a, DateOnly day, PlanSnapshot plan)
-    {
-        var steps = new List<ChecklistStep>();
-        var seen = new HashSet<Guid>();
-        void Add(IEnumerable<Guid> people, string As, Guid? group = null)
-        {
-            var who = people.Where(p => Active(p) && seen.Add(p)).ToList();
-            if (who.Count > 0)
-            {
-                var name = group is { } g ? GroupName(g) : who.Count == 1 ? NameOf(who[0]) : $"{who.Count} people";
-                steps.Add(new ChecklistStep(who, As, group, name));
-            }
-        }
-        switch (a.Assignee)
-        {
-            case ChecklistAssignee.DayResponsible:
-                // The plan's chain (§6.1): only who works that day; nobody on a closed day.
-                foreach (var step in plan.ChainOn(day))
-                {
-                    var group = step.As == "global fallback" && settings.GlobalFallbackGroupId is { } g
-                        && !(settings.GlobalFallbackUserId is { } u && step.UserIds is [var only] && only == u) ? g : (Guid?)null;
-                    Add(step.UserIds, step.As, group);
-                }
-                break;
-            case ChecklistAssignee.Responsibility when a.AssigneeId is { } rid && responsibilities.TryGetValue(rid, out var r):
-                foreach (var step in EscalationOrder.Of(Person(r.ResponsibleId), Person(r.DeputyId), Person(global?.GlobalResponsibleId),
-                    Person(global?.GlobalDeputyId)))
-                {
-                    Add([step.Person.Id], Role(step.Role));
-                }
-                break;
-            case ChecklistAssignee.Person when a.AssigneeId is { } person:
-                Add([person], "person");
-                break;
-            case ChecklistAssignee.Group when a.AssigneeId is { } gid && groups.TryGetValue(gid, out var members):
-                // Any member who works that day; on a closed day (also on closed days) any member.
-                Add(plan.Closed(day) ? members.Members : members.Members.Where(m => plan.Works(m, day)), "member", gid);
-                break;
-            case ChecklistAssignee.Anyone:
-                return [];
-        }
-        if (a.StandInUserId is { } standIn)
-        {
-            Add([standIn], "stand-in");
-        }
-        else if (a.StandInGroupId is { } standInGroup && groups.TryGetValue(standInGroup, out var standIns))
-        {
-            Add(standIns.Members, "stand-in", standInGroup);
-        }
-        return steps;
-    }
-
-    private ResponsibilityPerson? Person(Guid? id) =>
-        id is { } u && users.TryGetValue(u, out var p) ? new ResponsibilityPerson(u, p.Name, p.Active) : null;
-
-    private static string Role(ResponsibilityRole role) => role switch
-    {
-        ResponsibilityRole.Responsible => "responsible",
-        ResponsibilityRole.Deputy => "deputy",
-        ResponsibilityRole.GlobalResponsible => "global responsible",
-        _ => "global deputy",
-    };
+    public IReadOnlyList<ChecklistStep> Chain(ChecklistAssignmentEntity a, DateOnly day, PlanSnapshot plan) =>
+        WhoOf(a) is not { } who ? [] : people.Chain(who, day, plan).Select(step => new ChecklistStep(step.Users, step.As, step.GroupId,
+            step.GroupId is { } g ? GroupName(g) : step.Users.Count == 1 ? NameOf(step.Users[0]) : $"{step.Users.Count} people")).ToList();
 
     /// <summary>The run's assignee from the chain's first step (§6.1); nobody when it is empty (anyone with <i>Run</i> may fill it).</summary>
     public static void Assign(ChecklistRunEntity run, IReadOnlyList<ChecklistStep> chain, ChecklistAssignee kind)

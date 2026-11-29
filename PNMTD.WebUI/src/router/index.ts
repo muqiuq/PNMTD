@@ -282,6 +282,26 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/notifications/NotificationsView.vue'),
     meta: { title: 'Notifications', right: ['Monitoring', 'View'] },
   },
+  // Alerts → Logic (docs/logic-plan.md §8): the logics and every run; the editor and a logic's runs. Static paths before the id.
+  {
+    path: '/logic/:tab(runs)?',
+    name: 'logic',
+    component: () => import('@/views/logic/LogicView.vue'),
+    meta: { title: 'Logic', right: ['Logic', 'View'] },
+  },
+  {
+    path: '/logic/new',
+    name: 'logic-new',
+    component: () => import('@/views/logic/LogicEditView.vue'),
+    meta: { title: 'New logic', right: ['Logic', 'Edit'] },
+  },
+  {
+    path: `/logic/:id(${uuid})/:tab(runs)?`,
+    name: 'logic-edit',
+    component: () => import('@/views/logic/LogicEditView.vue'),
+    props: (to) => ({ id: String(to.params.id) }),
+    meta: { title: 'Logic', right: ['Logic', 'View'] },
+  },
   {
     path: '/uplink',
     name: 'uplink',

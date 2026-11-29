@@ -945,6 +945,11 @@ The lounge is worth reading after L2. Each later step makes it better, and none 
 
 ## 20. As built
 
+**Logic posts notices here** (since 1.33, docs/logic-plan.md §4.7): `From = "logic"`, `Kind = "notice"`, a card with the logic's name,
+and its end line under it. The voices leave a notice alone unless the logic's action says *may take it up*; then it reaches a voice once,
+after Jev's screening, like a comment. This plan's *Not in scope* stays true for the voices themselves.
+
+
 Where the build differs from the plan above, and why.
 
 - **The rhythm aims at 95% of the setting** (`LoungePacing.Aim`). Aimed at the ceiling itself, the hourly cap bound half the time, and each wait

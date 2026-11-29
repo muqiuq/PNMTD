@@ -443,6 +443,17 @@ public static class AuditEvents
     public const string ChecklistAssignmentRemoved = "ChecklistAssignmentRemoved";
     public const string ChecklistOccurrenceSkipped = "ChecklistOccurrenceSkipped";
     public const string ChecklistSettingsChanged = "ChecklistSettingsChanged";
+
+    // Logic (docs/logic-plan.md §9.2): logics created, changed, switched, reordered, duplicated and deleted; a test sent for real; an open
+    // run ended by hand. What the actions do is on record where it already is (board messages, the outbound log, the lounge).
+    public const string LogicCreated = "LogicCreated";
+    public const string LogicChanged = "LogicChanged";
+    public const string LogicSwitched = "LogicSwitched";
+    public const string LogicDuplicated = "LogicDuplicated";
+    public const string LogicDeleted = "LogicDeleted";
+    public const string LogicsReordered = "LogicsReordered";
+    public const string LogicTestSent = "LogicTestSent";
+    public const string LogicRunEnded = "LogicRunEnded";
 }
 
 /// <summary>What an entry is about: its category on the page and in the filter (docs/audit-redmine-zabbix-plan.md §3.2).</summary>
@@ -450,7 +461,7 @@ public enum AuditCategory
 {
     Auth, Users, Hosts, Sensors, Notifications, Locations, Knowledge, Files, Udp, Mikrotik, WireGuard, Agents, SshKeys,
     Diagnostics, Dns, Mail, Ai, Decisions, System, Redmine, Zabbix, Cookie, Availability, Mcp, Certificates, Connectors, Network,
-    Responsibilities, Boards, Licenses, Checklists,
+    Responsibilities, Boards, Licenses, Checklists, Logic,
 }
 
 /// <summary>The colour of an event's tag.</summary>
@@ -511,6 +522,8 @@ public static class AuditTargets
     public const string LicenseCategory = "LicenseCategory";
     public const string Rollout = "Rollout";
     public const string Checklist = "Checklist";
+    public const string Logic = "Logic";
+    public const string LogicRun = "LogicRun";
     public const string ChecklistRun = "ChecklistRun";
 }
 
@@ -701,6 +714,10 @@ public static class AuditCatalog
             AuditEvents.ChecklistRunReopened, AuditEvents.ChecklistRunCancelled, AuditEvents.ChecklistRunDeleted, AuditEvents.ChecklistRunFileAdded,
             AuditEvents.ChecklistRunFileRemoved);
         Add(AuditCategory.Checklists, null, AuditEvents.ChecklistSettingsChanged);
+        Add(AuditCategory.Logic, AuditTargets.Logic, AuditEvents.LogicCreated, AuditEvents.LogicChanged, AuditEvents.LogicSwitched,
+            AuditEvents.LogicDuplicated, AuditEvents.LogicDeleted, AuditEvents.LogicTestSent);
+        Add(AuditCategory.Logic, null, AuditEvents.LogicsReordered);
+        Add(AuditCategory.Logic, AuditTargets.LogicRun, AuditEvents.LogicRunEnded);
     }
 
     public static IReadOnlyList<AuditEventInfo> All => Entries;

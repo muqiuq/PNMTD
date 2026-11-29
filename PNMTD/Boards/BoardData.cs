@@ -514,9 +514,12 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
             .Select(m =>
             {
                 var person = m.From == "person";
-                var name = person ? read.Person(m.Author) : m.Author;
+                // A logic's notice (docs/logic-plan.md §4.7) under its logic's name, with its title; its end line as the text alone.
+                var notice = m.From == LoungeNotices.Source;
+                var name = person ? read.Person(m.Author) : notice ? $"Logic · {m.LogicName}" : m.Author;
+                var text = notice && m.OnId is null && !string.IsNullOrWhiteSpace(m.Title) ? $"{m.Title} — {m.Text}" : m.Text;
                 return new BoardLoungeLine(m.Id, Clock.AsUtc(m.At), m.From, m.Kind, name, person && read.People == BoardPeople.Hidden ? null : m.AuthorColor,
-                    person ? read.People switch { BoardPeople.Names => m.AuthorCode, BoardPeople.Initials => name, _ => null } : m.AuthorCode, m.Text, m.OnId,
+                    person ? read.People switch { BoardPeople.Names => m.AuthorCode, BoardPeople.Initials => name, _ => null } : m.AuthorCode, text, m.OnId,
                     m.Important);
             }).ToList();
         return Ok(e) with { Lounge = new BoardLounge(lines, room.State.Speaking, room.CookieName) };

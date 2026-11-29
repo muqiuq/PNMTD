@@ -108,6 +108,11 @@ internal static class DevSeedCommand
         {
             Console.WriteLine(DevSeedBoards.Seed(boardsDb, settings, Clock.UtcNow));
         }
+        // Logic (docs/logic-plan.md §14, L6): U1 on ups-01 and the NOC board, off; after the boards.
+        using (var logicsDb = database())
+        {
+            Console.WriteLine(DevSeedLogics.Seed(logicsDb, Clock.UtcNow));
+        }
         // Licences & services (docs/licences-plan.md §16, L7): only with Licenses__Enabled=true, as dev.env has it.
         using (var licensesDb = database())
         {

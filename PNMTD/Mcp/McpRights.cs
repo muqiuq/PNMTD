@@ -36,6 +36,8 @@ public static class McpRights
         [Area.Licenses] = Level.View,
         // docs/checklists-plan.md §9: reading, and changing checklists and assignments (Edit); never Run: no token answers a run.
         [Area.Checklists] = Level.Edit,
+        // docs/logic-plan.md §10: reading logics and their runs; creating, changing, switching, testing and ending them stay in the UI.
+        [Area.Logic] = Level.View,
     };
 
     /// <summary>
@@ -58,6 +60,7 @@ public static class McpRights
         [Area.Boards] = Level.View,
         [Area.Licenses] = Level.View,
         [Area.Checklists] = Level.View,
+        [Area.Logic] = Level.View,
     };
 
     public static UserRights For(UserRights user, McpTokenKind kind)

@@ -12,6 +12,7 @@ import { themeName, themes } from '@/boards/themes/registry'
 import { kindNames, kindOrder, type BoardMessageKind, type ShownMessage } from '@/boards/messages'
 import { lookTime } from '@/boards/time'
 import type { BoardLook } from '@/boards/types'
+import LogicUsedByPanel from '@/views/logic/LogicUsedByPanel.vue'
 import ThemePicker from './ThemePicker.vue'
 import { dateFormats, dateLanguages, timeFormats } from './timeOptions'
 
@@ -19,7 +20,7 @@ import { dateFormats, dateLanguages, timeFormats } from './timeOptions'
  * Look (docs/boards-plan.md §6.2, §9): the theme, fit to window, the text size, how often the board polls, how it names people, and
  * motion; the time and the date (docs/board-messages-plan.md §9.1, §9.2).
  */
-const props = defineProps<{ manage: boolean; zone?: string | null }>()
+const props = defineProps<{ manage: boolean; zone?: string | null; boardId?: string }>()
 const look = defineModel<BoardLook>('look', { required: true })
 const refresh = defineModel<number>('refresh', { required: true })
 const emit = defineEmits<{ tryTheme: [id: string | null]; previewMessage: [message: ShownMessage | null] }>()
@@ -165,6 +166,8 @@ const formats = computed(() =>
     <small class="field-hint"
       >From Admin → Debug, and from Cookie where it may. Off: the board isn't offered as a target.</small
     >
+    <!-- The logics that send to it (docs/logic-plan.md §8.5), only with Logic: View. -->
+    <LogicUsedByPanel v-if="boardId" :id="boardId" kind="Board" bare />
     <div v-if="look.messages ?? true" class="field">
       <label>Message box</label>
       <SelectButton

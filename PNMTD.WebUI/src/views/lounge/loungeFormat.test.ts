@@ -62,6 +62,19 @@ describe('flow', () => {
     expect(entries[1]!.day).toBeNull()
   })
 
+  it("puts a logic notice's end line under its card, apart from the comments", () => {
+    const entries = flow([
+      line(1, { from: 'logic', kind: 'notice', title: 'UPS' }),
+      line(2, { from: 'person', kind: 'comment', onId: 1 }),
+      line(3, { from: 'logic', kind: 'notice', onId: 1, text: 'OK again after 41 min' }),
+      line(4, { from: 'logic', kind: 'notice', onId: 77, text: 'Its card is not loaded' }),
+    ])
+    expect(entries.map((e) => e.message.id)).toEqual([1, 4])
+    expect(entries[0]!.ends.map((c) => c.id)).toEqual([3])
+    expect(entries[0]!.comments.map((c) => c.id)).toEqual([2])
+    expect(entries[1]!.ends).toEqual([])
+  })
+
   it('starts a new day with its date', () => {
     const entries = flow([line(1, { at: '2026-11-19T12:00:00Z' }), line(2, { at: '2026-11-20T12:00:00Z' })])
     expect(entries.every((e) => e.day)).toBe(true)
@@ -100,6 +113,8 @@ describe('words', () => {
     expect(commentable(line(2, { kind: 'comment' }))).toBe(false)
     expect(commentable(line(3, { removed: true }))).toBe(false)
     expect(commentable(line(4, { from: 'system' }))).toBe(false)
+    expect(commentable(line(5, { from: 'logic', kind: 'notice' }))).toBe(true)
+    expect(commentable(line(6, { from: 'logic', kind: 'notice', onId: 5 }))).toBe(false)
   })
 
   it('names the state, and who is typing', () => {

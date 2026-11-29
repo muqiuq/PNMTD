@@ -36,6 +36,8 @@ Each feature in detail: **[docs/features.md](docs/features.md)**.
   firmware updates.
 - **[Notifications](docs/features.md#notifications)** by e-mail, Pushover or webhook, to an address, a user, a group, or the
   day's responsible.
+- **[Logic](docs/features.md#logic):** when a sensor sends a code, a box on a board, a push to the day's responsible (with or
+  without the fallbacks), a notice in the lounge, a ticket or a checklist run, and the all-clear when it's over.
 
 ### 🖥️ Servers and the network
 

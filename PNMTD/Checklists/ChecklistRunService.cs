@@ -13,6 +13,12 @@ using PNMTD.Services.Domain;
 namespace PNMTD.Checklists;
 
 /// <summary>
+/// Whom a run PNMT starts by itself is for (<see cref="ChecklistRunService.OpenForAsync"/>): a person or a group, with a name and as what
+/// (all null: nobody), when it is due, the host it is about, and who started it, for the audit log ("Logic «UPS on battery»").
+/// </summary>
+public sealed record ChecklistRunFor(Guid? UserId, Guid? GroupId, string? Name, string? As, DateTime? DueAt, Guid? HostId, string By, AuditWho Who);
+
+/// <summary>
 /// Runs (docs/checklists-plan.md §5): started when needed, filled item by item (each change saved at once, with who and when, by
 /// several people at a time), completed with the handover note, cancelled, reopened and deleted; their photos and files. Who may do
 /// what is <see cref="ChecklistAccess"/>'s. Each change of a run's state tells every <see cref="IChecklistRunObserver"/> in one database
@@ -64,6 +70,41 @@ public sealed class ChecklistRunService(PnmtdDbContext db, ChecklistQueries quer
         await SaveObservedAsync(run, ct);
         return await queries.RunDetailAsync(run, User, ct);
     }
+
+    /// <summary>
+    /// A run started by PNMT itself, outside a request (a logic's action, docs/logic-plan.md §4.3): open and not started yet, for the
+    /// person or group the caller resolved (nobody when it found none), due when it says, on the checklist's current revision, for a host if
+    /// given. In the audit log as <see cref="AuditEvents.ChecklistRunStarted"/> in <see cref="ChecklistRunFor.Who"/>'s name. 404 for a
+    /// checklist that doesn't exist; 409 <c>archived</c>, 409 <c>no_items</c> as <see cref="StartAsync"/>.
+    /// </summary>
+    public async Task<ChecklistRunEntity> OpenForAsync(Guid checklistId, ChecklistRunFor @for, CancellationToken ct)
+    {
+        var c = await db.Checklists.AsNoTracking().SingleOrDefaultAsync(x => x.Id == checklistId, ct) ?? throw ApiException.NotFound("Checklist");
+        if (c.ArchivedAt is not null)
+        {
+            throw ApiException.Conflict(ChecklistErrors.Archived, $"{c.Name} is archived.");
+        }
+        var content = await queries.CurrentContentAsync(c, ct);
+        if (c.CurrentRevisionId is not { } revision || content.Items.Count == 0)
+        {
+            throw ApiException.Conflict(ChecklistErrors.NoItems, $"{c.Name} has no items yet.");
+        }
+        var now = Clock.UtcNow;
+        var run = new ChecklistRunEntity
+        {
+            Id = Guid.NewGuid(), ChecklistId = c.Id, RevisionId = revision, State = ChecklistRunState.Open, OpensAt = now, DueAt = @for.DueAt,
+            AssigneeUserId = @for.UserId, AssigneeGroupId = @for.GroupId, AssigneeName = @for.Name is { } n ? Cut(n, 200) : null,
+            AssigneeAs = @for.As is { } a ? Cut(a, 40) : null, HostId = @for.HostId, CreatedAt = now, UpdatedAt = now,
+        };
+        db.ChecklistRuns.Add(run);
+        AuditLog.Record(db, AuditEvents.ChecklistRunStarted,
+            $"{ChecklistRuns.Title(c.Name, run)} started by {@for.By} (revision {c.RevisionNumber}), for {@for.Name ?? "nobody"}"
+            + (@for.DueAt is { } due ? $", due {Clock.ToLocal(due):HH:mm}" : ""), @for.Who, Target(c.Name, run));
+        await SaveObservedAsync(run, ct);
+        return run;
+    }
+
+    private static string Cut(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 
     /// <summary>
     /// One item filled in, changed or cleared (§5.2), by the run's assignee or someone with Run: saved at once with who and when. The

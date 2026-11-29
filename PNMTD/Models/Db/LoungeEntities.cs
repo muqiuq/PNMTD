@@ -20,11 +20,14 @@ public class LoungeMessageEntity
 
     public DateTime At { get; set; }
 
-    /// <summary>cookie, seraph, person or system.</summary>
+    /// <summary>cookie, seraph, person, system, or logic (a logic's notice, docs/logic-plan.md §4.7).</summary>
     [MaxLength(16)]
     public string From { get; set; } = "cookie";
 
-    /// <summary>A person's: message (the voices answer it) or comment (they take it up, §9.3). The voices' and the room's are messages.</summary>
+    /// <summary>
+    /// A person's: message (the voices answer it) or comment (they take it up, §9.3). The voices' and the room's are messages. A logic's is
+    /// notice (docs/logic-plan.md §4.7), and its end line, with <see cref="OnId"/> the notice, too.
+    /// </summary>
     [MaxLength(16)]
     public string Kind { get; set; } = "message";
 
@@ -73,6 +76,25 @@ public class LoungeMessageEntity
 
     [MaxLength(200)]
     public string? DeletedBy { get; set; }
+
+    // A logic's notice (docs/logic-plan.md §4.7, §12): its title and kind, the logic and run, the sensor, and whether the voices may take it up.
+
+    [MaxLength(100)]
+    public string? Title { get; set; }
+
+    public PNMTD.Api.V1.Contracts.BoardMessageKind? NoticeKind { get; set; }
+
+    public Guid? LogicId { get; set; }
+
+    [MaxLength(100)]
+    public string? LogicName { get; set; }
+
+    public Guid? LogicRunId { get; set; }
+
+    public Guid? SensorId { get; set; }
+
+    /// <summary><i>May take it up</i>: given to a voice once, as a comment is (<see cref="TakenById"/>).</summary>
+    public bool ForVoices { get; set; }
 }
 
 /// <summary>A scene of the lounge, or a night (docs/lounge-plan.md §5.2, §7.3, §12): what it was about, who opened it, what it cost.</summary>

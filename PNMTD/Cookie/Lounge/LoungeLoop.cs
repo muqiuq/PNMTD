@@ -35,7 +35,8 @@ public static class LoungeAccess
 /// </summary>
 public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSignals signals, CookieSettings settings, IOptionsMonitor<CookieOptions> options,
     IOptionsMonitor<AiOptions> ai, CookieModel model, Seraph seraph, CookieRound round, LoungeVoice voice, LoungeNight night, LoungeGround ground,
-    PrivacyFilter privacy, DecisionClient guard, PNMTD.Availability.AvailabilityPlan plan, ILogger<LoungeLoop> logger) : BackgroundService
+    PrivacyFilter privacy, DecisionClient guard, PNMTD.Availability.AvailabilityPlan plan, IOptionsMonitor<PNMTD.Logics.LogicOptions> logic,
+    ILogger<LoungeLoop> logger) : BackgroundService
 {
     public const int MaxFailures = 3;
     public static readonly TimeSpan FailurePause = TimeSpan.FromMinutes(30);
@@ -252,6 +253,8 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
         var eveningHeld = period is { } p && await db.LoungeScenes.AsNoTracking().AnyAsync(x => x.Kind == "evening" && x.StartedAt >= p.Start, ct);
         var talked = runtime.AwakeSince is { } since
             && await db.LoungeMessages.AsNoTracking().AnyAsync(m => (m.From == LoungeVoices.Cookie || m.From == LoungeVoices.Seraph) && m.At >= since, ct);
+        // People's only: a logic's notice (From "logic") never waits for an answer, never brings a scene forward and never wakes the lounge
+        // (docs/logic-plan.md §4.7); it waits for the next message while awake.
         var waiting = await db.LoungeMessages.AsNoTracking().Where(m => m.From == "person" && m.Kind == "message" && !m.Answered && m.RefusedWhy == null && m.DeletedAt == null)
             .MinAsync(m => (DateTime?)m.At, ct);
         var comment = await db.LoungeMessages.AsNoTracking().Where(m => m.From == "person" && m.Kind == "comment" && m.TakenById == null && m.RefusedWhy == null
@@ -401,6 +404,10 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
                 : scene.Messages == 0 || lastSpeaker is null ? scene.Opener : LoungeVoices.Other(lastSpeaker);
             var other = LoungeVoice.Name(LoungeVoices.Other(who), cookieName);
             var comments = await WaitingCommentsAsync(db, ct);
+            var period = LoungePacing.Period(calendar, now);
+            // Logic's notices the voices may take up (docs/logic-plan.md §4.7): after people's comments, within the same three, only in the awake
+            // hours (asleep, or talking now outside them, they wait) and never in a reply to a person.
+            var notices = replyTo is null && period is not null ? await WaitingNoticesAsync(db, CommentsPerMessage - comments.Count, now, ct) : [];
             var index = scene.Messages;
 
             // The direction (§17.4): code's, one or more of its fixed lines.
@@ -435,10 +442,16 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
             {
                 var author = people.As(c.UserId, p);
                 var on = c.OnId is { } onId && targets.TryGetValue(onId, out var t)
-                    ? t.From == who ? "your message" : LoungeVoices.Known(t.From) ? $"{other}'s message" : $"{people.As(t.UserId, p)}'s message"
+                    ? t.From == who ? "your message" : LoungeVoices.Known(t.From) ? $"{other}'s message"
+                    : t.From == LoungeNotices.Source ? "PNMT's notice" : $"{people.As(t.UserId, p)}'s message"
                     : "your conversation";
                 directions.Add($"{author} commented on {on}: take it into your conversation with {other}. React to it, use it, argue about it. " +
                     $"You don't have to answer {author}.");
+            }
+            foreach (var n in notices)
+            {
+                directions.Add($"PNMT posted a notice at {Clock.ToLocal(n.At).ToString("HH:mm", CultureInfo.InvariantCulture)}, above: take it into your " +
+                    $"conversation with {other} if it is worth a word. React to it, connect it to what you know; don't just repeat it.");
             }
             var more = await db.LoungeMessages.AsNoTracking().CountAsync(m => m.From == "person" && m.Kind == "comment" && m.TakenById == null && m.RefusedWhy == null
                 && m.DeletedAt == null, ct) > comments.Count;
@@ -448,7 +461,6 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
                 directions.Add("This is the last message for now: close it naturally.");
             }
 
-            var period = LoungePacing.Period(calendar, now);
             // Where they are in their schedule (§4.2): until when they are awake, and when they wake next.
             string When(DateTime at) => Clock.ToLocal(at).Date == Clock.LocalNow.Date.AddDays(1) ? $"tomorrow {Clock.ToLocal(at).ToString("HH:mm", CultureInfo.InvariantCulture)}"
                 : Clock.ToLocal(at).ToString("dddd HH:mm", CultureInfo.InvariantCulture);
@@ -487,7 +499,7 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
                 }
             }
             var result = await voice.SpeakAsync(new VoiceCall(who, scene, g, scene.Seed is null ? null : people.Hide(p.Mask(scene.Seed)), directions,
-                last || replyTo is not null || comments.Count > 0, replyTo, comments, rights, p, people, lounge, positions, awake,
+                last || replyTo is not null || comments.Count > 0 || notices.Count > 0, replyTo, [.. comments, .. notices], rights, p, people, lounge, positions, awake,
                 await MayEmailAsync(db, lounge, people, p, ct), offerCase, yesterday, length, importantLeft, mayBoard, asker), ct);
 
             scene.Messages += result.Message is null ? 0 : 1;
@@ -547,6 +559,22 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
     private static async Task<List<LoungeMessageEntity>> WaitingCommentsAsync(PnmtdDbContext db, CancellationToken ct) =>
         await db.LoungeMessages.AsNoTracking().Where(m => m.From == "person" && m.Kind == "comment" && m.TakenById == null && m.RefusedWhy == null && m.DeletedAt == null)
             .OrderBy(m => m.Id).Take(CommentsPerMessage).ToListAsync(ct);
+
+    /// <summary>
+    /// Logic's notices the voices may take up and haven't (docs/logic-plan.md §4.7), oldest first, at most <paramref name="take"/>: screened by
+    /// Jev and not refused, not removed, not an end line, and younger than <c>Logic__LoungeTakeUpMinutes</c>. After that a notice stays one.
+    /// </summary>
+    private async Task<List<LoungeMessageEntity>> WaitingNoticesAsync(PnmtdDbContext db, int take, DateTime now, CancellationToken ct)
+    {
+        if (take <= 0)
+        {
+            return [];
+        }
+        var since = now.AddMinutes(-Math.Max(0, logic.CurrentValue.LoungeTakeUpMinutes));
+        return await db.LoungeMessages.AsNoTracking().Where(m => m.From == LoungeNotices.Source && m.Kind == LoungeNotices.Kind && m.OnId == null && m.ForVoices
+                && m.TakenById == null && m.RefusedWhy == null && m.DeletedAt == null && m.At >= since)
+            .OrderBy(m => m.Id).Take(take).ToListAsync(ct);
+    }
 
     /// <summary>@Cookie, @Seraph, or a name at the start; otherwise the voice that didn't speak last (§9.2).</summary>
     public static string Addressed(LoungeMessageEntity m, string cookieName, string? lastSpeaker)

@@ -63,6 +63,9 @@
         // Licences & services' evaluation: renewals, charges, states, sensors and notices (docs/licences-plan.md §5.5).
         LAST_LICENSE_EVALUATION = 360,
 
+        // The logic task (docs/logic-plan.md §7.1).
+        LAST_LOGIC_TASK_RUN = 370,
+
         UNUSED = 999,
     }
 }

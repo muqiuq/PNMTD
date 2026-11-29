@@ -6,6 +6,7 @@ import SelectButton from 'primevue/selectbutton'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { api, type S } from '@/api/resources'
 import ErrorState from '@/components/ErrorState.vue'
@@ -13,8 +14,9 @@ import PageHeader from '@/components/PageHeader.vue'
 import { lastId } from '@/views/cookie/trace'
 import { usePoll } from '@/views/cookie/usePoll'
 import LoungeLine from './LoungeLine.vue'
+import LoungeNotice from './LoungeNotice.vue'
 import LoungeSide from './LoungeSide.vue'
-import { author, dayOf, flow, merge, stateLine, timeOf, type LoungeMessage } from './loungeFormat'
+import { dayOf, flow, isNotice, merge, onLabel, stateLine, timeOf, type LoungeMessage } from './loungeFormat'
 
 /**
  * The lounge (docs/lounge-plan.md §15.2): one conversation, the same for every signed-in user, where Cookie and Seraph talk
@@ -22,6 +24,7 @@ import { author, dayOf, flow, merge, stateLine, timeOf, type LoungeMessage } fro
  * into their conversation (§9.3), on one message or on none. Asked every 10 s, every 2 s while a message waits or a voice
  * is typing; with afterId the server also sends older lines that changed since (a comment taken up, a line removed), which
  * replace theirs by id. Stopped, the room stays readable and the composer goes. The side panel: keepsakes and convictions.
+ * A logic's notice is a card, with the line its logic added when it was over under it (docs/logic-plan.md §4.7).
  */
 type Kind = 'message' | 'comment'
 const messages = ref<LoungeMessage[]>([])
@@ -82,11 +85,20 @@ const headerSeverity = computed(() => {
 const stopped = computed(() => state.value?.state === 'Stopped')
 const canWrite = computed(() => !!state.value?.canWrite)
 
-// The newest at the bottom, in view.
+// The newest at the bottom, in view; once, a logic's notice the address names (#message-<id>, from Alerts → Logic's runs) instead.
+const route = useRoute()
+let anchored = false
 watch(
   () => [messages.value.length, state.value?.speaking],
   async () => {
     await nextTick()
+    const hash = route?.hash ?? ''
+    const target = !anchored && hash.startsWith('#message-') ? document.getElementById(hash.slice(1)) : null
+    if (target) {
+      anchored = true
+      target.scrollIntoView({ block: 'center' })
+      return
+    }
     if (list.value) list.value.scrollTop = list.value.scrollHeight
   },
 )
@@ -179,9 +191,7 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
-const targetLabel = computed(() =>
-  target.value ? `${author(target.value, cookieName.value)}'s message of ${timeOf(target.value.at)}` : null,
-)
+const targetLabel = computed(() => (target.value ? onLabel(target.value, cookieName.value) : null))
 </script>
 
 <template>
@@ -203,6 +213,16 @@ const targetLabel = computed(() =>
                 <span>{{ e.day }}</span>
               </div>
               <p v-if="e.message.from === 'system'" class="system muted small">{{ e.message.text }}</p>
+              <LoungeNotice
+                v-else-if="isNotice(e.message)"
+                :id="`message-${e.message.id}`"
+                :message="e.message"
+                :ends="e.ends"
+                :comments="e.comments"
+                :cookie-name="cookieName"
+                :can-comment="canWrite"
+                @comment="commentOn"
+              />
               <LoungeLine
                 v-else
                 :message="e.message"

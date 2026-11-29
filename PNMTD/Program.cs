@@ -155,6 +155,8 @@ public partial class Program
         PNMTD.Checklists.ChecklistInsightsSetup.AddChecklistInsights(builder.Services);
         // Checklists' assignments, scheduler, reminders and sensors (docs/checklists-plan.md §6, §7).
         PNMTD.Checklists.ChecklistScheduleSetup.AddChecklistSchedule(builder.Services);
+        // Logic (docs/logic-plan.md): when → only if → then, on the events the notification task handed over.
+        PNMTD.Logics.LogicsSetup.AddLogics(builder.Services, builder.Configuration);
 
         // The build writes the OpenAPI document by starting the host without a database (GetDocument.Insider).
         var documentBuild = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
@@ -229,6 +231,8 @@ public partial class Program
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Licenses.LicenseEvaluatorTask>());
             // docs/checklists-plan.md §6.3: the checklists' round, every minute.
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Checklists.ChecklistSchedulerTask>());
+            // docs/logic-plan.md §7.1: the logic task, every Logic:IntervalSeconds and on a nudge.
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Logics.LogicTask>());
         }
 
         // UDP nodes (docs/udp-iot-plan.md §4.4): on unless Udp:Enabled=false, not tied to the

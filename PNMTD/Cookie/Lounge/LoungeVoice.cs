@@ -14,7 +14,8 @@ namespace PNMTD.Cookie.Lounge;
 
 /// <summary>
 /// One message of a voice (docs/lounge-plan.md §4): the scene, its ground and seed, the code's direction, the comments to take up and the
-/// person's message to answer, with the lounge's rights and the scene's masking.
+/// person's message to answer, with the lounge's rights and the scene's masking. <see cref="Comments"/> also has the logic notices given
+/// to the voice to take up (docs/logic-plan.md §4.7): each is taken up once, as a comment is.
 /// </summary>
 public sealed record VoiceCall(
     string Voice,
@@ -334,11 +335,16 @@ public sealed partial class LoungeVoice(IDbContextFactory<PnmtdDbContext> dbs, I
     /// <summary>
     /// The room's last 30 lines as the voice reads them (§4.2): its own as <c>assistant</c>, the other voice's and people's as <c>user</c>,
     /// untrusted. A comment says what it is on; the message it is on comes along when it is older than the 30.
+    /// <para>A logic's notice (docs/logic-plan.md §4.7) only when the voices may take it up and it was given to one, now or before
+    /// (<see cref="LoungeNotices.ForTheVoices"/>), as <i>PNMT (logic «name»), a notice</i>, untrusted. The others, and every end line, are
+    /// left out as the room's own lines are.</para>
     /// </summary>
     private async Task<List<JsonObject>> ConversationAsync(PnmtdDbContext db, VoiceCall c, string me, string other, ToolContext context, CancellationToken ct)
     {
         var p = c.Privacy;
-        var recent = await db.LoungeMessages.AsNoTracking().Where(m => m.DeletedAt == null && m.RefusedWhy == null && m.From != "system")
+        var given = c.Comments.Select(x => x.Id).ToList();
+        var recent = await db.LoungeMessages.AsNoTracking().Where(m => m.DeletedAt == null && m.RefusedWhy == null && m.From != "system"
+                && (m.From != LoungeNotices.Source || m.ForVoices && m.OnId == null && (m.TakenById != null || given.Contains(m.Id))))
             .OrderByDescending(m => m.Id).Take(History).ToListAsync(ct);
         var wanted = recent.Where(m => m.OnId is not null).Select(m => m.OnId!.Value)
             .Concat(c.Comments.Select(x => x.Id)).Concat(c.Comments.Where(x => x.OnId is not null).Select(x => x.OnId!.Value))
@@ -351,6 +357,7 @@ public sealed partial class LoungeVoice(IDbContextFactory<PnmtdDbContext> dbs, I
         string Who(LoungeMessageEntity m) => m.From switch
         {
             LoungeVoices.Cookie or LoungeVoices.Seraph => m.From == c.Voice ? "you" : other,
+            LoungeNotices.Source => "PNMT",
             _ => c.People.As(m.UserId, p),
         };
         var lines = new List<JsonObject>();
@@ -362,14 +369,25 @@ public sealed partial class LoungeVoice(IDbContextFactory<PnmtdDbContext> dbs, I
                 continue;
             }
             string text;
-            if (LoungeVoices.Known(m.From))
+            if (m.From == LoungeNotices.Source)
+            {
+                // A comment's notice that the voices may not read comes along for its name only (the comment says what it is on).
+                if (!LoungeNotices.ForTheVoices(m, given))
+                {
+                    continue;
+                }
+                var logic = p.Mask(PNMTD.Ai.InputSanitizer.Clean(m.LogicName, 100).Text);
+                text = $"{Time(m.At)} PNMT (logic «{logic}»), a notice: {context.Untrusted("notice", LoungeNotices.Said(m), 1200)}";
+            }
+            else if (LoungeVoices.Known(m.From))
             {
                 text = $"{Time(m.At)} {other}: {context.Untrusted(m.From, m.Text, 2000)}";
             }
             else if (m.Kind == "comment")
             {
                 var on = m.OnId is { } onId && byId.TryGetValue(onId, out var target)
-                    ? target.From == c.Voice ? $"your message of {Time(target.At)}" : $"{Who(target)}'s message of {Time(target.At)}"
+                    ? target.From == c.Voice ? $"your message of {Time(target.At)}"
+                    : target.From == LoungeNotices.Source ? $"PNMT's notice of {Time(target.At)}" : $"{Who(target)}'s message of {Time(target.At)}"
                     : "your conversation";
                 text = $"{Time(m.At)} {Who(m)}, a comment on {on}: {context.Untrusted("comment", m.Text, 500)}";
             }

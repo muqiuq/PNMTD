@@ -29,11 +29,11 @@ What's wrong with it:
 | **Overview** | Dashboard, Decisions, Events | new group |
 | **Operations** | Checklists, Availability plan, Responsibilities | later, with the checklists (docs/checklists-plan.md §3): a new group, not folded; the plan and the responsibilities from *Admin*; *Checklists* also for whoever has a run of theirs today |
 | **Monitoring** | Hosts, Locations, DNS zones, Uplink | |
-| **Alerts** | Notification rules, Notification manager | from *Monitoring* |
-| **Mail** | Mail inputs, Mail log | from *Monitoring*; `Mail__HideMenu` hides the group |
 | **Knowledge** | Knowledge base | |
 | **Integrations** | Redmine, Zabbix | |
 | **Devices** | Servers, MikroTik & WireGuard, UDP nodes, SSH keys, Diagnostics | from *Admin* |
+| **Alerts** | Notification rules, Notification manager | from *Monitoring*; after *Devices* since 1.32 |
+| **Mail** | Mail inputs, Mail log | from *Monitoring*; `Mail__HideMenu` hides the group; after *Devices* since 1.32 |
 | **Admin** | Users, Groups, Audit log, System health, AI, Location fields, Knowledge base settings, Key values, Debug | *Knowledge base* renamed to *Knowledge base settings* |
 
 - **Groups fold,** and the drawer remembers which are open. *Devices* and *Admin* start folded.

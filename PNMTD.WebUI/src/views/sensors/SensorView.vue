@@ -73,6 +73,8 @@ import OtaDialog from './udp/OtaDialog.vue'
 import ProtocolPage from './udp/protocol/ProtocolPage.vue'
 import SecretsDialog from './udp/SecretsDialog.vue'
 import UdpNodePanel from './udp/UdpNodePanel.vue'
+import LogicUsedByPanel from '@/views/logic/LogicUsedByPanel.vue'
+import { usedByLine } from '@/views/logic/usedBy'
 import UdpSettingsDialog from './udp/UdpSettingsDialog.vue'
 import UdpStatusStrip from './udp/UdpStatusStrip.vue'
 import { useNodeActions } from './udp/useNodeActions'
@@ -517,9 +519,11 @@ async function unassign() {
 
 async function remove() {
   const s = sensor.value!
+  // docs/logic-plan.md §8.5: the logics that use it, with Logic: View.
+  const logics = await usedByLine(queryClient, session.can('Logic', 'View'), 'Sensor', s.id)
   const ok = await ask(
     `Delete ${s.name}?`,
-    `Its events${s.children.length ? ` and its ${s.children.length} child sensors` : ''} are deleted with it, and its URLs stop working. This cannot be undone.`,
+    `Its events${s.children.length ? ` and its ${s.children.length} child sensors` : ''} are deleted with it, and its URLs stop working. This cannot be undone.${logics}`,
   )
   if (
     ok &&
@@ -808,6 +812,7 @@ const more = computed(() =>
           :can-manage="isAdmin"
         />
         <AgentTab v-else-if="tab === 'agent'" :server="agent.server.value" :can-write="canWrite" :is-admin="isAdmin" />
+        <LogicUsedByPanel v-if="tab === 'overview'" :id="sensor.id" kind="Sensor" />
         <KbPanel v-if="tab === 'overview'" :sensor-id="sensor.id" :name="sensor.name" />
         <RedminePanel
           v-if="tab === 'overview'"
@@ -1072,6 +1077,8 @@ const more = computed(() =>
               </div>
             </div>
           </section>
+          <!-- The logics that name it, and their open runs on it (docs/logic-plan.md §8.5), only with Logic: View. -->
+          <LogicUsedByPanel :id="sensor.id" kind="Sensor" />
           <!-- Its pages, then its host's, the host's location's and that one's parents' (docs/locations-knowledge-plan.md §6.5). -->
           <KbPanel :sensor-id="sensor.id" :name="sensor.name" />
           <!-- Its tickets, then those via its host and locations (docs/audit-redmine-zabbix-plan.md §6.6). -->

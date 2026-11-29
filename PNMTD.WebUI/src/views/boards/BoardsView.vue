@@ -15,6 +15,7 @@ import { useActions } from '@/composables/useActions'
 import { useNotify } from '@/composables/useNotify'
 import { themeName } from '@/boards/themes/registry'
 import { useSession } from '@/stores/session'
+import { usedByLine } from '@/views/logic/usedBy'
 import NewBoardDialog from './NewBoardDialog.vue'
 
 /**
@@ -43,7 +44,10 @@ async function duplicate(b: BoardItem) {
 }
 
 async function remove(b: BoardItem) {
-  if (!(await ask(`Delete ${b.name}?`, 'Its URL stops working at once, on every screen that shows it.'))) return
+  // docs/logic-plan.md §8.5: the logics that send to it, with Logic: View.
+  const logics = await usedByLine(queryClient, session.can('Logic', 'View'), 'Board', b.id)
+  if (!(await ask(`Delete ${b.name}?`, `Its URL stops working at once, on every screen that shows it.${logics}`)))
+    return
   try {
     await boardsApi.remove(b.id)
     await queryClient.invalidateQueries({ queryKey: boardKeys.all })

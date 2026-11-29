@@ -118,6 +118,8 @@ const stopped = (cantStart: string | null): Status => ({
   gap: [],
   users: 3,
   writers: [],
+  noticesToday: 0,
+  noticesTakenUpToday: 0,
 })
 
 async function open(groupId: string | null, cantStart: string | null, messagesPerHour = 6) {

@@ -74,15 +74,16 @@ describe('visibleNavigation', () => {
   })
 
   it('has the groups of docs/menu-proposal.md, Devices and Admin folded at first, and every icon once', () => {
+    // Alerts and Mail after Devices since 1.32 (navigation.ts), which this list hadn't followed.
     expect(navigation.map((g) => g.label)).toEqual([
       'Overview',
       'Operations',
       'Monitoring',
-      'Alerts',
-      'Mail',
       'Knowledge',
       'Integrations',
       'Devices',
+      'Alerts',
+      'Mail',
       'Admin',
     ])
     expect(navigation.filter((g) => g.folded).map((g) => g.label)).toEqual(['Devices', 'Admin'])
@@ -192,6 +193,25 @@ describe('visibleNavigation', () => {
     // Boards (docs/boards-plan.md §10.1) after the dashboard, with Boards: View.
     expect(all?.items.map((i) => i.name)).toEqual(['dashboard', 'boards', 'decisions', 'events', 'cookie', 'lounge'])
     expect(navigation.flatMap((g) => g.items).find((i) => i.name === 'lounge')?.right).toBeUndefined()
+  })
+
+  it('shows Alerts → Logic after the Notification manager with Logic: View (docs/logic-plan.md §8, D2)', () => {
+    const alerts = navigation.find((g) => g.label === 'Alerts')!
+    expect(alerts.items.map((i) => i.name)).toEqual(['notification-rules', 'notifications', 'logic'])
+    expect(alerts.items[2]).toEqual({
+      label: 'Logic',
+      icon: 'pi pi-bolt',
+      to: '/logic',
+      name: 'logic',
+      right: ['Logic', 'View'],
+    })
+    // Logic: View alone: the entry without the notification rules' Monitoring: View; Edit includes View.
+    const view = visibleNavigation(by((area, level) => holds(false, { Logic: 'View' }, area, level)))
+    expect(view.find((g) => g.label === 'Alerts')?.items.map((i) => i.name)).toEqual(['logic'])
+    expect(names(visibleNavigation(by((area, level) => holds(false, { Logic: 'Edit' }, area, level))))).toContain(
+      'logic',
+    )
+    expect(names(visibleNavigation(by((area) => area === 'Monitoring')))).not.toContain('logic')
   })
 
   it('drops the Mail group when Mail__HideMenu hides its entries', () => {

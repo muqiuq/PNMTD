@@ -46,9 +46,10 @@ public sealed class BoardMessageService(PnmtdDbContext db, BoardRuntime runtime,
 
     /// <summary>
     /// Sends a message (§4): 400 for a field out of range, 404 for a board that doesn't exist, 409 for one switched off, with messages off,
-    /// or with 10 open. "All boards" is resolved now: a board added later doesn't get it.
+    /// or with 10 open. "All boards" is resolved now: a board added later doesn't get it. <paramref name="logicRunId"/>: the logic run that
+    /// sends it (docs/logic-plan.md §4.3), with <see cref="BoardMessageSource.Logic"/>.
     /// </summary>
-    public async Task<BoardMessageItem> SendAsync(BoardMessageRequest request, BoardMessageSender sender, CancellationToken ct)
+    public async Task<BoardMessageItem> SendAsync(BoardMessageRequest request, BoardMessageSender sender, CancellationToken ct, Guid? logicRunId = null)
     {
         var v = new ApiValidator();
         var title = string.IsNullOrWhiteSpace(request.Title) ? "" : request.Title.Replace("\0", "").Trim();
@@ -103,7 +104,7 @@ public sealed class BoardMessageService(PnmtdDbContext db, BoardRuntime runtime,
             Id = Guid.CreateVersion7(now), BoardIds = [.. targets.Select(t => t.Id)], Kind = request.Kind, Title = title, Text = text, Seconds = request.Seconds,
             SentAt = now, EndsAt = now.AddSeconds(request.Seconds), Source = sender.Source, SentById = sender.UserId, SentByName = Cut(sender.Name, 200),
             ApprovedById = sender.ApprovedById, ApprovedByName = sender.ApprovedByName is null ? null : Cut(sender.ApprovedByName, 200),
-            CookieDecisionId = sender.DecisionId, CookieCaseId = sender.CaseId,
+            CookieDecisionId = sender.DecisionId, CookieCaseId = sender.CaseId, LogicRunId = logicRunId,
         };
         db.BoardMessages.Add(message);
         var names = string.Join(", ", targets.Select(t => t.Name));
@@ -180,6 +181,8 @@ public sealed class BoardMessageService(PnmtdDbContext db, BoardRuntime runtime,
 
     private static string? From(BoardMessageEntity m, BoardPeople people) => m.Source == BoardMessageSource.Cookie
         ? (string.Equals(m.SentByName, "Cookie", StringComparison.OrdinalIgnoreCase) ? m.SentByName : $"{m.SentByName} (Cookie)")
+        // A logic's name ("Logic: UPS on battery") isn't a person's: shown as it is.
+        : m.Source == BoardMessageSource.Logic ? m.SentByName
         : people switch
         {
             BoardPeople.Hidden => null,

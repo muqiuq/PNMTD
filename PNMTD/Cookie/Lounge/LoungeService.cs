@@ -74,9 +74,11 @@ public sealed class LoungeService(PnmtdDbContext db, CookieSettings settings, IO
                 var to = d.Target is { } t && t.StartsWith("user:", StringComparison.Ordinal) && Guid.TryParse(t[5..], out var rid) && names.TryGetValue(rid, out var n) ? n : "someone";
                 email = new LoungeEmailItem(to, d.Outcome);
             }
+            // A logic's notice (docs/logic-plan.md §4.7): its title, kind, logic and sensor; a removed one keeps only its logic's name.
             return new LoungeMessageItem(m.Id, m.At, m.From, m.Kind, m.UserId, author?.DisplayName, author?.Color, author?.ShortCode, removed ? "" : m.Text, m.OnId,
                 m.TakenById, m.ReplyToId, m.RefusedWhy is not null, removed, removed ? null : m.CaseId,
-                !removed && m.CaseId is { } cid && cases.TryGetValue(cid, out var c) ? c.Title : null, email, !removed && m.Important);
+                !removed && m.CaseId is { } cid && cases.TryGetValue(cid, out var c) ? c.Title : null, email, !removed && m.Important,
+                removed ? null : m.Title, m.NoticeKind, m.LogicId, m.LogicName, removed ? null : m.SensorId);
         })];
     }
 
@@ -115,7 +117,9 @@ public sealed class LoungeService(PnmtdDbContext db, CookieSettings settings, IO
         if (request.OnId is { } onId)
         {
             var on = await db.LoungeMessages.AsNoTracking().SingleOrDefaultAsync(m => m.Id == onId, ct);
-            new ApiValidator().Check(on is not null && on.Kind != "comment" && on.DeletedAt is null && on.From != "system", "onId",
+            // A logic's notice may be commented on; the line under it (its end line) may not, as a comment may not.
+            new ApiValidator().Check(on is not null && on.Kind != "comment" && on.DeletedAt is null && on.From != "system"
+                    && !(on.From == LoungeNotices.Source && on.OnId is not null), "onId",
                 "A comment is on a message of the room that isn't a comment and wasn't removed.").ThrowIfInvalid();
         }
         var runtime = await db.LoungeRuntime.AsNoTracking().SingleOrDefaultAsync(ct);
@@ -238,6 +242,8 @@ public sealed class LoungeService(PnmtdDbContext db, CookieSettings settings, IO
         var model = services.GetRequiredService<CookieModel>();
         var today = LoungeDay.TodayUtc;
         var voiceMessages = db.LoungeMessages.AsNoTracking().Where(m => m.At >= today && (m.From == LoungeVoices.Cookie || m.From == LoungeVoices.Seraph));
+        // Logic's notices today (docs/logic-plan.md §8.5), not their end lines, and those the voices took up.
+        var notices = db.LoungeMessages.AsNoTracking().Where(m => m.At >= today && m.From == LoungeNotices.Source && m.Kind == LoungeNotices.Kind && m.OnId == null);
         var spent = await model.LoungeSpentAsync(ct);
         var (lasts, warning) = await BudgetLastsAsync(lounge, spent, ct);
         var rights = await LoungeAccess.RightsAsync(db, settings, services.GetRequiredService<CookieRound>(), ct);
@@ -251,7 +257,7 @@ public sealed class LoungeService(PnmtdDbContext db, CookieSettings settings, IO
             await db.CookieDecisions.CountAsync(d => d.At >= today && d.Kind == LoungeTools.EmailKind, ct),
             await db.CookieCases.CountAsync(c => c.Kind == CookieCaseKind.Raised && c.OpenedAt >= today, ct),
             new CookieBudgetItem(lounge.BudgetUsd, spent), LoungePacing.Describe(lounge), lasts, warning, runtime.LastError, runtime.LastErrorAt,
-            rights is null ? [] : Describe(rights), gap, users, writers);
+            rights is null ? [] : Describe(rights), gap, users, writers, await notices.CountAsync(ct), await notices.CountAsync(m => m.TakenById != null, ct));
     }
 
     /// <summary>
@@ -300,7 +306,13 @@ public sealed class LoungeService(PnmtdDbContext db, CookieSettings settings, IO
         [.. RightsCatalog.Areas.Where(a => rights.Levels.ContainsKey(a.Area)).Select(a => $"{a.Label}: {rights.Levels[a.Area]}")];
 
     /// <summary>The gap (§3.2): for each area the lounge reads, the active users who lack it, and will still read what the voices say about it.</summary>
-    public async Task<(IReadOnlyList<LoungeGapItem> Gap, int Users)> GapAsync(UserRights rights, CancellationToken ct)
+    public Task<(IReadOnlyList<LoungeGapItem> Gap, int Users)> GapAsync(UserRights rights, CancellationToken ct) => GapAsync(db, rights, ct);
+
+    /// <summary>
+    /// The gap for <paramref name="rights"/>: per area, the active users whose groups don't give it (admins have every right), and how many
+    /// active users there are. Logic's editor asks it for <i>Monitoring: View</i> (docs/logic-plan.md §4.7).
+    /// </summary>
+    public static async Task<(IReadOnlyList<LoungeGapItem> Gap, int Users)> GapAsync(PnmtdDbContext db, UserRights rights, CancellationToken ct)
     {
         var users = await db.Users.AsNoTracking().Where(u => u.IsActive).Select(u => new { u.Id, u.DisplayName, u.IsAdmin }).ToListAsync(ct);
         var memberships = await db.UserGroups.AsNoTracking().SelectMany(m => m.Group.Rights.Select(r => new { m.UserId, r.Area, r.Level })).ToListAsync(ct);

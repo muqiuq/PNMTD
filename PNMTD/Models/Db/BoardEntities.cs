@@ -149,4 +149,7 @@ public class BoardMessageEntity
 
     [MaxLength(200)]
     public string? WithdrawnByName { get; set; }
+
+    /// <summary>The logic run that sent it (docs/logic-plan.md §4.3), with <see cref="BoardMessageSource.Logic"/>; no foreign key, runs are kept 90 days.</summary>
+    public Guid? LogicRunId { get; set; }
 }

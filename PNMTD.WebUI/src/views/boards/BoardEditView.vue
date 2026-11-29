@@ -228,6 +228,7 @@ const tabs = computed(() =>
             v-model:refresh="draft.layout.refreshSeconds"
             :zone="catalog.data.value?.timeZone"
             :manage="manage"
+            :board-id="id"
             @try-theme="(t) => (tryTheme = t)"
             @preview-message="(m) => (sample = m)"
           />

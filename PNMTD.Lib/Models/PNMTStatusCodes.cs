@@ -89,6 +89,14 @@ namespace PNMTD.Lib.Models
         public const int ROLLOUT_PAUSED = 935;
 
         /// <summary>
+        /// Logic (docs/logic-plan.md §7.5), on its system sensor: a logic's run reached nobody, an action failed, a logic was throttled,
+        /// a chain looped or went too deep, or hand-overs were too old. A failure for a logic whose <i>if nobody is available</i> is
+        /// <i>fail</i>, else a warning. Every logic's last run fine is <see cref="SYSTEM_OK"/>.
+        /// </summary>
+        public const int LOGIC_FAILED = 439;
+        public const int LOGIC_WARNING = 939;
+
+        /// <summary>
         /// A Zabbix host attached as a sensor (docs/audit-redmine-zabbix-plan.md §7.7): no problem from its severity up, a problem,
         /// the host gone from Zabbix (deleted, disabled, out of the token's groups), an interface unavailable (when that fails it).
         /// </summary>

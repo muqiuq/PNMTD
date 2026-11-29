@@ -203,8 +203,9 @@ public sealed class MonitoringApiTests
         // (docs/ssl-certificate-plan.md §5.2), the advanced sensors' evaluator (docs/advanced-sensor-plan.md §7.3), the
         // connectors' worker (docs/connectors-plan.md §9.1), the network map's schedule (docs/network-map-plan.md §7.3), and the
         // notification task's second timer for notifications to people (docs/knowledge-base-extensions-plan.md §10.5), and the licence
-        // checks (docs/licences-plan.md §5.5), off with Licenses__Enabled too.
-        Assert.AreEqual(22, tasks.Count);
+        // checks (docs/licences-plan.md §5.5), off with Licenses__Enabled too, and the logic task (docs/logic-plan.md §7.1).
+        Assert.AreEqual(23, tasks.Count);
+        Assert.IsTrue(tasks.Any(t => t.Key == "last_logic_task_run" && t.Name == "Logic" && t.IntervalSeconds == 5));
         Assert.IsTrue(tasks.Any(t => t.Key == "last_license_evaluation" && t.Name == "Licence checks" && t.State == "off"));
         Assert.IsTrue(tasks.Any(t => t.Key == "last_user_notification_run" && t.IntervalSeconds == 30));
         Assert.IsTrue(tasks.All(t => t.State == "off"), string.Join(",", tasks.Select(t => t.State)));

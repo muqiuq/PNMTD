@@ -23151,6 +23151,979 @@
         }
       }
     },
+    "/api/v1/logic": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicListItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicListItem"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicListItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Logic"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/{id}": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/logic/{id}/enabled": {
+      "put": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicEnabledRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicEnabledRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicEnabledRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/order": {
+      "put": {
+        "tags": [
+          "Logic"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicOrderRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicOrderRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/logic/{id}/duplicate": {
+      "post": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/test": {
+      "post": {
+        "tags": [
+          "Logic"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicTestRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicTestRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicTestResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicTestResult"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicTestResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/test/events": {
+      "post": {
+        "tags": [
+          "Logic"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicTestEventsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicTestEventsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicTestEventsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicTestEventItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicTestEventItem"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicTestEventItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/who": {
+      "post": {
+        "tags": [
+          "Logic"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicWhoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicWhoRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicWhoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicWhoPreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicWhoPreview"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicWhoPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/templates": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicTemplate"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicTemplate"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicTemplate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/runs": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "logicId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sensorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LogicRunState"
+              }
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tests",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfLogicRunItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfLogicRunItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfLogicRunItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/runs/export.csv": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "logicId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sensorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LogicRunState"
+              }
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tests",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileContentResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/runs/{id}": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicRunItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicRunItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicRunItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/runs/{id}/end": {
+      "post": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRunEndRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRunEndRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicRunEndRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicRunItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicRunItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicRunItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/used-by": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LogicReferenceKind"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicUsedBy"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicUsedBy"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicUsedBy"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/options": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicPickers"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicPickers"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicPickers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/status": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicStatus"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logic/lounge-audience": {
+      "get": {
+        "tags": [
+          "Logic"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicLoungeAudience"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicLoungeAudience"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicLoungeAudience"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lounge": {
       "get": {
         "tags": [
@@ -43143,7 +44116,8 @@
           "Responsibilities",
           "Boards",
           "Licenses",
-          "Checklists"
+          "Checklists",
+          "Logic"
         ]
       },
       "AssignMode": {
@@ -43195,7 +44169,8 @@
           "Responsibilities",
           "Boards",
           "Licenses",
-          "Checklists"
+          "Checklists",
+          "Logic"
         ]
       },
       "AuditChange": {
@@ -46844,7 +47819,8 @@
         "enum": [
           "Person",
           "Cookie",
-          "Mcp"
+          "Mcp",
+          "Logic"
         ]
       },
       "BoardMessageView": {
@@ -68148,6 +69124,1686 @@
           }
         }
       },
+      "LogicAction": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LogicActionKind"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "boardIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "allBoards": {
+            "type": "boolean"
+          },
+          "boardKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoardMessageKind"
+              }
+            ]
+          },
+          "seconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "withdrawWhenOver": {
+            "type": "boolean"
+          },
+          "who": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogicWho"
+              }
+            ]
+          },
+          "priority": {
+            "$ref": "#/components/schemas/LogicPushoverPriority"
+          },
+          "escalateEveryMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sensorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "passThrough": {
+            "type": "boolean"
+          },
+          "checklistId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "dueMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "trackerId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "forVoices": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicActionKind": {
+        "enum": [
+          "BoardMessage",
+          "LoungeMessage",
+          "Pushover",
+          "Email",
+          "Address",
+          "SensorEvent",
+          "Acknowledge",
+          "ChecklistRun",
+          "RedmineTicket",
+          "LoungeLine"
+        ]
+      },
+      "LogicBrief": {
+        "required": [
+          "id",
+          "name",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicChange": {
+        "enum": [
+          "Starts",
+          "EveryEvent"
+        ]
+      },
+      "LogicCodeKind": {
+        "enum": [
+          "Any",
+          "Ok",
+          "Warning",
+          "Failure",
+          "NotOk"
+        ]
+      },
+      "LogicCondition": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LogicConditionKind"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogicTimeWhen"
+              }
+            ]
+          },
+          "weekdays": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DayOfWeek"
+            }
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sensorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "state": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogicSensorState"
+              }
+            ]
+          },
+          "is": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "withinMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "perSensor": {
+            "type": "boolean"
+          },
+          "atLeast": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LogicConditionKind": {
+        "enum": [
+          "Time",
+          "Sensor",
+          "HowOften",
+          "HowMany"
+        ]
+      },
+      "LogicDefinition": {
+        "type": "object",
+        "properties": {
+          "v": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/LogicTrigger"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicCondition"
+            }
+          },
+          "waitMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "cooldownMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "duringRollouts": {
+            "type": "boolean"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicAction"
+            }
+          },
+          "endActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicAction"
+            }
+          }
+        }
+      },
+      "LogicDelivery": {
+        "required": [
+          "userId",
+          "person",
+          "channel",
+          "recipient",
+          "as",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "person": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "as": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicDetail": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "enabled",
+          "position",
+          "mode",
+          "definition",
+          "names",
+          "openNow",
+          "lastRun",
+          "runs24h",
+          "problems",
+          "createdAt",
+          "createdByName",
+          "updatedAt",
+          "updatedByName",
+          "reactsTo",
+          "reactedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LogicMode"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/LogicDefinition"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicRefName"
+            }
+          },
+          "openNow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogicLastRun"
+              }
+            ]
+          },
+          "runs24h": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reactsTo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicBrief"
+            }
+          },
+          "reactedBy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicBrief"
+            }
+          }
+        }
+      },
+      "LogicEnabledRequest": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicIfNobody": {
+        "enum": [
+          "Warn",
+          "Fail",
+          "Nothing"
+        ]
+      },
+      "LogicLastRun": {
+        "required": [
+          "id",
+          "state",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LogicRunState"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LogicListItem": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "enabled",
+          "position",
+          "mode",
+          "definition",
+          "names",
+          "openNow",
+          "lastRun",
+          "runs24h",
+          "problems",
+          "updatedAt",
+          "updatedByName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LogicMode"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/LogicDefinition"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicRefName"
+            }
+          },
+          "openNow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogicLastRun"
+              }
+            ]
+          },
+          "runs24h": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicLoungeAudience": {
+        "required": [
+          "users",
+          "withoutMonitoringView",
+          "closed"
+        ],
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "withoutMonitoringView": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closed": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicMessageMatch": {
+        "required": [
+          "mode",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/LogicMessageMode"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "LogicMessageMode": {
+        "enum": [
+          "Contains",
+          "Matches"
+        ]
+      },
+      "LogicMode": {
+        "enum": [
+          "WhileItLasts",
+          "EachTime"
+        ]
+      },
+      "LogicNotified": {
+        "enum": [
+          "Any",
+          "NobodyReached",
+          "SomebodyReached"
+        ]
+      },
+      "LogicOpenRun": {
+        "required": [
+          "runId",
+          "logicId",
+          "logicName",
+          "sensorId",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "logicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "logicName": {
+            "type": "string"
+          },
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LogicOrderRequest": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "LogicPickerBoard": {
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "showsMessages"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "showsMessages": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicPickerItem": {
+        "required": [
+          "id",
+          "name",
+          "hint"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicPickers": {
+        "required": [
+          "people",
+          "responsibilities",
+          "boards",
+          "checklists",
+          "hosts",
+          "messageMaxSeconds",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "people": {
+            "$ref": "#/components/schemas/NotificationPeople"
+          },
+          "responsibilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicPickerItem"
+            }
+          },
+          "boards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicPickerBoard"
+            }
+          },
+          "checklists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicPickerItem"
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicPickerItem"
+            }
+          },
+          "messageMaxSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        }
+      },
+      "LogicPushoverPriority": {
+        "enum": [
+          "ByImportance",
+          "Low",
+          "Normal",
+          "High",
+          "Emergency"
+        ]
+      },
+      "LogicReferenceKind": {
+        "enum": [
+          "Sensor",
+          "Host",
+          "Board",
+          "User",
+          "Group",
+          "Responsibility",
+          "Checklist"
+        ]
+      },
+      "LogicRefName": {
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "exists",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LogicReferenceKind"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exists": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicRequest": {
+        "required": [
+          "name",
+          "description",
+          "enabled",
+          "mode",
+          "definition"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LogicMode"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/LogicDefinition"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "LogicRunEndRequest": {
+        "required": [
+          "endActions"
+        ],
+        "type": "object",
+        "properties": {
+          "endActions": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicRunItem": {
+        "required": [
+          "id",
+          "logicId",
+          "logicName",
+          "sensorId",
+          "sensorName",
+          "hostId",
+          "hostName",
+          "eventId",
+          "eventCode",
+          "eventMessage",
+          "eventCreated",
+          "state",
+          "detail",
+          "test",
+          "startedAt",
+          "dueAt",
+          "endedAt",
+          "matches",
+          "escalationStep",
+          "chain",
+          "steps",
+          "endSteps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "logicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "logicName": {
+            "type": "string"
+          },
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sensorName": {
+            "type": "string"
+          },
+          "hostId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hostName": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eventMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "eventCreated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LogicRunState"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "matches": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "escalationStep": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "chain": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicBrief"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicStepResult"
+            }
+          },
+          "endSteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicStepResult"
+            }
+          }
+        }
+      },
+      "LogicRunState": {
+        "enum": [
+          "Waiting",
+          "Open",
+          "Done",
+          "Ended",
+          "EndedBeforeWait",
+          "Nobody",
+          "Failed",
+          "NotMet",
+          "Cooldown",
+          "Throttled",
+          "TooOld",
+          "Loop",
+          "TooDeep"
+        ]
+      },
+      "LogicScope": {
+        "type": "object",
+        "properties": {
+          "sensorIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "hostIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "everything": {
+            "type": "boolean"
+          },
+          "importanceAtLeast": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Importance"
+              }
+            ]
+          },
+          "excludeSensorIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "LogicSensorState": {
+        "enum": [
+          "Ok",
+          "Warning",
+          "Failure",
+          "NotOk"
+        ]
+      },
+      "LogicStatus": {
+        "required": [
+          "task",
+          "notificationTask",
+          "sensorId",
+          "sensorCode",
+          "sensorMessage"
+        ],
+        "type": "object",
+        "properties": {
+          "task": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              }
+            ]
+          },
+          "notificationTask": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              }
+            ]
+          },
+          "sensorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sensorCode": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "sensorMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicStepOutcome": {
+        "enum": [
+          "Done",
+          "Nobody",
+          "Failed",
+          "Skipped"
+        ]
+      },
+      "LogicStepPreview": {
+        "required": [
+          "index",
+          "kind",
+          "possible",
+          "summary",
+          "title",
+          "text",
+          "deliveries",
+          "boards"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LogicActionKind"
+          },
+          "possible": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicDelivery"
+            }
+          },
+          "boards": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LogicStepResult": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LogicActionKind"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LogicStepOutcome"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "step": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "boardMessageIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicDelivery"
+            }
+          },
+          "loungeMessageId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ticketId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "checklistRunId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicTemplate": {
+        "required": [
+          "key",
+          "name",
+          "description",
+          "mode",
+          "definition"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LogicMode"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/LogicDefinition"
+          }
+        }
+      },
+      "LogicTestCheck": {
+        "required": [
+          "part",
+          "ok",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "LogicTestEventItem": {
+        "required": [
+          "eventId",
+          "sensorId",
+          "sensorName",
+          "hostName",
+          "code",
+          "message",
+          "created"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sensorName": {
+            "type": "string"
+          },
+          "hostName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LogicTestEventsRequest": {
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/LogicScope"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          }
+        }
+      },
+      "LogicTestRequest": {
+        "required": [
+          "name",
+          "mode",
+          "definition",
+          "logicId",
+          "eventId",
+          "sample",
+          "send"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LogicMode"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/LogicDefinition"
+          },
+          "logicId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sample": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogicTestSample"
+              }
+            ]
+          },
+          "send": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LogicTestResult": {
+        "required": [
+          "matches",
+          "checks",
+          "actions",
+          "endActions",
+          "runId"
+        ],
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "boolean"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicTestCheck"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicStepPreview"
+            }
+          },
+          "endActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicStepPreview"
+            }
+          },
+          "runId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "LogicTestSample": {
+        "required": [
+          "sensorId",
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "sensorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicTimeWhen": {
+        "enum": [
+          "WorkingHours",
+          "OutsideWorkingHours",
+          "WorkingDay",
+          "ClosedDay",
+          "Window"
+        ]
+      },
+      "LogicTrigger": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/LogicScope"
+          },
+          "codes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "codeKind": {
+            "$ref": "#/components/schemas/LogicCodeKind"
+          },
+          "change": {
+            "$ref": "#/components/schemas/LogicChange"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogicMessageMatch"
+              }
+            ]
+          },
+          "notified": {
+            "$ref": "#/components/schemas/LogicNotified"
+          }
+        }
+      },
+      "LogicUsedBy": {
+        "required": [
+          "logics",
+          "open"
+        ],
+        "type": "object",
+        "properties": {
+          "logics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicBrief"
+            }
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicOpenRun"
+            }
+          }
+        }
+      },
+      "LogicWho": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LogicWhoKind"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "fallbacks": {
+            "type": "boolean"
+          },
+          "hours": {
+            "$ref": "#/components/schemas/NotificationHours"
+          },
+          "standInUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "standInGroupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ifNobody": {
+            "$ref": "#/components/schemas/LogicIfNobody"
+          }
+        }
+      },
+      "LogicWhoKind": {
+        "enum": [
+          "DayResponsible",
+          "Responsibility",
+          "Person",
+          "Group",
+          "Same"
+        ]
+      },
+      "LogicWhoPerson": {
+        "required": [
+          "id",
+          "name",
+          "available",
+          "why"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "why": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicWhoPreview": {
+        "required": [
+          "steps",
+          "now",
+          "ifNot"
+        ],
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicWhoStep"
+            }
+          },
+          "now": {
+            "type": "string"
+          },
+          "ifNot": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LogicWhoRequest": {
+        "required": [
+          "who",
+          "channel"
+        ],
+        "type": "object",
+        "properties": {
+          "who": {
+            "$ref": "#/components/schemas/LogicWho"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/LogicActionKind"
+          }
+        }
+      },
+      "LogicWhoStep": {
+        "required": [
+          "as",
+          "people",
+          "reached"
+        ],
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicWhoPerson"
+            }
+          },
+          "reached": {
+            "type": "boolean"
+          }
+        }
+      },
       "LoginAlarmSettings": {
         "type": "object",
         "properties": {
@@ -68463,6 +71119,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "noticesToday": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "noticesTakenUpToday": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -68771,6 +71437,42 @@
           "important": {
             "type": "boolean",
             "default": false
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "noticeKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoardMessageKind"
+              }
+            ]
+          },
+          "logicId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "logicName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sensorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -75454,8 +78156,7 @@
         "enum": [
           "Always",
           "WorkingHours"
-        ],
-        "default": "Always"
+        ]
       },
       "NotificationMatrix": {
         "required": [
@@ -79149,6 +81850,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LocationHistoryItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedOfLogicRunItem": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicRunItem"
             }
           },
           "page": {
@@ -94762,6 +97492,9 @@
     },
     {
       "name": "LocationFields"
+    },
+    {
+      "name": "Logic"
     },
     {
       "name": "Lounge"
