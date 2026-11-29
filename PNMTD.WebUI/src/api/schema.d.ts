@@ -13100,6 +13100,7 @@ export interface paths {
                     ai?: boolean;
                     sort?: string;
                     period?: string;
+                    source?: string;
                     page?: number;
                     pageSize?: number;
                 };
@@ -24050,6 +24051,670 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryList"];
+                        "text/json": components["schemas"]["RepositoryList"];
+                        "text/plain": components["schemas"]["RepositoryList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RepositoryCreateRequest"];
+                    "text/json": components["schemas"]["RepositoryCreateRequest"];
+                    "application/*+json": components["schemas"]["RepositoryCreateRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryDetail"];
+                        "text/json": components["schemas"]["RepositoryDetail"];
+                        "text/plain": components["schemas"]["RepositoryDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryDetail"];
+                        "text/json": components["schemas"]["RepositoryDetail"];
+                        "text/plain": components["schemas"]["RepositoryDetail"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RepositoryUpdateRequest"];
+                    "text/json": components["schemas"]["RepositoryUpdateRequest"];
+                    "application/*+json": components["schemas"]["RepositoryUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryDetail"];
+                        "text/json": components["schemas"]["RepositoryDetail"];
+                        "text/plain": components["schemas"]["RepositoryDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryTestResult"];
+                        "text/json": components["schemas"]["RepositoryTestResult"];
+                        "text/plain": components["schemas"]["RepositoryTestResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/host-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RepositoryHostKeyRequest"];
+                    "text/json": components["schemas"]["RepositoryHostKeyRequest"];
+                    "application/*+json": components["schemas"]["RepositoryHostKeyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryDetail"];
+                        "text/json": components["schemas"]["RepositoryDetail"];
+                        "text/plain": components["schemas"]["RepositoryDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RepositoryCredentialsRequest"];
+                    "text/json": components["schemas"]["RepositoryCredentialsRequest"];
+                    "application/*+json": components["schemas"]["RepositoryCredentialsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryDetail"];
+                        "text/json": components["schemas"]["RepositoryDetail"];
+                        "text/plain": components["schemas"]["RepositoryDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryListItem"];
+                        "text/json": components["schemas"]["RepositoryListItem"];
+                        "text/plain": components["schemas"]["RepositoryListItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/fetches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryFetchItem"][];
+                        "text/json": components["schemas"]["RepositoryFetchItem"][];
+                        "text/plain": components["schemas"]["RepositoryFetchItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryLinkedPage"][];
+                        "text/json": components["schemas"]["RepositoryLinkedPage"][];
+                        "text/plain": components["schemas"]["RepositoryLinkedPage"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    path?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryTree"];
+                        "text/json": components["schemas"]["RepositoryTree"];
+                        "text/plain": components["schemas"]["RepositoryTree"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    path?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryFile"];
+                        "text/json": components["schemas"]["RepositoryFile"];
+                        "text/plain": components["schemas"]["RepositoryFile"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories/{id}/raw/{commit}/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    commit: string;
+                    path: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/pages/from-repository": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbFromRepositoryRequest"];
+                    "text/json": components["schemas"]["KbFromRepositoryRequest"];
+                    "application/*+json": components["schemas"]["KbFromRepositoryRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KbPageDetail"];
+                        "text/json": components["schemas"]["KbPageDetail"];
+                        "text/plain": components["schemas"]["KbPageDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/pages/{id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbSourceLinkRequest"];
+                    "text/json": components["schemas"]["KbSourceLinkRequest"];
+                    "application/*+json": components["schemas"]["KbSourceLinkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KbPageDetail"];
+                        "text/json": components["schemas"]["KbPageDetail"];
+                        "text/plain": components["schemas"]["KbPageDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KbPageDetail"];
+                        "text/json": components["schemas"]["KbPageDetail"];
+                        "text/plain": components["schemas"]["KbPageDetail"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/pages/{id}/source/{commit}/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    commit: string;
+                    path: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/responsibilities": {
         parameters: {
             query?: never;
@@ -31022,13 +31687,13 @@ export interface components {
             removalsHash: string;
         };
         /** @enum {unknown} */
-        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic";
+        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic" | "Repositories";
         /** @enum {unknown} */
         AssignMode: "Add" | "Remove";
         /** @enum {unknown} */
         AuditActor: "User" | "Cli" | "Agent" | "System" | "Cookie" | "Mcp" | "Connector";
         /** @enum {unknown} */
-        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic";
+        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic" | "Repositories";
         AuditChange: {
             object: null | string;
             field: string;
@@ -35375,6 +36040,14 @@ export interface components {
             /** Format: date-time */
             since: string;
         };
+        KbFromRepositoryRequest: {
+            /** Format: uuid */
+            repositoryId: string;
+            path: null | string;
+            summary: null | string;
+            tags: null | string[];
+            status: components["schemas"]["KbPageStatus"];
+        };
         KbGraph: {
             nodes: components["schemas"]["KbGraphNode"][];
             edges: components["schemas"]["KbGraphEdge"][];
@@ -35479,6 +36152,7 @@ export interface components {
             aiTags: boolean;
             writtenWithAi: boolean;
             reactions: components["schemas"]["KbReactions"];
+            source?: null | components["schemas"]["KbPageSource"];
         };
         KbPageListItem: {
             /** Format: uuid */
@@ -35529,6 +36203,7 @@ export interface components {
              * @default 0
              */
             recentUses: number;
+            sourceRepository?: null | string;
         };
         KbPageRef: {
             /** Format: int32 */
@@ -35552,6 +36227,21 @@ export interface components {
             sensitive?: null | boolean;
             statements?: null | components["schemas"]["KbStatements"];
             writtenWithAi?: null | boolean;
+        };
+        KbPageSource: {
+            /** Format: uuid */
+            repositoryId: string;
+            repositoryName: string;
+            path: string;
+            branch: null | string;
+            commit: null | string;
+            state: components["schemas"]["KbSourceState"];
+            message: null | string;
+            /** Format: date-time */
+            fetchedAt: null | string;
+            lastCommit: null | components["schemas"]["RepositoryCommit"];
+            linkedFiles: components["schemas"]["RepositoryLinkedFile"][];
+            available: boolean;
         };
         /** @enum {unknown} */
         KbPageStatus: "Draft" | "Published" | "NeedsReview";
@@ -35647,6 +36337,7 @@ export interface components {
             links: components["schemas"]["KbLinkItem"][];
             files: components["schemas"]["FileItem"][];
             writtenWithAi: boolean;
+            sourceCommit?: null | string;
         };
         KbRevisionItem: {
             /** Format: int32 */
@@ -35679,6 +36370,15 @@ export interface components {
             revision?: null | number;
             statements?: null | components["schemas"]["KbStatements"];
         };
+        KbSourceLinkRequest: {
+            /** Format: uuid */
+            repositoryId: string;
+            path: null | string;
+            /** Format: int32 */
+            revision: null | number;
+        };
+        /** @enum {unknown} */
+        KbSourceState: "Ok" | "Missing" | "Refused";
         KbStatements: {
             noCredentials?: boolean;
             noPersonalData?: boolean;
@@ -41325,6 +42025,227 @@ export interface components {
         RemoteUpdateRightsSummary: {
             allowed: boolean;
         };
+        /** @enum {unknown} */
+        RepositoryAccess: "SshKey" | "HttpsPublic" | "HttpsBasic";
+        RepositoryBranch: {
+            name: string;
+            commit: string;
+        };
+        RepositoryCommit: {
+            sha: string;
+            subject: string;
+            authorName: string;
+            /** Format: date-time */
+            date: string;
+        };
+        RepositoryCreateRequest: {
+            name: null | string;
+            url: null | string;
+            access: components["schemas"]["RepositoryAccess"];
+            username: null | string;
+            password: null | string;
+            skipTlsVerify: boolean;
+        };
+        RepositoryCredentialsRequest: {
+            username: null | string;
+            password: null | string;
+        };
+        RepositoryDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            url: string;
+            host: string;
+            access: components["schemas"]["RepositoryAccess"];
+            skipTlsVerify: boolean;
+            branch: null | string;
+            /** Format: int32 */
+            fetchMinutes: number;
+            autoFetch: boolean;
+            state: components["schemas"]["RepositoryState"];
+            fetching: boolean;
+            headCommit: null | string;
+            /** Format: int64 */
+            sizeBytes: null | number;
+            /** Format: date-time */
+            lastFetchAt: null | string;
+            /** Format: date-time */
+            lastSuccessAt: null | string;
+            /** Format: int32 */
+            failures: number;
+            lastError: null | string;
+            /** Format: int32 */
+            linkedPages: number;
+            username: null | string;
+            passwordSet: boolean;
+            publicKey: null | string;
+            keyFingerprint: null | string;
+            /** Format: date-time */
+            keyCreatedAt: null | string;
+            hostKeyFingerprint: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: null | string;
+        };
+        RepositoryEntry: {
+            name: string;
+            path: string;
+            kind: components["schemas"]["RepositoryEntryKind"];
+            /** Format: int64 */
+            size: null | number;
+            markdown: boolean;
+            page: null | components["schemas"]["KbPageRef"];
+        };
+        /** @enum {unknown} */
+        RepositoryEntryKind: "Folder" | "File" | "Symlink" | "Submodule";
+        RepositoryFetchItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: null | string;
+            trigger: components["schemas"]["RepositoryFetchTrigger"];
+            byName: null | string;
+            fromCommit: null | string;
+            toCommit: null | string;
+            /** Format: int32 */
+            pagesChanged: number;
+            /** Format: int32 */
+            pagesMissing: number;
+            /** Format: int32 */
+            pagesRefused: number;
+            error: null | string;
+        };
+        /** @enum {unknown} */
+        RepositoryFetchTrigger: "Interval" | "Manual" | "Changed";
+        RepositoryFile: {
+            /** Format: uuid */
+            repositoryId: string;
+            path: string;
+            name: string;
+            kind: components["schemas"]["RepositoryFileKind"];
+            /** Format: int64 */
+            size: number;
+            commit: string;
+            text: null | string;
+            target: null | string;
+            page: null | components["schemas"]["KbPageRef"];
+            lastCommit: null | components["schemas"]["RepositoryCommit"];
+            title: null | string;
+            frontMatterSummary: null | string;
+            frontMatterTags: string[];
+            linkedFiles: components["schemas"]["RepositoryLinkedFile"][];
+        };
+        /** @enum {unknown} */
+        RepositoryFileKind: "Markdown" | "Text" | "Image" | "Binary" | "Symlink" | "Submodule" | "LfsPointer";
+        RepositoryHostKey: {
+            host: string;
+            key: string;
+            fingerprint: string;
+            pinnedFingerprint: null | string;
+        };
+        RepositoryHostKeyRequest: {
+            key: null | string;
+        };
+        RepositoryLinkedFile: {
+            path: string;
+            /** Format: int32 */
+            number: number;
+        };
+        RepositoryLinkedPage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number: number;
+            title: string;
+            path: string;
+            state: components["schemas"]["KbSourceState"];
+            message: null | string;
+            sourceCommit: null | string;
+            archived: boolean;
+            status: components["schemas"]["KbPageStatus"];
+        };
+        RepositoryList: {
+            serviceAvailable: boolean;
+            storage: components["schemas"]["RepositoryStorage"];
+            items: components["schemas"]["RepositoryListItem"][];
+            /** Format: int32 */
+            maxRepositories: number;
+            fetchMinuteChoices: number[];
+            /** Format: int32 */
+            defaultFetchMinutes: number;
+        };
+        RepositoryListItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            url: string;
+            host: string;
+            access: components["schemas"]["RepositoryAccess"];
+            skipTlsVerify: boolean;
+            branch: null | string;
+            /** Format: int32 */
+            fetchMinutes: number;
+            autoFetch: boolean;
+            state: components["schemas"]["RepositoryState"];
+            fetching: boolean;
+            headCommit: null | string;
+            /** Format: int64 */
+            sizeBytes: null | number;
+            /** Format: date-time */
+            lastFetchAt: null | string;
+            /** Format: date-time */
+            lastSuccessAt: null | string;
+            /** Format: int32 */
+            failures: number;
+            lastError: null | string;
+            /** Format: int32 */
+            linkedPages: number;
+        };
+        /** @enum {unknown} */
+        RepositoryState: "NotTested" | "Ready" | "Ok" | "Failing";
+        RepositoryStorage: {
+            /** Format: int64 */
+            usedBytes: number;
+            /** Format: int64 */
+            freeBytes: null | number;
+            /** Format: int64 */
+            totalBytes: null | number;
+            /** Format: int64 */
+            minFreeBytes: number;
+            low: boolean;
+        };
+        RepositoryTestResult: {
+            ok: boolean;
+            error: null | string;
+            message: null | string;
+            defaultBranch: null | string;
+            branches: components["schemas"]["RepositoryBranch"][];
+            hostKey: null | components["schemas"]["RepositoryHostKey"];
+            redirectedTo: null | string;
+            repository: components["schemas"]["RepositoryDetail"];
+        };
+        RepositoryTree: {
+            /** Format: uuid */
+            repositoryId: string;
+            repositoryName: string;
+            path: string;
+            commit: string;
+            branch: null | string;
+            /** Format: date-time */
+            fetchedAt: null | string;
+            entries: components["schemas"]["RepositoryEntry"][];
+            readme: null | components["schemas"]["RepositoryFile"];
+        };
+        RepositoryUpdateRequest: {
+            name: null | string;
+            branch: null | string;
+            /** Format: int32 */
+            fetchMinutes: number;
+            autoFetch: boolean;
+            skipTlsVerify: boolean;
+        };
         ResponsibilityBrief: {
             /** Format: uuid */
             id: string;
@@ -42975,6 +43896,7 @@ export interface components {
             zabbix?: null | boolean;
             hiddenMenus?: null | string[];
             licenses?: null | boolean;
+            repositories?: null | boolean;
         };
         SystemSection: {
             hostname: string;

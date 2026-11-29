@@ -234,6 +234,54 @@ public sealed class McpToolsTests
         }
     }
 
+    /// <summary>
+    /// A page linked to a repository's file (docs/git-repositories-plan.md §11): kb_page says where it comes from, and kb_page_update refuses a
+    /// changed title or content (from_repository) but saves the rest.
+    /// </summary>
+    [TestMethod]
+    public async Task ALinkedPagesTitleAndContentStayTheFilesOverMcp()
+    {
+        var (_, _, client, _) = await WriterAsync();
+        await using (client)
+        {
+            var page = await OkAsync(client, "kb_page_create", new { title = "Linked " + Guid.NewGuid().ToString("N")[..6], content = "# Linked\n\nFrom a file." });
+            var number = page.GetProperty("number").GetInt32();
+            var repository = new RepositoryEntity
+            {
+                Id = Guid.NewGuid(), Name = "MCP docs " + Guid.NewGuid().ToString("N")[..6], Url = "git@git.example.com:a/b.git", Host = "git.example.com",
+                Access = RepositoryAccess.SshKey, Branch = "main", State = RepositoryState.Ok, HeadCommit = new string('c', 40), CreatedAt = Clock.UtcNow,
+                UpdatedAt = Clock.UtcNow,
+            };
+            repository.NormalizedName = repository.Name.ToLowerInvariant();
+            await using (var db = app.NewDb())
+            {
+                db.Repositories.Add(repository);
+                await db.SaveChangesAsync();
+                await db.KbPages.Where(p => p.Number == number).ExecuteUpdateAsync(u => u.SetProperty(p => p.SourceRepositoryId, repository.Id)
+                    .SetProperty(p => p.SourcePath, "docs/linked.md").SetProperty(p => p.SourceCommit, repository.HeadCommit)
+                    .SetProperty(p => p.SourceState, KbSourceState.Ok));
+            }
+            try
+            {
+                var read = await OkAsync(client, "kb_page", new { number });
+                Assert.AreEqual("docs/linked.md", read.GetProperty("source").GetProperty("path").GetString());
+                Assert.AreEqual(repository.Name, read.GetProperty("source").GetProperty("repository").GetString());
+                var revision = page.GetProperty("revision").GetInt32();
+                Assert.AreEqual("from_repository", (await CallAsync(client, "kb_page_update", new { number, revision, content = "changed" })).GetProperty("error").GetString());
+                Assert.AreEqual("from_repository", (await CallAsync(client, "kb_page_update", new { number, revision, title = "Renamed page" })).GetProperty("error").GetString());
+                var saved = await OkAsync(client, "kb_page_update", new { number, revision, tags = new[] { "linked" }, status = "NeedsReview" });
+                Assert.AreEqual(revision + 1, saved.GetProperty("revision").GetInt32());
+            }
+            finally
+            {
+                await using var db = app.NewDb();
+                await db.KbPages.Where(p => p.Number == number).ExecuteUpdateAsync(u => u.SetProperty(p => p.SourceRepositoryId, (Guid?)null)
+                    .SetProperty(p => p.SourcePath, (string?)null));
+                await db.Repositories.Where(r => r.Id == repository.Id).ExecuteDeleteAsync();
+            }
+        }
+    }
+
     [TestMethod]
     public async Task APageMarkedSensitiveDoesntExistForMcpAndCredentialsAreRefused()
     {

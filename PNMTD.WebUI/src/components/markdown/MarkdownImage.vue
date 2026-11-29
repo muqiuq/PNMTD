@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-/** An image of PNMT's store in a page (§5.6): lazily loaded; *Image removed* when the file is gone. */
-defineProps<{ src: string; alt?: string; title?: string }>()
+/**
+ * An image of PNMT's store in a page (§5.6): lazily loaded; *Image removed* when the file is gone. A repository's image says
+ * `missing` instead (docs/git-repositories-plan.md §8).
+ */
+defineProps<{ src: string; alt?: string; title?: string; missing?: string }>()
 const failed = ref(false)
 </script>
 
 <template>
   <span v-if="failed" class="md-image-removed" :title="src">
-    <i class="pi pi-image" aria-hidden="true" /> Image removed<template v-if="alt">: {{ alt }}</template>
+    <i class="pi pi-image" aria-hidden="true" /> {{ missing ?? 'Image removed'
+    }}<template v-if="alt">: {{ alt }}</template>
   </span>
   <img v-else :src="src" :alt="alt ?? ''" :title="title" loading="lazy" decoding="async" @error="failed = true" />
 </template>

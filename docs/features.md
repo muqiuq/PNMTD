@@ -373,6 +373,30 @@ More: [docs/locations-knowledge-plan.md](locations-knowledge-plan.md)
 More: [deploy/README.md](../deploy/README.md#uploaded-files) · [docs/locations-knowledge-plan.md](locations-knowledge-plan.md) ·
 [docs/knowledge-base-extensions-plan.md](knowledge-base-extensions-plan.md)
 
+### Git repositories
+
+Repositories of any git host, fetched into PNMT, browsed there, and Markdown files that become knowledge base pages. It is off until
+the git service runs: `./init.sh --repositories`, then `docker compose up -d`. *Admin → Git repositories*.
+
+- **SSH or HTTPS:**
+  - SSH with a key pair per repository, made by PNMT; you add its public key as a read-only deploy key;
+  - HTTPS public, or with a user name and a password or token;
+  - for a server of your own, certificate verification can be skipped per repository.
+- **Host keys:** GitHub's, GitLab.com's and Bitbucket's are built in. Any other host's key is shown with its fingerprint and trusted by
+  a person.
+- **Fetched every 24 hours** by default, every 5 minutes at the shortest, and *Fetch now*. A repository can also fetch only by hand.
+- **Its own container:** git runs in `pnmtd-git`, which has no database, no key ring and no `.env`. Its volume holds the copies and the
+  credentials, and the list shows how much it uses and how much is free.
+- **Browse:** folders, files, a folder's README, Markdown rendered, code highlighted, images shown.
+- **Linked pages:** a knowledge base page whose content is a Markdown file, and whose title is its first heading.
+  - Both follow the file on every change, as a revision by the repository, and can't be edited in PNMT.
+  - Tags, the summary, the status and links stay editable. Unlinking makes it an ordinary page again.
+  - A file that goes leaves the page with its text, set to *Needs review*. Credentials in a file mark the page sensitive.
+- **Alarms:** the system sensor *Git repositories* (431 when fetches keep failing, 432 when the git service doesn't answer or its volume
+  is nearly full).
+
+More: [deploy/README.md](../deploy/README.md#git-repositories-optional-off-by-default) · [docs/git-repositories-plan.md](git-repositories-plan.md)
+
 ### Responsibilities
 
 Who owns which area of work, under *Operations → Responsibilities*. They are information only: nothing in PNMT changes because of

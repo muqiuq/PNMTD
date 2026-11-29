@@ -454,6 +454,17 @@ public static class AuditEvents
     public const string LogicsReordered = "LogicsReordered";
     public const string LogicTestSent = "LogicTestSent";
     public const string LogicRunEnded = "LogicRunEnded";
+
+    // Git repositories (docs/git-repositories-plan.md §15.6): repositories added, changed and removed, their credentials replaced and a host key
+    // trusted; a knowledge base page linked to a file and unlinked. Fingerprints and user names, never keys or passwords. Fetches are in
+    // repository_fetches, their revisions in the pages' history.
+    public const string RepositoryAdded = "RepositoryAdded";
+    public const string RepositoryChanged = "RepositoryChanged";
+    public const string RepositoryCredentialsReplaced = "RepositoryCredentialsReplaced";
+    public const string RepositoryHostKeyTrusted = "RepositoryHostKeyTrusted";
+    public const string RepositoryRemoved = "RepositoryRemoved";
+    public const string KbPageSourceLinked = "KbPageSourceLinked";
+    public const string KbPageSourceUnlinked = "KbPageSourceUnlinked";
 }
 
 /// <summary>What an entry is about: its category on the page and in the filter (docs/audit-redmine-zabbix-plan.md §3.2).</summary>
@@ -461,7 +472,7 @@ public enum AuditCategory
 {
     Auth, Users, Hosts, Sensors, Notifications, Locations, Knowledge, Files, Udp, Mikrotik, WireGuard, Agents, SshKeys,
     Diagnostics, Dns, Mail, Ai, Decisions, System, Redmine, Zabbix, Cookie, Availability, Mcp, Certificates, Connectors, Network,
-    Responsibilities, Boards, Licenses, Checklists, Logic,
+    Responsibilities, Boards, Licenses, Checklists, Logic, Repositories,
 }
 
 /// <summary>The colour of an event's tag.</summary>
@@ -524,6 +535,7 @@ public static class AuditTargets
     public const string Checklist = "Checklist";
     public const string Logic = "Logic";
     public const string LogicRun = "LogicRun";
+    public const string Repository = "Repository";
     public const string ChecklistRun = "ChecklistRun";
 }
 
@@ -718,6 +730,9 @@ public static class AuditCatalog
             AuditEvents.LogicDuplicated, AuditEvents.LogicDeleted, AuditEvents.LogicTestSent);
         Add(AuditCategory.Logic, null, AuditEvents.LogicsReordered);
         Add(AuditCategory.Logic, AuditTargets.LogicRun, AuditEvents.LogicRunEnded);
+        Add(AuditCategory.Repositories, AuditTargets.Repository, AuditEvents.RepositoryAdded, AuditEvents.RepositoryChanged,
+            AuditEvents.RepositoryCredentialsReplaced, AuditEvents.RepositoryHostKeyTrusted, AuditEvents.RepositoryRemoved);
+        Add(AuditCategory.Knowledge, AuditTargets.KbPage, AuditEvents.KbPageSourceLinked, AuditEvents.KbPageSourceUnlinked);
     }
 
     public static IReadOnlyList<AuditEventInfo> All => Entries;
@@ -757,6 +772,8 @@ public static class AuditCatalog
         : type is AuditEvents.BoardUrlShown or AuditEvents.BoardUrlRenewed or AuditEvents.BoardRefused ? AuditTone.Warn
         // docs/board-messages-plan.md §12.2: a message over a wall's board is notable.
         : type is AuditEvents.BoardMessageSent ? AuditTone.Warn
+        // docs/git-repositories-plan.md §5.3, §5.4: a host key trusted by a person, credentials replaced.
+        : type is AuditEvents.RepositoryHostKeyTrusted or AuditEvents.RepositoryCredentialsReplaced ? AuditTone.Warn
         // docs/linux-os-updates-plan.md §6.5: a high-risk finding accepted for a while.
         : type is AuditEvents.OsUpdateFindingAcknowledged ? AuditTone.Warn
         // docs/licences-plan.md §10.2: a key shown, a document downloaded, item sensors made or removed by the switch.

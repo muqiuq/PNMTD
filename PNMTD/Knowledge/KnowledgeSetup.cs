@@ -13,6 +13,8 @@ public static class KnowledgeSetup
     {
         services.AddScoped<KbRevisions>();
         services.AddScoped<KbPageService>();
+        // A linked page's source for its detail (docs/git-repositories-plan.md §7.3); the git service only where the app has it.
+        services.AddScoped<KbSourceInfo>();
         services.AddScoped<KbPageList>();
         services.AddScoped<KbChanges>();
         // Likes and uses, and their e-mails to the page's authors (docs/knowledge-base-extensions-plan.md §9).

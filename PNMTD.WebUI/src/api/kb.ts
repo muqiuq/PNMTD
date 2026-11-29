@@ -50,6 +50,8 @@ export interface KbListQuery {
   archived?: boolean
   sensitive?: boolean
   ai?: boolean
+  /** Only pages linked to a repository's file, or only those written here (docs/git-repositories-plan.md §7.3). */
+  source?: 'repository' | 'own'
   sort?: string
   period?: string
   page?: number

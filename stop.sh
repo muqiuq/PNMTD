@@ -10,7 +10,10 @@ NAME="${NAME:-pnmtd}"
 DB_NAME="${DB_NAME:-pnmtd-db}"
 WEB_NAME="${WEB_NAME:-${NAME}-web}"
 WG_NAME="${WG_NAME:-${NAME}-wg}"
+GIT_NAME="${GIT_NAME:-${NAME}-git}"
 NETWORK="${NETWORK:-pnmtd-dev}"
+GIT_NETWORK="${GIT_NETWORK:-${NETWORK}-git}"
+GIT_VOLUME="${GIT_VOLUME:-pnmtd-git-dev}"
 PG_VOLUME="${PG_VOLUME:-pnmtd-pgdata}"
 KEYS_VOLUME="${KEYS_VOLUME:-pnmtd-keys-dev}"
 DOWNLOADS_VOLUME="${DOWNLOADS_VOLUME:-pnmtd-downloads-dev}"
@@ -26,7 +29,8 @@ for arg in "$@"; do
       echo "Usage: $0 [--data]"
       echo "  --data   also offer to delete the volumes, one question each:"
       echo "           ${PG_VOLUME} (the database), ${KEYS_VOLUME} (sessions and 2FA secrets),"
-      echo "           ${DOWNLOADS_VOLUME} (the agents' files), ${WEB_MODULES_VOLUME} (the web UI's node_modules),"
+      echo "           ${DOWNLOADS_VOLUME} (the agents' files), ${GIT_VOLUME} (the git service's copies and keys),"
+      echo "           ${WEB_MODULES_VOLUME} (the web UI's node_modules),"
       echo "           and the folder ${FILES_DIR} (the uploaded files)"
       exit 0 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
@@ -82,13 +86,16 @@ offer_folder() {
 # The app before its database, so it does not log a lost connection on the way out.
 remove_container "$WEB_NAME" quiet
 remove_container "$WG_NAME" quiet
+remove_container "$GIT_NAME" quiet
 remove_container "$NAME"
 remove_container "$DB_NAME"
 "$ENGINE" network rm "$NETWORK" >/dev/null 2>&1 || true
+"$ENGINE" network rm "$GIT_NETWORK" >/dev/null 2>&1 || true
 
 # Only now: a volume in use cannot go.
 offer_volume "$PG_VOLUME" "the database (a LEGACY_DIR import can fill it again)"
 offer_volume "$KEYS_VOLUME" "the Data Protection keys (sessions end, 2FA must be set up again)"
 offer_volume "$DOWNLOADS_VOLUME" "the agents' files (fetched again from GitHub)"
+offer_volume "$GIT_VOLUME" "the git service's copies and the repositories' keys and passwords"
 offer_volume "$WEB_MODULES_VOLUME" "the web UI's node_modules (npm ci fills it again)"
 offer_folder "$FILES_DIR" "the uploaded images and attachments"

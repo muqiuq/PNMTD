@@ -10,7 +10,7 @@ namespace PNMTD.Cli
     /// </summary>
     public static class CommandLine
     {
-        private static readonly string[] Commands = ["db", "import-sqlite", "users", "groups", "udp", "mikrotik", "wireguard", "agent", "dev", "help", "--help", "-h"];
+        private static readonly string[] Commands = ["db", "import-sqlite", "users", "groups", "udp", "mikrotik", "wireguard", "agent", "repositories", "dev", "help", "--help", "-h"];
 
         public static bool IsCommand(string arg) => Commands.Contains(arg);
 
@@ -41,7 +41,7 @@ namespace PNMTD.Cli
                                                     90 days of events, UDP nodes, locations, knowledge base
                                                     pages and their files) into a database without hosts
 
-            """ + FakeIntegrationsCommand.Usage + "\n" + UdpCommand.Usage + "\n" + MikrotikCommand.Usage + "\n" + NetworkCommand.Usage + "\n" + WireGuardCommand.Usage + "\n" + AgentCommand.Usage + """
+            """ + FakeIntegrationsCommand.Usage + "\n" + FakeGitCommand.Usage + "\n" + UdpCommand.Usage + "\n" + MikrotikCommand.Usage + "\n" + NetworkCommand.Usage + "\n" + WireGuardCommand.Usage + "\n" + AgentCommand.Usage + "\n" + RepositoriesCommand.Usage + """
 
             Without --password-stdin a temporary password is generated and printed once: valid for 7 days,
             changed at the next sign-in. With it, the first line of standard input is the password.
@@ -67,7 +67,9 @@ namespace PNMTD.Cli
                     ["network", .. var rest] => NetworkCommand.Run(rest, Configuration()),
                     ["wireguard", .. var rest] => WireGuardCommand.Run(rest, Configuration()),
                     ["agent", .. var rest] => AgentCommand.Run(rest, Database),
+                    ["repositories", .. var rest] => RepositoriesCommand.Run(rest, Configuration()),
                     ["dev", "fake-integrations", .. var rest] => FakeIntegrationsCommand.Run(rest),
+                    ["dev", "fake-git", .. var rest] => FakeGitCommand.Run(rest, Configuration()),
                     ["dev", .. var rest] => DevSeedCommand.Run(rest, Database, logger, Configuration()),
                     _ => UsageError(args[0] is "help" or "--help" or "-h" ? null : $"Unknown command: {string.Join(' ', args)}"),
                 };

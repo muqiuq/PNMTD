@@ -66,6 +66,9 @@
         // The logic task (docs/logic-plan.md §7.1).
         LAST_LOGIC_TASK_RUN = 370,
 
+        // The fetch task of Git repositories (docs/git-repositories-plan.md §5.6).
+        LAST_REPOSITORY_FETCH_ROUND = 380,
+
         UNUSED = 999,
     }
 }

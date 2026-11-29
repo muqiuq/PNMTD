@@ -241,4 +241,33 @@ describe('visibleNavigation', () => {
         ?.items.map((i) => i.name),
     ).toEqual(['kb', 'licences'])
   })
+  it('shows Git repositories in Admin before Debug, only while the git service is configured, with its View (docs/git-repositories-plan.md §9)', () => {
+    const everything = () => true
+    const admin = (
+      allows: Parameters<typeof visibleNavigation>[0],
+      configured: Parameters<typeof visibleNavigation>[1],
+    ) =>
+      visibleNavigation(allows, configured)
+        .find((g) => g.label === 'Admin')
+        ?.items.map((i) => i.name) ?? []
+    expect(admin(everything, everything).slice(-2)).toEqual(['repositories', 'debug'])
+    expect(admin(everything, (f) => f !== 'repositories')).not.toContain('repositories')
+    expect(
+      names(
+        visibleNavigation(
+          by((area) => area !== 'Repositories'),
+          everything,
+        ),
+      ),
+    ).not.toContain('repositories')
+    expect(
+      names(
+        visibleNavigation(
+          by((area, level) => area === 'Repositories' && level === 'View'),
+          everything,
+        ),
+      ),
+    ).toContain('repositories')
+    expect(navigation.flatMap((g) => g.items).filter((i) => i.icon === 'pi pi-code')).toHaveLength(1)
+  })
 })

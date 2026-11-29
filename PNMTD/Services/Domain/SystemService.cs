@@ -56,6 +56,8 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
         new("Licence checks", KeyValueKeyEnums.LAST_LICENSE_EVALUATION, 60, Licenses.LicenseSetup.Enabled),
         // docs/logic-plan.md §7.1: the logic task every Logic:IntervalSeconds (5), nudged by the notification task's hand-overs.
         new("Logic", KeyValueKeyEnums.LAST_LOGIC_TASK_RUN, 5, _ => true),
+        // docs/git-repositories-plan.md §5.6: the fetch task every minute, only while the git service is configured.
+        new("Git repositories", KeyValueKeyEnums.LAST_REPOSITORY_FETCH_ROUND, 60, Repositories.RepositorySetup.Configured),
     ];
 
     public static bool MailboxConfigured(IConfiguration c) =>
@@ -73,7 +75,8 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
         }
         return new SystemInfo(ServerInfo.Identity, ServerInfo.Version, urls.Configured, Clock.TimeZone.Id,
             configuration["Auth:TotpPolicy"] ?? "Optional", configuration.GetValue("WireGuard:Enabled", false), Redmine.RedmineSetup.Configured(configuration),
-            Zabbix.ZabbixSetup.Configured(configuration), HiddenMenus(configuration), Licenses.LicenseSetup.Enabled(configuration));
+            Zabbix.ZabbixSetup.Configured(configuration), HiddenMenus(configuration), Licenses.LicenseSetup.Enabled(configuration),
+            Repositories.RepositorySetup.Configured(configuration));
     }
 
     /// <summary>The menus a deployment doesn't want in the drawer.</summary>
@@ -187,6 +190,8 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
         new(PNMTStatusCodes.ZABBIX_HOST_MISSING, "ZABBIX_HOST_MISSING", false, "The Zabbix host is no longer monitored in Zabbix: deleted, disabled, or out of the token's host groups."),
         new(PNMTStatusCodes.ZABBIX_HOST_UNAVAILABLE, "ZABBIX_HOST_UNAVAILABLE", false, "An interface of the Zabbix host is unavailable (only when the sensor says so)."),
         new(PNMTStatusCodes.ZABBIX_FAILING, "ZABBIX_FAILING", false, "Zabbix didn't answer, refused PNMT's API token, or a configured host group is missing, twice in a row. Zabbix sensors keep their state meanwhile."),
+        new(PNMTStatusCodes.REPOSITORY_FETCH_FAILING, "REPOSITORY_FETCH_FAILING", false, "The system sensor Git repositories (docs/git-repositories-plan.md §5.9): a repository that has fetched before failed its last fetches in a row (Repositories__FailuresBeforeAlarm); the message names the repositories and why."),
+        new(PNMTStatusCodes.REPOSITORY_SERVICE_PROBLEM, "REPOSITORY_SERVICE_PROBLEM", false, "The system sensor Git repositories (docs/git-repositories-plan.md §5.9): the git service pnmtd-git didn't answer for 3 minutes, or its volume has less free space than Repositories__MinFreeMb."),
         new(PNMTStatusCodes.FILE_STORAGE_PROBLEM, "FILE_STORAGE_PROBLEM", false, "The files folder is missing or not writable, its disk has less free space than KnowledgeBase:MinFreeMb, or files are missing or changed."),
         new(PNMTStatusCodes.WINDOWS_AGENT_PROBLEM, "WINDOWS_AGENT_PROBLEM", false, "A Windows server's agent has a problem: its clock is off, it reported failures in three heartbeats in a row, or its key or protocol is wrong."),
         new(PNMTStatusCodes.WINDOWS_CRITICAL_EVENT, "WINDOWS_CRITICAL_EVENT", false, "A new Critical entry in a Windows server's System or Application log (optional, off by default)."),

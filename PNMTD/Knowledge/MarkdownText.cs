@@ -160,6 +160,9 @@ public static partial class MarkdownText
             }
         }
 
+        /// <summary>One block's inline text, as a reader sees it: a heading's, for a linked page's title (docs/git-repositories-plan.md §7.2).</summary>
+        public void Leaf(LeafBlock leaf) => Inlines(leaf.Inline);
+
         private void NewLine()
         {
             if (text.Length > 0 && text[^1] != '\n')

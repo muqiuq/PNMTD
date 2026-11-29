@@ -33,6 +33,7 @@ docker compose up -d
 | `pnmtd` | the sensor API, the monitoring tasks and the admin UI | `PNMTD_PORT` (5001) → 8080, on `PNMTD_BIND_ADDRESS` (0.0.0.0) |
 | | the UDP listener for IoT nodes | `PNMTD_UDP_PORT` (5028/udp), on `PNMTD_UDP_BIND_ADDRESS` (0.0.0.0) |
 | `pnmtd-wg` | the WireGuard gateway for MikroTik routers, only with `COMPOSE_PROFILES=wireguard` | `PNMTD_WG_PORT` (51820/udp), on `PNMTD_WG_BIND_ADDRESS` (0.0.0.0) |
+| `pnmtd-git` | the git service for Git repositories, only with `COMPOSE_PROFILES=repositories` | nothing: port 8081 on the `git` network only |
 
 `pnmtd` runs hardened:
 
@@ -89,11 +90,12 @@ Local changes to the stack go into `docker-compose.override.yml`. Git ignores th
 30 3 * * * /srv/pnmtd/deploy/backup.sh --quiet --keep 14 >>/srv/pnmtd/deploy/logs/backup.log 2>&1
 ```
 
-A backup folder holds three files:
+A backup folder holds three files, and a fourth with Git repositories:
 
 - `database.pgdump`, made with `pg_dump --format=custom`.
 - `keys.tar.gz`, the Data Protection keys. Without them, sessions end and the 2FA secrets can no longer be read.
 - `files.tar`, the folder of uploaded files, taken after the database and uncompressed (images and documents are compressed already). Uploads in between are only extra files, listed as unknown after a restore. A file the daily cleanup (7 days after it was marked deleted) or an Admin removes while the backup runs may be named by the dump and missing from the tar: the cleanup's are marked deleted and expected; an Admin's delete of those minutes shows as missing until it is deleted again. `--no-files` leaves it out.
+- `git-secrets.tar.gz`, when the git service's volume exists: its `secrets/` folder, each repository's SSH key pair, password and pinned host key (*Git repositories* below). The copies of the repositories are not in it; the next fetches clone them again.
 
 The folder is `0700` and its files are `0600`, because they hold password hashes. A backup does not include `.env`; keep a copy of that somewhere else.
 
@@ -512,6 +514,47 @@ Logics are under *Alerts → Logic*, and need nothing in `.env`.
   The defaults of new assignments (deadline, reminder, escalation, the sensor's level and host) are on *Operations → Checklists →
   Settings* (*Manage*), not in `.env`.
 
+## Git repositories (optional, off by default)
+
+Git repositories, fetched by PNMT and browsed under *Admin → Git repositories*, and knowledge base pages that follow a Markdown file
+of one ([docs/git-repositories-plan.md](../docs/git-repositories-plan.md)). **Off until the git service is configured:** without it
+there is no menu entry, rights area or API, and nothing new runs.
+
+- **Turning it on:** `./init.sh --repositories` (on an existing `.env` it only adds the profile `repositories` to `COMPOSE_PROFILES`
+  and writes `PNMTD_GIT_KEY`, the key between the app and the git service), then `docker compose up -d`. Grant the rights area *Git
+  repositories* to the groups that need it: *View* (browse every file, *Fetch now*), *Manage* (add, change and remove repositories,
+  their keys, passwords and host keys). Linking a page to a file also needs *Knowledge base: Edit*. No group has it after the update.
+- **The git service `pnmtd-git`** is the app's image run as `pnmtd repositories service`: the app's user, a read-only root
+  filesystem, no capability, at most 256 processes and 1 GB of memory. It runs git and ssh for the app, which never does. It is on
+  the network `git` with the app only: **it reaches neither the database nor the key ring, and gets no `.env`**, only its key and its
+  own settings. A flaw in git or ssh reaches the repositories and nothing else of PNMT. Its port 8081 is never published.
+- **Its volume `pnmtd-git`:** `repos/`, the copies (bare clones of one branch each, not backed up), and `secrets/`, each repository's
+  credentials (backed up as `git-secrets.tar.gz`). *Admin → Git repositories* shows each copy's size and the volume's free space;
+  `Repositories__MaxRepositoryMb` (1024) refuses larger copies, and less than `Repositories__MinFreeMb` (2048) free raises 432 on the
+  system sensor *Git repositories*. Three failed fetches in a row of a repository raise 431.
+- **SSH:** each repository gets a key pair of its own, made in the git service; the private key never leaves its volume. Add the
+  public key (shown when the repository is added) as a **read-only deploy key**: GitHub *Settings → Deploy keys*, GitLab *Settings →
+  Repository → Deploy keys*, Gitea *Settings → Deploy keys*, Bitbucket *Repository settings → Access keys*. The host keys of
+  github.com (also `ssh.github.com:443`, for networks that block port 22), gitlab.com and bitbucket.org are built in; any other host's
+  key is shown with its fingerprint and trusted by a person: compare it with what the server's administrators publish. A changed host
+  key fails until it is trusted again.
+- **HTTPS:** public, or a user name and password; GitHub, GitLab, Gitea and Bitbucket want a token as the password (read-only, for
+  that repository). The password is kept in the git service's volume and never shown again. Redirects aren't followed: a host that
+  redirects is refused with the address to use. **Skip certificate verification** (per repository, for a server with a self-signed
+  certificate or a private CA) lets anyone between PNMT and that server read and change what PNMT fetches, and read its password:
+  use it only on a network you trust. Every other repository still verifies.
+- **Hosts:** any, unless `Repositories__AllowedHosts` lists them (`github.com gitea.lan`); the git service enforces it. Only `ssh://`,
+  `user@host:path` and `https://` URLs are accepted.
+- **Checks:** `docker compose exec pnmtd pnmtd repositories status` shows the git service's versions, its volume and its copies as the
+  app reaches them; `docker compose logs -f pnmtd-git` its log, which never holds a key or password.
+- **Turning it off:** remove `repositories` from `COMPOSE_PROFILES` and `PNMTD_GIT_KEY`, then `docker compose up -d --remove-orphans`.
+  Pages linked to files keep their text; the volume stays until `docker volume rm pnmtd_pnmtd-git`.
+- **The settings,** all optional, in `.env` (see `.env.example`): `Repositories__AllowedHosts`, `Repositories__MaxRepositoryMb`,
+  `Repositories__CloneTimeoutSeconds` (900), `Repositories__FetchTimeoutSeconds` (300), `Repositories__ReadTimeoutSeconds` (30),
+  `Repositories__MaxGitProcesses` (8) for the git service; `Repositories__MinFreeMb`, `Repositories__MaxRepositories` (50),
+  `Repositories__MaxParallelFetches` (2), `Repositories__MaxBrowseFileBytes` (5 MB), `Repositories__FailuresBeforeAlarm` (3),
+  `Repositories__FetchLogDays` (30) for the app.
+
 ## AI (optional)
 
 PNMT can use AI models through [OpenRouter](https://openrouter.ai): to propose rules for mails no rule handles and to rate RouterOS releases (docs/ai-operations-plan.md). Cookie, the assistant, uses the same key (see *Cookie* below). It is off until `.env` has `Ai__Enabled=true` and `Ai__ApiKey`.
@@ -642,6 +685,7 @@ Since 1.20, the authors of a knowledge base page get an e-mail when someone like
 | volume `pnmtd_pnmtd-pgdata` | the database, with the UDP nodes' keys, their command log and firmware images, the MikroTik routers' configurations and (encrypted) tunnel keys, the advanced sensors' reports, and the connectors' calls with their runs' output | `./backup.sh` (`pg_dump`) |
 | volume `pnmtd_pnmtd-keys` | Data Protection keys (sessions, 2FA secrets, PNMTD's SSH key, the tunnel keys, and the connector callers' keys for display) | `./backup.sh` |
 | volume `pnmtd_pnmtd-downloads` | the agents' files PNMT serves, fetched from the GitHub release | not needed: fetched again |
+| volume `pnmtd_pnmtd-git` | the git service's copies of the repositories (`repos/`) and their keys, passwords and host keys (`secrets/`) | `./backup.sh` (`git-secrets.tar.gz`, `secrets/` only); the copies are fetched again |
 | folder `deploy/files/` (`PNMTD_FILES_DIR`) | the images and attachments of locations and pages | `./backup.sh` (`files.tar`), or your own tools with `--no-files` |
 | `deploy/.env` | database password, first admin password, settings | you. It is not in any backup |
 | `deploy/backups/` | backup folders | you |

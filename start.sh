@@ -23,6 +23,11 @@
 #                                  WireGuard modes for MikroTik routers (docs/mikrotik-plan.md §3).
 #                                  WG_PORT=51820 is its host port (UDP); WG_EXTERNAL_HOST names what
 #                                  routers dial (default: this machine's name)
+#   REPOS=1 ./start.sh             also the git service (pnmtd-git: the app's user, no capability) for Git repositories
+#                                  (docs/git-repositories-plan.md §14.4), on a network of its own with the app, its volume
+#                                  GIT_VOLUME (pnmtd-git-dev), its key PNMTD_GIT_KEY in dev.env
+#   REPOS=fake ./start.sh          the same with `pnmtd dev fake-git`: fixture repositories on fixtures.test instead of
+#                                  the internet (ssh://git@fixtures.test/network-docs.git, https://fixtures.test/runbooks.git)
 #   FILES_DIR=~/pnmt-files ./start.sh
 #                                  the uploaded files' folder, bind-mounted as deploy/ mounts it (default .pnmtd-files/
 #                                  in the repository, gitignored; docs/locations-knowledge-plan.md §8.5)
@@ -67,6 +72,10 @@ WIREGUARD="${WIREGUARD:-0}"
 WG_NAME="${WG_NAME:-${NAME}-wg}"
 WG_PORT="${WG_PORT:-51820}"
 WG_EXTERNAL_HOST="${WG_EXTERNAL_HOST:-$(hostname)}"
+REPOS="${REPOS:-0}"
+GIT_NAME="${GIT_NAME:-${NAME}-git}"
+GIT_NETWORK="${GIT_NETWORK:-${NETWORK}-git}"
+GIT_VOLUME="${GIT_VOLUME:-pnmtd-git-dev}"
 WEB_PORT="${WEB_PORT:-5173}"
 BOARD_WEB_PORT="${BOARD_WEB_PORT:-5174}"
 WEB_MODULES_VOLUME="${WEB_MODULES_VOLUME:-pnmtd-web-node-modules}"
@@ -78,6 +87,10 @@ die() { echo "$@" >&2; exit 1; }
 case "$WEB" in
   ""|dev) ;;
   *) die "WEB=${WEB}: the only value is dev (Vite with HMR beside the app)." ;;
+esac
+case "$REPOS" in
+  0|1|fake) ;;
+  *) die "REPOS=${REPOS}: 1 (the git service) or fake (it with fixture repositories)." ;;
 esac
 
 # A setting of dev.env: its last line, without the quotes .env allows around a value.
@@ -107,6 +120,12 @@ db_password="$(setting PNMTD_DB_PASSWORD)"
 # Read by the server while the database has no users (as deploy/.env's).
 if [[ -z "$(setting Auth__InitialAdmin__Password)" ]]; then
   add_setting Auth__InitialAdmin__Password "$(random_secret)"
+fi
+# The git service's key (REPOS=1 or fake), as deploy/.env's PNMTD_GIT_KEY: the app gets it as Repositories__ServiceKey.
+git_key=""
+if [[ "$REPOS" != "0" ]]; then
+  [[ -n "$(setting PNMTD_GIT_KEY)" ]] || add_setting PNMTD_GIT_KEY "$(random_secret)$(random_secret)"
+  git_key="$(setting PNMTD_GIT_KEY)"
 fi
 
 if [[ -n "$LEGACY_DIR" ]]; then
@@ -216,6 +235,33 @@ if [[ "$SEED" != "0" && "$imported" == "0" ]]; then
   fi
 fi
 
+# The git service (REPOS=1 or fake), as in deploy/docker-compose.yml: the app's user, read-only, no capability, on a network
+# of its own that the app joins too; the database isn't on it. Before the app, which asks it at once.
+repos=()
+"$ENGINE" rm -f "$GIT_NAME" >/dev/null 2>&1 || true
+if [[ "$REPOS" != "0" ]]; then
+  "$ENGINE" network create "$GIT_NETWORK" >/dev/null 2>&1 || true
+  git_command=(repositories service)
+  [[ "$REPOS" == fake ]] && git_command=(dev fake-git --port 8081 --data /var/lib/pnmtd/git)
+  echo "Starting ${GIT_NAME} (the git service$([[ "$REPOS" == fake ]] && echo ", with fixtures"))…"
+  "$ENGINE" run -d --name "$GIT_NAME" --hostname "$GIT_NAME" --network "$GIT_NETWORK" \
+    -e "Repositories__ServiceKey=${git_key}" \
+    --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 1g \
+    -v "${GIT_VOLUME}:/var/lib/pnmtd/git" \
+    "$IMAGE" "${git_command[@]}" >/dev/null
+  for _ in $(seq 1 60); do
+    if "$ENGINE" exec "$GIT_NAME" wget -q -O /dev/null http://127.0.0.1:8081/healthz 2>/dev/null; then break; fi
+    if [[ -z "$("$ENGINE" ps -q --filter "name=^${GIT_NAME}$")" ]]; then
+      "$ENGINE" logs --tail 30 "$GIT_NAME" >&2 || true
+      die "${GIT_NAME} exited during startup."
+    fi
+    sleep 0.5
+  done
+  repos=(-e "Repositories__ServiceUrl=http://${GIT_NAME}:8081" -e "Repositories__ServiceKey=${git_key}")
+else
+  "$ENGINE" network rm "$GIT_NETWORK" >/dev/null 2>&1 || true
+fi
+
 wireguard=()
 if [[ "$WIREGUARD" != "0" ]]; then
   wireguard=(-e WireGuard__Enabled=true -e "WireGuard__Gateway=${WG_NAME}:1080" -e "WireGuard__PublishedPort=${WG_PORT}"
@@ -237,6 +283,7 @@ fi
   -e "Database__Host=${DB_NAME}" -e "Database__Password=${db_password}" \
   -e Mikrotik__AllowPasswordsOverHttp=true \
   ${wireguard[@]+"${wireguard[@]}"} \
+  ${repos[@]+"${repos[@]}"} \
   --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   --sysctl "net.ipv4.ping_group_range=0 2147483647" \
   -v "${KEYS_VOLUME}:/var/lib/pnmtd/keys" \
@@ -253,6 +300,9 @@ for _ in $(seq 1 120); do
   sleep 0.25
 done
 curl -fsS -o /dev/null "http://localhost:${PORT}/healthz" || { "$ENGINE" logs --tail 40 "$NAME" >&2; die "${NAME} is up but /healthz did not answer."; }
+if [[ "$REPOS" != "0" ]]; then
+  "$ENGINE" network connect "$GIT_NETWORK" "$NAME" >/dev/null || die "Could not put ${NAME} on ${GIT_NETWORK}, the git service's network."
+fi
 
 # The WireGuard gateway (WIREGUARD=1), as in deploy/docker-compose.yml: the same image as root with
 # NET_ADMIN only, the keys volume read-only. It waits for the app's migrations by itself.
@@ -327,6 +377,10 @@ echo "             http://localhost:${PORT}/read/<read token>/json"
 echo "API:         http://localhost:${PORT}/api/v1/  (document: PNMTD.WebUI/src/api/openapi.json)"
 echo "UDP nodes:   127.0.0.1:${UDP_PORT}/udp; a simulated device:"
 echo "             ${ENGINE} exec ${NAME} pnmtd udp node --server 127.0.0.1:5028 --id <device id> --key <key>"
+if [[ "$REPOS" != "0" ]]; then
+  echo "Git:         ${GIT_NAME} (volume ${GIT_VOLUME})$([[ "$REPOS" == fake ]] && echo ", fixtures on fixtures.test")"
+  echo "             ${ENGINE} exec ${NAME} pnmtd repositories status"
+fi
 if [[ "$WIREGUARD" != "0" ]]; then
   echo "WireGuard:   ${WG_NAME} on ${WG_PORT}/udp; routers dial ${WG_EXTERNAL_HOST}:${WG_PORT}"
   echo "             ${ENGINE} exec ${NAME} pnmtd wireguard status"

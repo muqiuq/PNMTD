@@ -56,15 +56,19 @@ LABEL org.opencontainers.image.title="PNMTD" \
 # app's command line. libgssapi-krb5-2: Npgsql probes for it at every start and complains loudly
 # when it is missing. wireguard-tools, iproute2 and nftables: the WireGuard gateway, the same image
 # as the service pnmtd-wg, run as root with NET_ADMIN only (docs/mikrotik-plan.md §3.4); the app
-# itself never uses them.
+# itself never uses them. git and openssh-client: the git service pnmtd-git, the same image run as the
+# app's user without any capability (docs/git-repositories-plan.md §4); the app itself never uses them
+# either. /var/lib/pnmtd/git is the mount point of its volume (pnmtd-git).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends wget iputils-ping libgssapi-krb5-2 wireguard-tools iproute2 nftables \
+      git openssh-client \
  && rm -rf /var/lib/apt/lists/* \
  # ping's file capability (cap_net_raw) makes exec fail outright under cap_drop ALL and
  # no-new-privileges; a plain copy of the binary drops it and leaves the ICMP socket path.
  && cp /usr/bin/ping /usr/bin/ping.plain && mv -f /usr/bin/ping.plain /usr/bin/ping \
- && mkdir -p /var/lib/pnmtd/keys /var/lib/pnmtd/downloads /var/lib/pnmtd/files \
+ && mkdir -p /var/lib/pnmtd/keys /var/lib/pnmtd/downloads /var/lib/pnmtd/files /var/lib/pnmtd/git \
  && chown -R app:app /var/lib/pnmtd \
+ && chmod 0700 /var/lib/pnmtd/git \
  && printf '#!/bin/sh\nexec dotnet /app/PNMTD.dll "$@"\n' > /usr/local/bin/pnmtd \
  && chmod 0755 /usr/local/bin/pnmtd
 COPY --from=build /app /app
@@ -77,6 +81,8 @@ EXPOSE 8080
 EXPOSE 5028/udp
 # The WireGuard gateway (pnmtd-wg): routers and custom tunnels.
 EXPOSE 51820/udp
+# The git service (pnmtd-git), on its compose network only, never published.
+EXPOSE 8081
 # 200 while the database answers. The compose file repeats it: Podman's OCI images drop HEALTHCHECK.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD wget -q -O /dev/null "http://127.0.0.1:${ASPNETCORE_HTTP_PORTS:-8080}/healthz" || exit 1

@@ -65,7 +65,9 @@ public sealed record KbPageDetail(
     IReadOnlyList<KbEditor> Editing,
     bool AiTags,
     bool WrittenWithAi,
-    KbReactions Reactions);
+    KbReactions Reactions,
+    // A linked page's file (docs/git-repositories-plan.md §7.3): null for an ordinary page. Its title and content can't be changed here.
+    KbPageSource? Source = null);
 
 /// <summary>
 /// Likes and uses of a page (docs/knowledge-base-extensions-plan.md §9), as the person reading sees them: the counts, whether they
@@ -205,6 +207,9 @@ public sealed class KbPageQuery
 
     public string? Period { get; set; }
 
+    /// <summary>Only pages linked to a repository's file (<c>repository</c>), or only those written here (<c>own</c>) (docs/git-repositories-plan.md §7.3).</summary>
+    public string? Source { get; set; }
+
     public int Page { get; set; } = 1;
 
     public int PageSize { get; set; } = 50;
@@ -239,7 +244,9 @@ public sealed record KbPageListItem(
     int Likes = 0,
     int RecentLikes = 0,
     int Uses = 0,
-    int RecentUses = 0);
+    int RecentUses = 0,
+    // The repository's name for a linked page (docs/git-repositories-plan.md §7.3), null for an ordinary page.
+    string? SourceRepository = null);
 
 /// <summary>
 /// A page in the recent changes (docs/knowledge-base-extensions-plan.md §6), with its newest change: <see cref="Kind"/> is
@@ -331,7 +338,9 @@ public sealed record KbRevisionDetail(
     bool Archived,
     IReadOnlyList<KbLinkItem> Links,
     IReadOnlyList<FileItem> Files,
-    bool WrittenWithAi);
+    bool WrittenWithAi,
+    // A linked page's commit at this revision, for its images (docs/git-repositories-plan.md §8); null for ordinary pages.
+    string? SourceCommit = null);
 
 public sealed record KbDiffLine(Lib.Helper.DiffLineKind Kind, string Text, int? OldNumber, int? NewNumber);
 

@@ -18,9 +18,14 @@
 #                                settings of its own for the stack, one per line: a real Redmine or Zabbix to test
 #                                against instead of the fakes
 #   E2E_FAKES=0 tools/e2e.sh     without the fake Redmine and Zabbix (the integrations' specs skip themselves)
+#   E2E_REPOS=0 tools/e2e.sh     without the git service (the Git repositories' specs skip themselves)
 #
 # Redmine and Zabbix (docs/audit-redmine-zabbix-plan.md §12) are `pnmtd dev fake-integrations` beside the stack, answering
 # as Redmine 6.0 and Zabbix 7.0 did when they were recorded, unless E2E_ENV names real ones.
+#
+# Git repositories (docs/git-repositories-plan.md §17) are `pnmtd dev fake-git` (start.sh's REPOS=fake): the real git service with
+# fixture repositories on fixtures.test (see PNMTD/Cli/FakeGitCommand.cs). The specs reach it as E2E_GIT_URL with E2E_GIT_KEY, for
+# POST /fixtures/{name}/commit.
 #
 # AI is on against an address that never answers, with its scheduled uses off: the knowledge base's AI question opens
 # (docs/locations-knowledge-plan.md §7.2), and nothing is sent.
@@ -41,7 +46,7 @@ PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v${version}-n
 E2E_NAME="${E2E_NAME:-pnmtd-e2e}"
 export ENGINE NAME="$E2E_NAME" DB_NAME="${E2E_NAME}-db" NETWORK="$E2E_NAME" PG_VOLUME="${E2E_NAME}-pgdata" \
   KEYS_VOLUME="${E2E_NAME}-keys" DOWNLOADS_VOLUME="${E2E_NAME}-downloads" PORT="${E2E_PORT:-7398}" UDP_PORT="${E2E_UDP_PORT:-7397}" WEB="" SEED=1 \
-  FILES_DIR="$PWD/.tmpcheck/${E2E_NAME}-files"
+  FILES_DIR="$PWD/.tmpcheck/${E2E_NAME}-files" REPOS="${E2E_REPOS:-fake}" GIT_VOLUME="${E2E_NAME}-git"
 
 # Settings of their own: start.sh adds the generated passwords. The tests sign in more often than
 # the login rate limit allows from one address (10 a minute), and post reports to an Advanced sensor faster than one
@@ -62,6 +67,11 @@ if [[ "$FAKES" == "1" ]]; then
     'Zabbix__PublicUrl=https://zabbix.example.com' >>"$ENV_FILE"
 fi
 [[ -z "${E2E_ENV:-}" ]] || printf '%s\n' "$E2E_ENV" >>"$ENV_FILE"
+git_key=""
+if [[ "$REPOS" != "0" ]]; then
+  git_key="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  printf '%s\n' "PNMTD_GIT_KEY=${git_key}" >>"$ENV_FILE"
+fi
 
 SIM_DIR="$PWD/.tmpcheck/${E2E_NAME}-sim"
 sim_watcher=""
@@ -71,7 +81,7 @@ cleanup() {
     rm -rf "$SIM_DIR"
     "$ENGINE" rm -f "$FAKES_NAME" >/dev/null 2>&1 || true
     ./stop.sh >/dev/null 2>&1 || true
-    "$ENGINE" volume rm -f "$PG_VOLUME" "$KEYS_VOLUME" "$DOWNLOADS_VOLUME" >/dev/null 2>&1 || true
+    "$ENGINE" volume rm -f "$PG_VOLUME" "$KEYS_VOLUME" "$DOWNLOADS_VOLUME" "$GIT_VOLUME" >/dev/null 2>&1 || true
     # The uploaded files: on Linux the app's user's (uid 1654), so they go from a container of the image.
     if [[ -d "$FILES_DIR" ]] && ! rm -rf "$FILES_DIR" 2>/dev/null; then
       "$ENGINE" run --rm --user 0 --entrypoint sh -v "$FILES_DIR:/files" "${IMAGE:-pnmtd:dev}" -c 'find /files -mindepth 1 -delete' >/dev/null 2>&1 || true
@@ -112,6 +122,11 @@ tools/npm.sh exec -- playwright --version >/dev/null
 fakes_env=()
 if [[ "$FAKES" == "1" ]]; then
   fakes_env=(-e "E2E_FAKES_URL=http://${FAKES_NAME}:7390" -e "E2E_TLS_HOST=${FAKES_NAME}" -e E2E_TLS_PORT=7391)
+fi
+# The fake git service, on the stack's network too, so the browser's container (the app's network) reaches its fixtures' commits.
+if [[ "$REPOS" != "0" ]]; then
+  "$ENGINE" network connect "$NETWORK" "${E2E_NAME}-git" >/dev/null 2>&1 || true
+  fakes_env+=(-e "E2E_GIT_URL=http://${E2E_NAME}-git:8081" -e "E2E_GIT_KEY=${git_key}")
 fi
 
 # Simulated agents (docs/fix-run1-plan.md §7.3, §8.4) for the specs that need a server online: a spec writes <name>.args into

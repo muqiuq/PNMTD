@@ -13,6 +13,7 @@ describe('the knowledge base list in the URL', () => {
       archived: false,
       sensitive: null,
       ai: null,
+      source: null,
       sort: null,
       period: '30d',
       page: 1,
@@ -29,11 +30,15 @@ describe('the knowledge base list in the URL', () => {
       archived: 'true',
       sensitive: 'false',
       ai: 'true',
+      source: 'repository',
       page: '3',
       q: 'ups',
     }
     expect(toQuery(fromQuery(query))).toEqual(query)
-    expect(toApi(fromQuery(query))).toMatchObject({ sensitive: false, ai: true })
+    expect(toApi(fromQuery(query))).toMatchObject({ sensitive: false, ai: true, source: 'repository' })
+    // docs/git-repositories-plan.md §7.3: from a repository, or written here; anything else is no filter.
+    expect(fromQuery({ source: 'own' }).source).toBe('own')
+    expect(fromQuery({ source: 'elsewhere' }).source).toBeNull()
     expect(fromQuery({ sensitive: 'maybe', ai: '' })).toMatchObject({ sensitive: null, ai: null })
     // Most liked and most used count over a period too.
     expect(toQuery(fromQuery({ sort: 'likes', period: 'all' }))).toEqual({ sort: 'likes', period: 'all' })

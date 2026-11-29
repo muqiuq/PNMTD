@@ -73,6 +73,19 @@ const revision = useQuery({
   queryFn: () => kbApi.revision(id.value!, shown.value!),
   enabled: computed(() => !!id.value && shown.value !== null),
 })
+/**
+ * A linked page (docs/git-repositories-plan.md §7.4, §8): no revision is restored (unlink first), and a revision shows the images of
+ * its own commit.
+ */
+const source = computed(() => page.value?.source ?? null)
+const revisionContext = computed(() => {
+  const s = source.value
+  const r = revision.data.value
+  const p = page.value
+  return s && p && r?.sourceCommit
+    ? { repositoryId: s.repositoryId, commit: r.sourceCommit, path: s.path, pageId: p.id, linkedFiles: s.linkedFiles }
+    : null
+})
 
 async function restore(n: number) {
   const p = page.value!
@@ -186,6 +199,13 @@ const writable = computed(() => session.can('KnowledgeBase', 'Edit') && !page.va
                   <span :title="formatAbsolute(r.at)"><RelativeTime :value="r.at" /></span>
                   <span class="muted">{{ r.byName }}</span>
                   <Tag v-if="r.via === 'mcp'" value="via MCP" severity="secondary" />
+                  <Tag
+                    v-if="r.via === 'repository'"
+                    icon="pi pi-code"
+                    value="from the repository"
+                    severity="secondary"
+                    title="Written by a fetch of the page's repository"
+                  />
                   <span v-if="r.added || r.removed" class="counts">
                     <span class="added">+{{ r.added }}</span> <span class="removed">−{{ r.removed }}</span>
                   </span>
@@ -202,12 +222,18 @@ const writable = computed(() => session.can('KnowledgeBase', 'Edit') && !page.va
                 <div class="actions">
                   <Button label="View" text size="small" @click="shown = r.number" />
                   <Button
-                    v-if="writable && r.number !== page.revision"
+                    v-if="writable && r.number !== page.revision && !source"
                     label="Restore…"
                     text
                     size="small"
                     @click="restore(r.number)"
                   />
+                  <span
+                    v-else-if="writable && r.number !== page.revision"
+                    class="muted small"
+                    title="Its title and content follow the repository's file"
+                    >Unlink to restore</span
+                  >
                 </div>
               </div>
             </li>
@@ -261,7 +287,11 @@ const writable = computed(() => session.can('KnowledgeBase', 'Edit') && !page.va
             >
           </p>
           <p v-if="revision.data.value.summary" class="muted">{{ revision.data.value.summary }}</p>
-          <MarkdownView :source="revision.data.value.content" :files="revision.data.value.files" />
+          <MarkdownView
+            :source="revision.data.value.content"
+            :files="revision.data.value.files"
+            :repository="revisionContext"
+          />
         </template>
       </Dialog>
 

@@ -33,6 +33,7 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
             .Check(sort != "relevance" || q is not null, "sort", "Relevance needs words to search for.")
             .Check(period is "30d" or "all", "period", "30d or all.")
             .Check(query.Status is null || Enum.IsDefined(query.Status.Value), "status", "Draft, Published or NeedsReview.")
+            .Check(query.Source is null or "" or "repository" or "own", "source", "repository or own.")
             .ThrowIfInvalid();
         var all = period == "all";
         var pages = db.KbPages.AsNoTracking();
@@ -51,6 +52,15 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
         if (query.Ai is { } writtenWithAi)
         {
             pages = pages.Where(p => p.WrittenWithAi == writtenWithAi);
+        }
+        // Linked to a repository's file, or written here (docs/git-repositories-plan.md §7.3).
+        if (query.Source == "repository")
+        {
+            pages = pages.Where(p => p.SourceRepositoryId != null);
+        }
+        else if (query.Source == "own")
+        {
+            pages = pages.Where(p => p.SourceRepositoryId == null);
         }
         var tags = (query.Tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(KbTags.Normalize).OfType<string>().Concat(parsed.Tags).Distinct().ToList();
@@ -227,7 +237,8 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
             p.Likes,
             db.KbPageLikes.Count(l => l.PageId == p.Id && l.At >= instant),
             p.Uses,
-            db.KbPageUses.Count(u => u.PageId == p.Id && u.At >= instant)));
+            db.KbPageUses.Count(u => u.PageId == p.Id && u.At >= instant),
+            db.Repositories.Where(r => r.Id == p.SourceRepositoryId).Select(r => r.Name).FirstOrDefault()));
     }
 
     /// <summary>The first day (PNMT's time zone) and the first instant of the last 30 days.</summary>

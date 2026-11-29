@@ -39,6 +39,8 @@
     <EmbeddedResource Include="Dev/Fixtures/**/*.json" LogicalName="fixtures/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- 3rd Party Connectors' API reference (docs/connectors-plan.md §15), served to the Documentation tab. -->
     <EmbeddedResource Include="../docs/connectors-api.md" LogicalName="docs/connectors-api.md" />
+    <!-- The git service's built-in host keys (docs/git-repositories-plan.md §5.4). -->
+    <EmbeddedResource Include="Repositories/Service/known_hosts" LogicalName="repositories/known_hosts" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="appsettings.Production.json">

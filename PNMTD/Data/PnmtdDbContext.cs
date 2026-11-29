@@ -236,6 +236,10 @@ namespace PNMTD.Data
         public DbSet<LogicHandoffEntity> LogicHandoffs { get; set; }
         public DbSet<LogicRunEntity> LogicRuns { get; set; }
         public DbSet<LogicEventOriginEntity> LogicEventOrigins { get; set; }
+
+        // Git repositories (docs/git-repositories-plan.md §12): the repositories and their fetch log; linked pages are kb_pages with a source.
+        public DbSet<RepositoryEntity> Repositories { get; set; }
+        public DbSet<RepositoryFetchEntity> RepositoryFetches { get; set; }
         // Boards (docs/boards-plan.md §11): monitoring dashboards for a wall, at /pnmt-board/<token>.
         public DbSet<BoardEntity> Boards { get; set; }
 
@@ -1076,6 +1080,11 @@ namespace PNMTD.Data
                 e.HasIndex(p => p.Uses);
                 e.HasMany(p => p.Tags).WithOne().HasForeignKey(t => t.PageId).OnDelete(DeleteBehavior.Cascade);
                 e.HasMany(p => p.Links).WithOne().HasForeignKey(l => l.PageId).OnDelete(DeleteBehavior.Cascade);
+                // A linked page's file (docs/git-repositories-plan.md §12.2): one page per file, archived pages included; removing a
+                // repository unlinks its pages first.
+                e.HasOne<RepositoryEntity>().WithMany().HasForeignKey(p => p.SourceRepositoryId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(p => new { p.SourceRepositoryId, p.SourcePath }).IsUnique().HasFilter("\"SourceRepositoryId\" IS NOT NULL");
+                e.ToTable(t => t.HasCheckConstraint("CK_kb_pages_source", "(\"SourceRepositoryId\" IS NULL) = (\"SourcePath\" IS NULL)"));
             });
             modelBuilder.Entity<KbRevisionEntity>(e =>
             {
@@ -1333,6 +1342,15 @@ namespace PNMTD.Data
                 e.HasIndex(r => r.DueAt).HasFilter("\"DueAt\" IS NOT NULL");
             });
             modelBuilder.Entity<LogicEventOriginEntity>(e => e.HasIndex(o => o.CreatedAt));
+
+            // Git repositories (docs/git-repositories-plan.md §12.1).
+            modelBuilder.Entity<RepositoryEntity>(e => e.HasIndex(r => r.NormalizedName).IsUnique());
+            modelBuilder.Entity<RepositoryFetchEntity>(e =>
+            {
+                e.HasOne<RepositoryEntity>().WithMany().HasForeignKey(f => f.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(f => new { f.RepositoryId, f.StartedAt });
+                e.HasIndex(f => f.StartedAt);
+            });
             modelBuilder.Entity<ChecklistRunItemEntity>(e =>
             {
                 e.HasOne<ChecklistRunEntity>().WithMany().HasForeignKey(i => i.RunId).OnDelete(DeleteBehavior.Cascade);

@@ -42,6 +42,12 @@ import { unified } from 'unified'
  * The elements of step 5 that are components are `pnmt-*` elements, which only this code creates:
  * `pnmt-code` (properties: source, language), `pnmt-mermaid` (source, index),
  * `pnmt-attachment` (href, fileId, name) and `pnmt-link` (to, the router path).
+ *
+ * A repository's Markdown (docs/git-repositories-plan.md §8) comes with a {@link RepositoryContext}: relative and root-relative
+ * links are resolved against the file's folder (above the root they are text) and lead to a linked file's page or into the
+ * browser; relative images come from the copy at the context's commit, through the linked page's route or the browser's raw
+ * route; YAML front matter is folded into a small table. Raw HTML stays text, external images stay links. Without a context
+ * nothing of this applies.
  */
 
 /** The router's base (vite.config.ts, PNMTD/Hosting/HostingSetup.cs): links under it stay in the app. */
@@ -52,6 +58,22 @@ export const fileUrl = /^\/api\/v1\/files\/([0-9A-Za-z-]+)\/[^/?#]+$/
 
 /** The prefix of every id from a page, so that a heading can't clobber the app's ids (§5.6). */
 export const clobberPrefix = 'user-content-'
+
+/**
+ * Where a repository's Markdown lives (docs/git-repositories-plan.md §8): the repository, the commit it was read at, the file's
+ * path, for a linked page its id (its images come through its own route), and the repository's linked files with their pages.
+ */
+export interface RepositoryContext {
+  repositoryId: string
+  commit: string
+  path: string
+  pageId?: string | null
+  linkedFiles?: readonly { path: string; number: number }[]
+}
+
+/** An image of a repository's copy (§8): the browser's raw route, or a linked page's. Only a context's images get these. */
+export const repositoryImageUrl =
+  /^\/api\/v1\/(repositories\/[0-9A-Za-z-]+\/raw|kb\/pages\/[0-9A-Za-z-]+\/source)\/[^/]+\/./
 
 /** At most this many diagrams per page draw by themselves; the rest wait for *Show diagram* (§5.8). */
 export const maxAutoDiagrams = 50
@@ -205,6 +227,107 @@ export function slugger() {
 const external = (href: string) => /^(https?:)?\/\//i.test(href)
 const externalRel = 'noopener noreferrer nofollow'
 
+/** A git path in a URL: each segment encoded, the slashes kept. */
+const encodeGitPath = (path: string) => path.split('/').filter(Boolean).map(encodeURIComponent).join('/')
+
+/**
+ * A link or image target of a repository's file, resolved against the file's folder (`from`): relative (`setup.md`,
+ * `../img/net.png`) or from the root (`/docs/setup.md`, as on GitHub). Null above the root. Percent-escapes are decoded.
+ */
+export function resolveRepositoryPath(from: string, target: string): string | null {
+  const dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/')) : ''
+  const parts = target.startsWith('/') ? [] : dir.split('/').filter(Boolean)
+  for (const raw of target.split('/')) {
+    let segment: string
+    try {
+      segment = decodeURIComponent(raw)
+    } catch {
+      segment = raw
+    }
+    if (segment === '' || segment === '.') continue
+    if (segment === '..') {
+      if (!parts.length) return null
+      parts.pop()
+      continue
+    }
+    parts.push(segment)
+  }
+  return parts.join('/')
+}
+
+/** Whether a target is the repository's own: no scheme, not another site, not one of PNMT's own paths. */
+const repositoryRelative = (target: string) =>
+  target !== '' &&
+  !target.startsWith('#') &&
+  !external(target) &&
+  !/^[a-z][a-z0-9+.-]*:/i.test(target) &&
+  !target.startsWith(appBase) &&
+  target !== appBase.slice(0, -1) &&
+  !target.startsWith('/api/')
+
+/** The YAML front matter of a repository's file (§8): its text, and the Markdown after it. */
+export function splitFrontMatter(markdown: string): { frontMatter: string | null; body: string } {
+  const match = markdown.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/)
+  if (!match) return { frontMatter: null, body: markdown }
+  return { frontMatter: match[1], body: markdown.slice(match[0].length) }
+}
+
+/**
+ * Front matter as rows (§8): `key: value`, a list under a key (`- a`) or inline (`[a, b]`) joined with commas, quotes dropped.
+ * Null when no line reads as a key, so the text is shown as it is.
+ */
+export function frontMatterRows(yaml: string): { key: string; value: string }[] | null {
+  const rows: { key: string; value: string }[] = []
+  const unquote = (v: string) => v.trim().replace(/^(['"])(.*)\1$/, '$2')
+  for (const line of yaml.split(/\r?\n/)) {
+    if (!line.trim() || /^\s*#/.test(line)) continue
+    const pair = line.match(/^([A-Za-z0-9_][\w .-]*?)\s*:(?:\s+(.*))?$/)
+    if (pair) {
+      let value = (pair[2] ?? '').trim()
+      const inline = value.match(/^\[(.*)\]$/)
+      if (inline) value = inline[1].split(',').map(unquote).filter(Boolean).join(', ')
+      rows.push({ key: pair[1], value: unquote(value) })
+      continue
+    }
+    const last = rows[rows.length - 1]
+    if (!last) return null
+    const item = line.match(/^\s+-\s+(.*)$/)
+    last.value = item
+      ? [last.value, unquote(item[1])].filter(Boolean).join(', ')
+      : `${last.value} ${line.trim()}`.trim()
+  }
+  return rows.length ? rows : null
+}
+
+/** The context of the text being rendered: set around one synchronous run of the processor, never kept. */
+let repository: RepositoryContext | null = null
+
+/** Where a repository's link leads (§8): its page if linked, the same file's anchor, the browser otherwise; null above the root. */
+function repositoryLink(context: RepositoryContext, href: string): { to: string } | { anchor: string } | null {
+  const [beforeHash, ...hashParts] = href.split('#')
+  const hash = hashParts.join('#')
+  const target = beforeHash.split('?')[0]
+  if (target === '') return hash ? { anchor: hash } : null
+  const path = resolveRepositoryPath(context.path, target)
+  if (path === null) return null
+  if (path === context.path && hash) return { anchor: hash }
+  const linked = context.linkedFiles?.find((f) => f.path === path)
+  if (linked) return { to: `/kb/${linked.number}${hash ? `#${clobberPrefix}${hash}` : ''}` }
+  const base = `/admin/repositories/${context.repositoryId}`
+  if (path === '') return { to: `${base}/tree` }
+  return { to: `${base}/${target.endsWith('/') ? 'tree' : 'blob'}/${encodeGitPath(path)}` }
+}
+
+/** A repository's image at the context's commit (§8), or null above the root. */
+function repositoryImage(context: RepositoryContext, src: string): string | null {
+  const path = resolveRepositoryPath(context.path, src.split('#')[0].split('?')[0])
+  if (!path) return null
+  const commit = encodeURIComponent(context.commit)
+  return context.pageId
+    ? `/api/v1/kb/pages/${context.pageId}/source/${commit}/${encodeGitPath(path)}`
+    : `/api/v1/repositories/${context.repositoryId}/raw/${commit}/${encodeGitPath(path)}`
+}
+
 /** PNMT's steps (5. above), on the sanitised and highlighted tree. */
 function pnmtSteps() {
   return (tree: Root) => {
@@ -222,6 +345,17 @@ function pnmtSteps() {
           }
           if (href.startsWith('#') && !href.startsWith(`#${clobberPrefix}`)) {
             props.href = `#${clobberPrefix}${href.slice(1)}`
+          } else if (repository && repositoryRelative(href)) {
+            const target = repositoryLink(repository, href)
+            if (target === null) {
+              // Above the repository's root: nothing to open.
+              return node.children
+            }
+            if ('anchor' in target) {
+              props.href = `#${clobberPrefix}${target.anchor}`
+              return [node]
+            }
+            return [element('pnmt-link', { to: target.to }, node.children)]
           } else if (fileUrl.test(href) && !node.children.some((c) => isElement(c) && c.tagName === 'img')) {
             const [, fileId] = href.match(fileUrl)!
             return [element('pnmt-attachment', { href, fileId, name: textOf(node) })]
@@ -236,6 +370,19 @@ function pnmtSteps() {
         case 'img': {
           const src = typeof props.src === 'string' ? props.src : ''
           const alt = typeof props.alt === 'string' ? props.alt : ''
+          if (repository && repositoryRelative(src)) {
+            const url = repositoryImage(repository, src)
+            if (url === null) {
+              return [element('span', { className: ['md-external-image'] }, [text(alt || 'image')])]
+            }
+            props.src = url
+            props.loading = 'lazy'
+            props.decoding = 'async'
+            if (parents.some((p) => p.tagName === 'a')) {
+              return [node]
+            }
+            return [element('a', { href: url, target: '_blank', rel: 'noopener', className: ['md-image'] }, [node])]
+          }
           if (fileUrl.test(src)) {
             props.loading = 'lazy'
             props.decoding = 'async'
@@ -312,9 +459,39 @@ const processor = unified()
   .use(pnmtSteps)
   .freeze()
 
-/** The sanitised tree of a Markdown text (§5.6). */
-export function renderMarkdown(markdown: string): Root {
-  return processor.runSync(processor.parse(markdown)) as Root
+/**
+ * The sanitised tree of a Markdown text (§5.6). With a repository's context (docs/git-repositories-plan.md §8), its relative
+ * links and images resolve into the repository, and its front matter is folded into a table.
+ */
+export function renderMarkdown(markdown: string, context: RepositoryContext | null = null): Root {
+  const { frontMatter, body } = context ? splitFrontMatter(markdown) : { frontMatter: null, body: markdown }
+  repository = context
+  let tree: Root
+  try {
+    tree = processor.runSync(processor.parse(body)) as Root
+  } finally {
+    repository = null
+  }
+  if (frontMatter !== null) {
+    const rows = frontMatterRows(frontMatter)
+    const table = rows
+      ? element('div', { className: ['md-table'] }, [
+          element('table', {}, [
+            element(
+              'tbody',
+              {},
+              rows.map((r) =>
+                element('tr', {}, [element('th', {}, [text(r.key)]), element('td', {}, [text(r.value)])]),
+              ),
+            ),
+          ]),
+        ])
+      : element('pre', {}, [element('code', {}, [text(frontMatter)])])
+    tree.children.unshift(
+      element('details', { className: ['md-front-matter'] }, [element('summary', {}, [text('Front matter')]), table]),
+    )
+  }
+  return tree
 }
 
 /** Whether a Markdown text has a diagram, so a view can say so before Mermaid loads (§5.8). */

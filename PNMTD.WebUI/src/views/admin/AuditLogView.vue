@@ -168,6 +168,9 @@ const targetLink = (e: S['AuditLogItem']) => {
       return { name: 'checklist', params: { id: e.targetId } }
     case 'ChecklistRun':
       return { name: 'checklist-run', params: { runId: e.targetId } }
+    // docs/git-repositories-plan.md §15.6: a repository, as Admin → Git repositories shows it.
+    case 'Repository':
+      return { name: 'repository', params: { id: e.targetId } }
     default:
       return null
   }

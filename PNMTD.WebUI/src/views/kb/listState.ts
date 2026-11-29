@@ -20,6 +20,8 @@ export interface KbListState {
   sensitive: boolean | null
   /** Only pages written mostly with AI (true), only the others (false), or all (§5). */
   ai: boolean | null
+  /** Only pages from a repository's file, only those written here, or all (docs/git-repositories-plan.md §7.3). */
+  source: 'repository' | 'own' | null
   /** Null: newest, or relevance while searching (the server's default). */
   sort: KbSort | null
   period: KbPeriod
@@ -85,6 +87,7 @@ export function fromQuery(query: LocationQuery): KbListState {
     archived: one(query.archived) === 'true',
     sensitive: yesNo(query.sensitive),
     ai: yesNo(query.ai),
+    source: one(query.source) === 'repository' ? 'repository' : one(query.source) === 'own' ? 'own' : null,
     sort: sorts.has(sort) ? (sort as KbSort) : null,
     period: one(query.period) === 'all' ? 'all' : '30d',
     page: page > 1 ? page : 1,
@@ -102,6 +105,7 @@ export function toQuery(state: KbListState): Record<string, string> {
   if (state.archived) query.archived = 'true'
   if (state.sensitive !== null) query.sensitive = String(state.sensitive)
   if (state.ai !== null) query.ai = String(state.ai)
+  if (state.source) query.source = state.source
   if (state.sort) query.sort = state.sort
   if (state.period !== '30d' && hasPeriod(state.sort)) query.period = state.period
   if (state.page > 1) query.page = String(state.page)
@@ -121,6 +125,7 @@ export function toApi(state: KbListState, pageSize = 50): KbListQuery {
     archived: state.archived || undefined,
     sensitive: state.sensitive ?? undefined,
     ai: state.ai ?? undefined,
+    source: state.source ?? undefined,
     sort: state.sort === 'relevance' && !searching ? undefined : (state.sort ?? undefined),
     period: hasPeriod(state.sort) ? state.period : undefined,
     page: state.page,

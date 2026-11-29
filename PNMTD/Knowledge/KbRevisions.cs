@@ -36,6 +36,12 @@ public static class KbChangeKinds
 
     /// <summary>A links-only revision: the other page removed its link to this one.</summary>
     public const string Unlinked = "unlinked";
+
+    /// <summary>
+    /// A linked page's file (docs/git-repositories-plan.md §7): <i>Linked to Network docs · docs/vpn.md</i>, <i>Unlinked …</i>,
+    /// <i>docs/vpn.md is gone from main</i>, <i>refused: …</i>, <i>back</i>.
+    /// </summary>
+    public const string Source = "source";
 }
 
 /// <summary>The statements of §7.2, as a declaration names them.</summary>
@@ -105,6 +111,11 @@ public sealed class KbRevisions(PnmtdDbContext db, IHttpContextAccessor accessor
 
     public KbActor? As { get; init; }
 
+    /// <summary>What the revisions say they were made by instead of the request: <c>repository</c> for a fetch (docs/git-repositories-plan.md §7.5).</summary>
+    public string? Via { get; init; }
+
+    private string? ViaOf() => Via ?? (As is null && Mcp.McpPrincipal.IsMcp(accessor.HttpContext?.User) ? "mcp" : null);
+
     /// <summary>The page, tracked, with its tags and links, its row locked until the caller's transaction ends.</summary>
     public async Task<KbPageEntity> LockAsync(Guid id, CancellationToken ct)
     {
@@ -147,8 +158,10 @@ public sealed class KbRevisions(PnmtdDbContext db, IHttpContextAccessor accessor
             At = now,
             ByUserId = actor.Id,
             ByName = actor.Name,
-            // Over MCP the page's history says so (docs/mcp-plan.md §7.3).
-            Via = As is null && Mcp.McpPrincipal.IsMcp(accessor.HttpContext?.User) ? "mcp" : null,
+            // Over MCP the page's history says so (docs/mcp-plan.md §7.3); a fetch says it was the repository.
+            Via = ViaOf(),
+            // A linked page's commit, for the revision's images (docs/git-repositories-plan.md §8).
+            SourceCommit = page.SourceCommit,
             Title = page.Title,
             Summary = page.Summary,
             Content = page.Content,
@@ -294,7 +307,8 @@ public sealed class KbRevisions(PnmtdDbContext db, IHttpContextAccessor accessor
             At = Clock.UtcNow,
             ByUserId = actor.Id,
             ByName = actor.Name,
-            Via = As is null && Mcp.McpPrincipal.IsMcp(accessor.HttpContext?.User) ? "mcp" : null,
+            Via = ViaOf(),
+            SourceCommit = page.SourceCommit,
             Title = page.Title,
             Summary = page.Summary,
             Content = page.Content,

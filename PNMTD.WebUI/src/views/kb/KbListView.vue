@@ -113,6 +113,13 @@ const aiOptions = [
   { label: 'Not written with AI', value: 'false' },
 ]
 const asYesNo = (v: string): boolean | null => (v === 'true' ? true : v === 'false' ? false : null)
+// docs/git-repositories-plan.md §7.3: pages from a repository's file, or written here. Only while the git service is configured.
+const sourceOptions = [
+  { label: 'Any source', value: '' },
+  { label: 'From a repository', value: 'repository' },
+  { label: 'Written here', value: 'own' },
+]
+const repositories = computed(() => !!session.info?.repositories)
 
 // What the list is filtered to link to: its name comes with the picked target, or from the first row's links.
 const linked = ref<LinkTarget | null>(null)
@@ -147,7 +154,8 @@ const activeFilters = computed(
     (linkFilter.value ? 1 : 0) +
     (state.value.archived ? 1 : 0) +
     (state.value.sensitive !== null ? 1 : 0) +
-    (state.value.ai !== null ? 1 : 0),
+    (state.value.ai !== null ? 1 : 0) +
+    (state.value.source !== null ? 1 : 0),
 )
 
 const count = (n: number, what: string) => `${n.toLocaleString()} ${what}${n === 1 ? '' : 's'}`
@@ -235,6 +243,17 @@ function newPage() {
         aria-label="Written with AI"
         @update:model-value="(v: string) => update({ ai: asYesNo(v) })"
       />
+      <Select
+        v-if="repositories || state.source"
+        :model-value="state.source ?? ''"
+        :options="sourceOptions"
+        option-label="label"
+        option-value="value"
+        placeholder="Any source"
+        size="small"
+        aria-label="Source"
+        @update:model-value="(v: string) => update({ source: (v || null) as KbListState['source'] })"
+      />
       <div class="link-filter">
         <LinkPicker placeholder="Linked to…" :kinds="['Location', 'Host', 'Sensor']" @pick="pickLink" />
       </div>
@@ -293,6 +312,9 @@ function newPage() {
               <i v-if="p.sensitive" class="pi pi-lock muted" title="Sensitive: never shown to AI or MCP" />
               <i v-if="p.writtenWithAi" :class="kbAiWrittenIcon" class="muted" title="Written mostly with AI" />
               <i v-if="p.hasAttachments" class="pi pi-paperclip muted" title="Has attachments" />
+              <span v-if="p.sourceRepository" class="muted source" :title="`Follows a file of ${p.sourceRepository}`"
+                ><i class="pi pi-code" aria-hidden="true" /> {{ p.sourceRepository }}</span
+              >
               <Tag
                 v-if="p.status !== 'Published'"
                 :value="kbStatusLabel[p.status]"

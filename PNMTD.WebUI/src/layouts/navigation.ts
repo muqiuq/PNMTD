@@ -7,7 +7,10 @@ export interface NavItem {
   name: string
   /** What its page needs (docs/audit-redmine-zabbix-plan.md §10.1); without, every signed-in user's. */
   right?: Right
-  /** An integration's page: only while it is configured (§10.1); Licences & services only while Licenses__Enabled is on. */
+  /**
+   * An integration's page: only while it is configured (§10.1); Licences & services only while Licenses__Enabled is on; Git
+   * repositories only while the git service is configured (docs/git-repositories-plan.md §9).
+   */
   feature?: Feature
   /** A menu the deployment can hide (Redmine__HideMenu, Mail__HideMenu, Zabbix__HideMenu): only the entry goes. */
   menu?: 'redmine' | 'mail' | 'zabbix'
@@ -18,7 +21,7 @@ export interface NavItem {
 }
 
 /** What the deployment has configured or turned on: GET /system/info's flags of the same names. */
-export type Feature = 'redmine' | 'zabbix' | 'licenses'
+export type Feature = 'redmine' | 'zabbix' | 'licenses' | 'repositories'
 
 export interface NavGroup {
   label: string
@@ -263,6 +266,15 @@ export const navigation: NavGroup[] = [
         to: '/admin/key-values',
         name: 'key-values',
         right: ['System', 'Manage'],
+      },
+      // docs/git-repositories-plan.md §9: the repositories, their storage and the browser, only while the git service is configured.
+      {
+        label: 'Git repositories',
+        icon: 'pi pi-code',
+        to: '/admin/repositories',
+        name: 'repositories',
+        right: ['Repositories', 'View'],
+        feature: 'repositories',
       },
       {
         label: 'Debug',

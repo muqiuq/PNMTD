@@ -7,7 +7,7 @@ export interface GuardState {
   flags: SessionFlags | null
   allows: (right: Right) => boolean
   /** Whether a feature is on (GET /system/info); without, every one is. */
-  has?: (feature: 'licenses') => boolean
+  has?: (feature: GuardFeature) => boolean
 }
 
 /** What the guard needs to know about the target route. */
@@ -17,9 +17,15 @@ export interface GuardTarget {
   public?: boolean
   /** What the route needs (docs/audit-redmine-zabbix-plan.md §5.4). */
   right?: Right
-  /** What the deployment must have turned on: Licences & services (docs/licences-plan.md §13.2). */
-  feature?: 'licenses'
+  /**
+   * What the deployment must have turned on: Licences & services (docs/licences-plan.md §13.2), Git repositories
+   * (docs/git-repositories-plan.md §9).
+   */
+  feature?: GuardFeature
 }
+
+/** The features a route can need: GET /system/info's flags of the same names. */
+export type GuardFeature = 'licenses' | 'repositories'
 
 export type GuardResult = true | { name: string; query?: Record<string, string>; params?: Record<string, string[]> }
 

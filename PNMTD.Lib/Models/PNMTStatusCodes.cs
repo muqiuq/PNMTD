@@ -69,6 +69,14 @@ namespace PNMTD.Lib.Models
         public const int ZABBIX_FAILING = 430;
 
         /// <summary>
+        /// Git repositories (docs/git-repositories-plan.md §5.9), on their system sensor: a repository that has fetched before failed its
+        /// last Repositories__FailuresBeforeAlarm fetches in a row; the git service didn't answer for 3 minutes, or its volume is nearly full.
+        /// Neither is <see cref="SYSTEM_OK"/>.
+        /// </summary>
+        public const int REPOSITORY_FETCH_FAILING = 431;
+        public const int REPOSITORY_SERVICE_PROBLEM = 432;
+
+        /// <summary>
         /// 3rd Party Connectors (docs/connectors-plan.md §12.3): no refusal of the kinds below for Connectors__QuietMinutes after a 433;
         /// a valid key from outside its caller's networks, a refusal by the review, or an address blocked for failed keys.
         /// </summary>

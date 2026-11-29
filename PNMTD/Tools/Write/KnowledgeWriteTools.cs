@@ -45,7 +45,8 @@ public static class KnowledgeWriteTools
             Area.KnowledgeBase, Level.Edit, ToolKind.Write, KbCreateAsync) { AuditEvents = [AuditEvents.KbPageCreated] },
         new("kb_page_update", "Change a knowledge base page",
             "Changes the given fields of a page; the others, its links and AI tags stay. revision is the page's revision you read (kb_page): if someone " +
-            "saved in between, the answer is edit_conflict with the current one.",
+            "saved in between, the answer is edit_conflict with the current one. Pages from a repository (kb_page's source): everything but title " +
+            "and content, which come from the file (from_repository).",
             Schema(Int("number", "The page's number", true), Int("revision", "The revision you read", true), Text("title", "3 to 160 characters"),
                 Text("content", "Markdown, the whole page"), Text("summary", "At most 300 characters"),
                 new Field("tags", "array", "The tags, all of them") { Extra = new System.Text.Json.Nodes.JsonObject { ["items"] = new System.Text.Json.Nodes.JsonObject { ["type"] = "string" } } },

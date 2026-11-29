@@ -34,7 +34,9 @@ import { useActions } from '@/composables/useActions'
 import { formatAbsolute, formatTime } from '@/format'
 import { downloadText, fileSlug } from '@/format/markdown'
 import { useSession } from '@/stores/session'
+import { repositoriesApi, repositoryKeys } from '@/api/repositories'
 import AiTagsDialog from './AiTagsDialog.vue'
+import KbSourceStrip from './KbSourceStrip.vue'
 import LinkPicker, { type LinkTarget } from './LinkPicker.vue'
 import RedminePanel from '@/views/redmine/RedminePanel.vue'
 import ResponsibilitiesPanel from '@/views/responsibilities/ResponsibilitiesPanel.vue'
@@ -59,6 +61,16 @@ const query = useQuery({
   refetchInterval: 30_000,
 })
 const page = computed(() => query.data.value)
+/** A linked page's file (docs/git-repositories-plan.md §7.3): its title and content follow it; the rest stays PNMT's. */
+const source = computed(() => page.value?.source ?? null)
+/** Its Markdown's repository context (§8): links into the repository, images from the copy at the page's commit. */
+const sourceContext = computed(() => {
+  const s = source.value
+  const p = page.value
+  return s?.commit && p
+    ? { repositoryId: s.repositoryId, commit: s.commit, path: s.path, pageId: p.id, linkedFiles: s.linkedFiles }
+    : null
+})
 const canWrite = computed(() => session.can('KnowledgeBase', 'Edit'))
 const archived = computed(() => !!page.value?.archivedAt)
 const writable = computed(() => canWrite.value && !archived.value)
@@ -241,6 +253,20 @@ const typedOk = computed(() => {
   return !!page.value && (t === kbNumber(page.value.number) || t === String(page.value.number))
 })
 
+// --- unlinking (docs/git-repositories-plan.md §7.2) -------------------------------------------------
+const unlinking = ref(false)
+async function unlink() {
+  const p = page.value!
+  const updated = await run(() => repositoriesApi.unlinkPage(p.id), {
+    success: `${kbNumber(p.number)} unlinked: editable here again`,
+    invalidate: [repositoryKeys.all],
+  })
+  if (updated) {
+    unlinking.value = false
+    await store(updated)
+  }
+}
+
 function download() {
   const p = page.value!
   downloadText(`${kbNumber(p.number)}-${fileSlug(p.title) || 'page'}.md`, `# ${p.title}\n\n${p.content}`)
@@ -272,6 +298,9 @@ const more = computed(() => {
             })),
           },
         ]
+      : []),
+    ...(canWrite.value && p.source
+      ? [{ label: 'Unlink…', icon: 'pi pi-link', command: () => (unlinking.value = true) }]
       : []),
     {
       label: 'History',
@@ -368,9 +397,10 @@ const more = computed(() => {
           </span>
           <Button
             v-if="writable"
-            label="Edit"
+            :label="source ? 'Edit details' : 'Edit'"
             icon="pi pi-pencil"
             size="small"
+            data-test="kb-edit"
             @click="router.push({ name: 'kb-edit', params: { number: page.number } })"
           />
           <MoreMenu :items="more" label="More actions for the page" />
@@ -442,8 +472,14 @@ const more = computed(() => {
       <div class="layout">
         <article class="panel content">
           <div class="panel-body">
+            <KbSourceStrip v-if="source" :source="source" class="source no-print" />
             <p v-if="page.summary" class="summary muted">{{ page.summary }}</p>
-            <MarkdownView v-if="page.content.trim()" :source="page.content" :files="page.files" />
+            <MarkdownView
+              v-if="page.content.trim()"
+              :source="page.content"
+              :files="page.files"
+              :repository="sourceContext"
+            />
             <p v-else class="muted">This page has no content yet.</p>
           </div>
         </article>
@@ -674,6 +710,16 @@ const more = computed(() => {
           <Button label="Delete" severity="danger" :disabled="!typedOk" @click="remove" />
         </template>
       </Dialog>
+      <Dialog v-model:visible="unlinking" modal header="Unlink the page?" :style="{ width: '30rem' }">
+        <p>
+          {{ kbNumber(page.number) }} keeps its title and text and becomes editable here; changes in the repository no
+          longer reach it.
+        </p>
+        <template #footer>
+          <Button label="Cancel" severity="secondary" text @click="unlinking = false" />
+          <Button label="Unlink" data-test="kb-unlink" @click="unlink" />
+        </template>
+      </Dialog>
     </template>
   </div>
 </template>
@@ -696,6 +742,10 @@ const more = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--pnmt-space-3);
+}
+
+.source {
+  margin-bottom: var(--pnmt-space-3);
 }
 
 .summary {

@@ -34,7 +34,7 @@ What's wrong with it:
 | **Devices** | Servers, MikroTik & WireGuard, UDP nodes, SSH keys, Diagnostics | from *Admin* |
 | **Alerts** | Notification rules, Notification manager | from *Monitoring*; after *Devices* since 1.32 |
 | **Mail** | Mail inputs, Mail log | from *Monitoring*; `Mail__HideMenu` hides the group; after *Devices* since 1.32 |
-| **Admin** | Users, Groups, Audit log, System health, AI, Location fields, Knowledge base settings, Key values, Debug | *Knowledge base* renamed to *Knowledge base settings* |
+| **Admin** | Users, Groups, Audit log, System health, AI, Location fields, Knowledge base settings, Key values, Git repositories, Debug | *Knowledge base* renamed to *Knowledge base settings*; *Git repositories* since 1.34, only while the git service runs (docs/git-repositories-plan.md §9) |
 
 - **Groups fold,** and the drawer remembers which are open. *Devices* and *Admin* start folded.
 - **Documentation moves to the user menu** (top right), so *Help* goes.

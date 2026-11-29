@@ -15,7 +15,7 @@ namespace PNMTD.Api.V1;
 [Route("api/v1/kb")]
 [RequireRight(Area.KnowledgeBase, Level.View)]
 public sealed class KnowledgeBaseController(KbPageService pages, KbPageList lists, KbTags tags, KbAiTags aiTags, KbChanges changes,
-    KbReactionService reactions, KbMap map) : V1ControllerBase
+    KbReactionService reactions, KbMap map, Repositories.RepositoryFetchTask fetches) : V1ControllerBase
 {
     /// <summary>The list and the content search (§6.6, §6.7).</summary>
     [HttpGet("pages")]
@@ -54,7 +54,16 @@ public sealed class KnowledgeBaseController(KbPageService pages, KbPageList list
     [HttpPost("pages/{id:guid}/restore")]
     [RequireRight(Area.KnowledgeBase, Level.Edit)]
     [Audit(AuditEvents.KbPageRestored)]
-    public async Task<ActionResult<KbPageDetail>> Unarchive(Guid id, CancellationToken ct) => await pages.ArchiveAsync(id, false, ct);
+    public async Task<ActionResult<KbPageDetail>> Unarchive(Guid id, CancellationToken ct)
+    {
+        var page = await pages.ArchiveAsync(id, false, ct);
+        // A linked page wasn't followed while archived (docs/git-repositories-plan.md §7.4): restored, a fetch brings it to its file.
+        if (page.Source is { } source)
+        {
+            fetches.Request(source.RepositoryId, Models.Db.RepositoryFetchTrigger.Changed, User.Identity?.Name);
+        }
+        return page;
+    }
 
     /// <summary>Archived pages only (409 <c>not_archived</c>), by an Admin (§6.2).</summary>
     [HttpDelete("pages/{id:guid}")]

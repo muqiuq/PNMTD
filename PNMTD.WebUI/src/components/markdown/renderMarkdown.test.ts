@@ -3,7 +3,13 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mountWithUi } from '@/test/mount'
 import MarkdownView from './MarkdownView.vue'
-import { renderMarkdown } from './renderMarkdown'
+import {
+  frontMatterRows,
+  renderMarkdown,
+  resolveRepositoryPath,
+  splitFrontMatter,
+  type RepositoryContext,
+} from './renderMarkdown'
 
 // docs/locations-knowledge-plan.md §12: nothing executable comes out, external images become links,
 // PNMT's images stay, file links become chips.
@@ -258,5 +264,118 @@ describe('renderMarkdown', () => {
       .map((e) => e.properties.index)
     expect(indexes).toHaveLength(52)
     expect(indexes[51]).toBe(51)
+  })
+})
+
+// docs/git-repositories-plan.md §8: a repository's Markdown, with its context.
+describe('renderMarkdown with a repository context', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  const repo = 'a1b2c3d4-0000-0000-0000-000000000001'
+  const page = 'p0000000-0000-0000-0000-000000000042'
+  const commit = 'abc1234def5678abc1234def5678abc1234def56'
+  const context = (extra: Partial<RepositoryContext> = {}): RepositoryContext => ({
+    repositoryId: repo,
+    commit,
+    path: 'docs/runbooks/vpn.md',
+    linkedFiles: [{ path: 'docs/setup.md', number: 43 }],
+    ...extra,
+  })
+  const links = (markdown: string, ctx: RepositoryContext | null) =>
+    elements(renderMarkdown(markdown, ctx)).filter((e) => e.tagName === 'pnmt-link' || e.tagName === 'a')
+
+  it('resolves paths against the file’s folder, from the root, and refuses above it', () => {
+    expect(resolveRepositoryPath('docs/runbooks/vpn.md', 'setup.md')).toBe('docs/runbooks/setup.md')
+    expect(resolveRepositoryPath('docs/runbooks/vpn.md', '../setup.md')).toBe('docs/setup.md')
+    expect(resolveRepositoryPath('docs/runbooks/vpn.md', './img/net%20map.png')).toBe('docs/runbooks/img/net map.png')
+    expect(resolveRepositoryPath('docs/runbooks/vpn.md', '/README.md')).toBe('README.md')
+    expect(resolveRepositoryPath('README.md', '../outside.md')).toBeNull()
+    expect(resolveRepositoryPath('docs/a.md', '../../x.md')).toBeNull()
+  })
+
+  it('makes a link to a linked file its page, and keeps the anchor', () => {
+    const [link] = links('[setup](../setup.md#install)', context())
+    expect(link!.tagName).toBe('pnmt-link')
+    expect(link!.properties.to).toBe('/kb/43#user-content-install')
+  })
+
+  it('makes a link to any other file or folder a link into the browser', () => {
+    const [file, folder, root] = links('[a](scripts/backup.sh) [b](../images/) [c](/)', context())
+    expect(file!.properties.to).toBe(`/admin/repositories/${repo}/blob/docs/runbooks/scripts/backup.sh`)
+    expect(folder!.properties.to).toBe(`/admin/repositories/${repo}/tree/docs/images`)
+    expect(root!.properties.to).toBe(`/admin/repositories/${repo}/tree`)
+  })
+
+  it('leaves a link above the root as its text, and an anchor in the same file as an anchor', () => {
+    const tree = renderMarkdown('[away](../../../x.md) [here](vpn.md#steps)', context())
+    expect(elements(tree).some((e) => e.tagName === 'pnmt-link')).toBe(false)
+    const anchors = elements(tree).filter((e) => e.tagName === 'a')
+    expect(anchors).toHaveLength(1)
+    expect(anchors[0]!.properties.href).toBe('#user-content-steps')
+  })
+
+  it('keeps external links, mailto and PNMT’s own links as they are', () => {
+    const tree = renderMarkdown('[w](https://example.com) [m](mailto:a@b.c) [kb](/pnmt-admin/kb/12)', context())
+    const a = elements(tree).filter((e) => e.tagName === 'a')
+    expect(a.map((e) => e.properties.href)).toEqual(['https://example.com', 'mailto:a@b.c'])
+    expect(elements(tree).find((e) => e.tagName === 'pnmt-link')?.properties.to).toBe('/kb/12')
+  })
+
+  it('loads relative images from the copy at the commit: the browser’s raw route, or the linked page’s', () => {
+    const inBrowser = mountWithUi(MarkdownView, {
+      props: { source: '![net](../images/net%20map.png)', repository: context() },
+    })
+    expect(inBrowser.find('img').attributes('src')).toBe(
+      `/api/v1/repositories/${repo}/raw/${commit}/docs/images/net%20map.png`,
+    )
+    inBrowser.unmount()
+    const onPage = mountWithUi(MarkdownView, {
+      props: { source: '![net](/images/net.png)', repository: context({ pageId: page }) },
+    })
+    expect(onPage.find('img').attributes('src')).toBe(`/api/v1/kb/pages/${page}/source/${commit}/images/net.png`)
+    onPage.unmount()
+  })
+
+  it('still doesn’t load external images, and shows an image above the root as text', () => {
+    const view = mountWithUi(MarkdownView, {
+      props: { source: '![badge](https://ci.example/badge.svg) ![x](../../../x.png)', repository: context() },
+    })
+    expect(view.findAll('img')).toHaveLength(0)
+    expect(view.find('a.md-external-image').text()).toBe('external image, not loaded: badge')
+    expect(view.text()).toContain('x')
+    view.unmount()
+  })
+
+  it('changes nothing without a context: relative links stay links, relative images aren’t loaded', () => {
+    const tree = renderMarkdown('[a](setup.md) ![b](img/net.png)\n\n---\ntitle: x\n---')
+    expect(elements(tree).some((e) => e.tagName === 'pnmt-link')).toBe(false)
+    expect(elements(tree).find((e) => e.tagName === 'a')?.properties.href).toBe('setup.md')
+    expect(elements(tree).some((e) => e.tagName === 'img')).toBe(false)
+    expect(elements(tree).some((e) => e.tagName === 'details')).toBe(false)
+  })
+
+  it('folds YAML front matter into a small table', () => {
+    const source = '---\ntitle: "VPN setup"\ntags:\n  - vpn\n  - wireguard\nowner: [ops, net]\n---\n# VPN\n\nText'
+    const view = mountWithUi(MarkdownView, { props: { source, repository: context() } })
+    const details = view.find('details.md-front-matter')
+    expect(details.find('summary').text()).toBe('Front matter')
+    const rows = details.findAll('tr').map((r) => r.text())
+    expect(rows).toEqual(['titleVPN setup', 'tagsvpn, wireguard', 'ownerops, net'])
+    expect(view.find('h1').text()).toBe('VPN')
+    view.unmount()
+    expect(splitFrontMatter('no front matter').frontMatter).toBeNull()
+    expect(frontMatterRows('- just a list')).toBeNull()
+  })
+
+  it('leaves nothing executable with a context either', () => {
+    for (const markdown of ['[x](javascript:alert(1))', '![x](javascript:alert(1))', '<img src=x onerror=alert(1)>']) {
+      const tree = renderMarkdown(markdown, context())
+      for (const el of elements(tree)) {
+        for (const [key, value] of Object.entries(el.properties)) {
+          expect(key.toLowerCase().startsWith('on')).toBe(false)
+          if (['href', 'src', 'to'].includes(key)) expect(String(value)).not.toMatch(dangerousUrl)
+        }
+      }
+    }
   })
 })

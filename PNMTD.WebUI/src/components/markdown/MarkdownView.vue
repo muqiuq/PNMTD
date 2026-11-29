@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MarkdownContent from './MarkdownContent'
-import { clobberPrefix, renderMarkdown } from './renderMarkdown'
+import { clobberPrefix, renderMarkdown, type RepositoryContext } from './renderMarkdown'
 import type { MarkdownFile } from './types'
 
 /**
@@ -12,12 +12,16 @@ import type { MarkdownFile } from './types'
  * `files`: the metadata of the files the text uses, from the page's response. With it, attachment
  * chips show their size, and a file that isn't among them shows as removed; without it (null), chips
  * show their link's text.
+ *
+ * `repository`: a repository's Markdown (a linked page, a file in the browser; docs/git-repositories-plan.md §8), whose relative
+ * links and images resolve into the repository. Without it nothing changes.
  */
-const props = withDefaults(defineProps<{ source: string; files?: readonly MarkdownFile[] | null }>(), {
-  files: null,
-})
+const props = withDefaults(
+  defineProps<{ source: string; files?: readonly MarkdownFile[] | null; repository?: RepositoryContext | null }>(),
+  { files: null, repository: null },
+)
 
-const tree = computed(() => renderMarkdown(props.source))
+const tree = computed(() => renderMarkdown(props.source, props.repository))
 
 // A plain #anchor would go through the router, whose scrollBehavior starts the page at its top.
 function onClick(event: MouseEvent) {
@@ -137,6 +141,21 @@ function onClick(event: MouseEvent) {
 .pnmt-markdown .md-external-image {
   color: var(--pnmt-muted);
   font-style: italic;
+}
+
+/* A repository file's front matter (docs/git-repositories-plan.md §8), folded as GitHub shows it. */
+.pnmt-markdown .md-front-matter {
+  margin: 0 0 0.85em;
+  font-size: 0.9em;
+}
+
+.pnmt-markdown .md-front-matter summary {
+  cursor: pointer;
+  color: var(--pnmt-muted);
+}
+
+.pnmt-markdown .md-front-matter .md-table {
+  margin: 0.4em 0 0;
 }
 
 .pnmt-markdown :not(pre) > code {

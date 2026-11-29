@@ -7,7 +7,7 @@ import {
 } from 'vue-router'
 import { cookieAdminRight, type Right } from '@/api/rights'
 import { useSession } from '@/stores/session'
-import { decide } from './guard'
+import { decide, type GuardFeature } from './guard'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -17,8 +17,8 @@ declare module 'vue-router' {
     public?: boolean
     /** What it needs (docs/audit-redmine-zabbix-plan.md §5.4); the API enforces the same. */
     right?: Right
-    /** Only while the deployment has it on: Licences & services (docs/licences-plan.md §13.2). */
-    feature?: 'licenses'
+    /** Only while the deployment has it on: Licences & services (docs/licences-plan.md §13.2), Git repositories. */
+    feature?: GuardFeature
     title?: string
   }
 }
@@ -602,6 +602,38 @@ export const routes: RouteRecordRaw[] = [
     name: 'kb-admin',
     component: () => import('@/views/admin/kb/KnowledgeBaseAdminView.vue'),
     meta: { title: 'Knowledge base', right: ['KnowledgeBase', 'Manage'] },
+  },
+  // Admin → Git repositories (docs/git-repositories-plan.md §9): the list with the storage, adding one, a repository with its tabs,
+  // and the browser (a folder, a file), only while the git service is configured.
+  {
+    path: '/admin/repositories',
+    name: 'repositories',
+    component: () => import('@/views/admin/repositories/RepositoriesView.vue'),
+    meta: { title: 'Git repositories', right: ['Repositories', 'View'], feature: 'repositories' },
+  },
+  {
+    path: '/admin/repositories/new',
+    name: 'repository-new',
+    component: () => import('@/views/admin/repositories/RepositoryNewView.vue'),
+    meta: { title: 'Add a git repository', right: ['Repositories', 'Manage'], feature: 'repositories' },
+  },
+  {
+    path: `/admin/repositories/:id(${uuid})/:tab(files|pages|settings|log)?`,
+    name: 'repository',
+    component: () => import('@/views/admin/repositories/RepositoryView.vue'),
+    meta: { title: 'Git repository', right: ['Repositories', 'View'], feature: 'repositories' },
+  },
+  {
+    path: `/admin/repositories/:id(${uuid})/tree/:path(.*)*`,
+    name: 'repository-tree',
+    component: () => import('@/views/admin/repositories/RepositoryView.vue'),
+    meta: { title: 'Git repository', right: ['Repositories', 'View'], feature: 'repositories' },
+  },
+  {
+    path: `/admin/repositories/:id(${uuid})/blob/:path(.*)+`,
+    name: 'repository-blob',
+    component: () => import('@/views/admin/repositories/RepositoryView.vue'),
+    meta: { title: 'Git repository', right: ['Repositories', 'View'], feature: 'repositories' },
   },
   {
     path: '/admin/debug',

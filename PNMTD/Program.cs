@@ -157,6 +157,8 @@ public partial class Program
         PNMTD.Checklists.ChecklistScheduleSetup.AddChecklistSchedule(builder.Services);
         // Logic (docs/logic-plan.md): when → only if → then, on the events the notification task handed over.
         PNMTD.Logics.LogicsSetup.AddLogics(builder.Services, builder.Configuration);
+        // Git repositories (docs/git-repositories-plan.md §4): the git service's client, the API's services, the fetch task, the sensor.
+        PNMTD.Repositories.RepositorySetup.AddRepositories(builder.Services, builder.Configuration);
 
         // The build writes the OpenAPI document by starting the host without a database (GetDocument.Insider).
         var documentBuild = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
@@ -233,6 +235,8 @@ public partial class Program
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Checklists.ChecklistSchedulerTask>());
             // docs/logic-plan.md §7.1: the logic task, every Logic:IntervalSeconds and on a nudge.
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Logics.LogicTask>());
+            // docs/git-repositories-plan.md §5.6: the fetch task, every minute, only while the git service is configured.
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Repositories.RepositoryFetchTask>());
         }
 
         // UDP nodes (docs/udp-iot-plan.md §4.4): on unless Udp:Enabled=false, not tied to the
@@ -288,6 +292,7 @@ public partial class Program
         app.UseRouting();
         app.UsePlainNotFound();            // no endpoint: empty 404; routing's 405: empty, with Allow
         PNMTD.Licenses.LicenseSetup.UseLicensesSwitch(app); // Licenses__Enabled off: its endpoints answer 404 licenses_disabled (docs/licences-plan.md §13.2)
+        PNMTD.Repositories.RepositorySetup.UseRepositoriesSwitch(app); // no git service: its endpoints answer 404 repositories_disabled (docs/git-repositories-plan.md §4.5)
         app.UseRateLimiter();              // the login endpoints only
         // The sensor API is anonymous and must not see the session cookie (a sliding renewal would
         // add a Set-Cookie header v0.12 never sent).

@@ -3,7 +3,9 @@
 # signing in as the first admin, add-user.sh, reset-password.sh, list-users.sh, reset-totp.sh, a sensor event,
 # an uploaded file, backup.sh (with files.tar, and --no-files without), another event and file, restore.sh
 # (refused into a full files folder, then --force), and the first event and file are what PNMT has again; a
-# backup without files.tar restores too.
+# backup without files.tar restores too. With the git service (init.sh --repositories, docs/git-repositories-plan.md
+# §14): pnmtd-git healthy on its network, `pnmtd repositories status`, a repository's key in git-secrets.tar.gz and back
+# after the restore.
 # Runs the image tools/contract.sh build made (pnmtd:dev), or IMAGE=repo:tag. Needs docker and compose; on a
 # Mac the docker CLI may talk to Podman. KEEP=1 leaves the stack running.
 set -euo pipefail
@@ -58,6 +60,13 @@ env_set PNMTD_PORT "$PORT"
 # Not the default 5028/udp: a dev stack (start.sh) may hold it.
 env_set PNMTD_UDP_PORT "${DEPLOY_TEST_UDP_PORT:-5092}"
 env_set COMPOSE_PROJECT_NAME "$PROJECT"
+# The git service, turned on in the existing .env (no --force): its profile and key, kept when run again.
+./init.sh --repositories >/dev/null || fail "init.sh --repositories"
+git_key="$(env_value PNMTD_GIT_KEY)"
+[[ "$git_key" =~ ^[0-9a-f]{64}$ ]] || fail "init.sh --repositories wrote no key: ${git_key}"
+./init.sh --repositories >/dev/null || fail "init.sh --repositories again"
+[[ "$(env_value PNMTD_GIT_KEY)" == "$git_key" && "$(env_value COMPOSE_PROFILES)" == "repositories" ]] \
+  || fail "init.sh --repositories again: $(env_value COMPOSE_PROFILES)"
 
 up_wait || fail "the stack did not come up healthy: $(tail -3 "$dir/up.out")"
 ./info.sh --quiet || fail "info.sh --quiet says it is not healthy"
@@ -143,12 +152,31 @@ info="$(./info.sh)"
 grep -q '^  Files:      ./files' <<<"$info" || fail "info.sh shows no files folder: ${info}"
 ! grep -q 'cannot write the files folder\|without the files folder mounted\|files folder .* is missing' <<<"$info" || fail "info.sh: ${info}"
 
+# The git service (docs/git-repositories-plan.md §4): healthy (up --wait), reached by the app with its key, holding a repository's
+# key pair, made through its API from the app's container.
+status_out="$(compose exec -T pnmtd pnmtd repositories status 2>&1)" || fail "pnmtd repositories status: ${status_out}"
+grep -q 'The git service at http://pnmtd-git:8081: git version' <<<"$status_out" || fail "pnmtd repositories status: ${status_out}"
+repo_id=33333333-3333-3333-3333-333333333333
+git_api() { compose exec -T pnmtd wget -q -O - --header "Authorization: Bearer ${git_key}" --header "Content-Type: application/json" "$@"; }
+created="$(git_api --post-data '{"url":"ssh://git@git.example.invalid/infra/docs.git","access":"SshKey","keyComment":"pnmt:deploy-test"}' \
+  "http://pnmtd-git:8081/v1/repos/${repo_id}")" || fail "the git service made no repository"
+key_fingerprint="$(sed -n 's/.*"keyFingerprint":"\([^"]*\)".*/\1/p' <<<"$created")"
+[[ "$key_fingerprint" == SHA256:* ]] || fail "the git service's answer: ${created}"
+! grep -q 'PRIVATE' <<<"$created" || fail "the git service answered a private key"
+# The database isn't on the git network, and the git service has no .env.
+if compose exec -T pnmtd-git sh -c 'getent hosts db' >/dev/null 2>&1; then fail "pnmtd-git reaches the database's name"; fi
+if compose exec -T pnmtd-git sh -c 'test -n "$PNMTD_DB_PASSWORD$Database__Password"' >/dev/null 2>&1; then fail "pnmtd-git has the database password"; fi
+
 ./backup.sh --quiet --keep 3 || fail "backup.sh"
 folder="$(ls -1d backups/pnmtd-* | tail -1)"
 [[ -s "$folder/database.pgdump" && -s "$folder/keys.tar.gz" && -s "$folder/files.tar" ]] || fail "the backup folder is incomplete: $(ls "$folder")"
 [[ "$(stat -c %a "$folder" 2>/dev/null || stat -f %Lp "$folder")" == "700" ]] || fail "the backup folder is not 0700"
 listing="$(tar -tf "$folder/files.tar")" || fail "files.tar cannot be read"
 grep -q -- '-before\.txt$' <<<"$listing" || fail "files.tar lacks the upload: $listing"
+secrets_listing="$(tar -tzf "$folder/git-secrets.tar.gz")" || fail "git-secrets.tar.gz is missing or unreadable: $(ls "$folder")"
+grep -q "^secrets/${repo_id}/id_ed25519$" <<<"$secrets_listing" || fail "git-secrets.tar.gz lacks the key: ${secrets_listing}"
+! grep -q '^repos/' <<<"$secrets_listing" || fail "git-secrets.tar.gz holds copies"
+git_api --method=DELETE "http://pnmtd-git:8081/v1/repos/${repo_id}" >/dev/null || fail "the repository's removal in the git service"
 ./backup.sh --quiet --no-files --out "$dir/without-files" || fail "backup.sh --no-files"
 bare="$(ls -1d "$dir"/without-files/pnmtd-* | tail -1)"
 [[ -s "$bare/database.pgdump" && ! -e "$bare/files.tar" ]] || fail "backup.sh --no-files: $(ls "$bare")"
@@ -173,6 +201,8 @@ up_wait || fail "not healthy after the restore: $(tail -3 "$dir/up.out")"
 [[ "$(api GET "$before_url")" == "200" && "$(cat "$dir/body")" == "before the backup" ]] || fail "the backed-up file after the restore"
 [[ "$(api GET "$after_url")" == "404" ]] || fail "the file uploaded after the backup is still there"
 [[ "$(owner_of before.txt)" == "1654" ]] || fail "the restored file belongs to uid $(owner_of before.txt), not the app's 1654"
+restored="$(git_api "http://pnmtd-git:8081/v1/repos/${repo_id}/credentials")" || fail "the repository's secrets after the restore"
+grep -q "\"keyFingerprint\":\"${key_fingerprint}\"" <<<"$restored" || fail "the restored key: ${restored}"
 
 # A backup from before files (no files.tar) restores too, and leaves the folder as it is.
 cp -R "$folder" "$dir/old-backup" && rm "$dir/old-backup/files.tar"

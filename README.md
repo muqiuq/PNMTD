@@ -57,6 +57,8 @@ Each feature in detail: **[docs/features.md](docs/features.md)**.
 
 - **[Locations](docs/features.md#locations)** that nest (a site, a room, a rack), with fields of your own.
 - **[A knowledge base](docs/features.md#the-knowledge-base)** with history, links, a map and a full-text search.
+- **[Git repositories](docs/features.md#git-repositories)** (off until the git service runs): fetched over SSH or HTTPS, browsed, and
+  Markdown files as knowledge base pages that follow them.
 - **[Responsibilities](docs/features.md#responsibilities):** who owns which area, with a deputy, an escalation order and a map.
 - **[The availability plan](docs/features.md#the-availability-plan):** who works where on each day, and who is responsible.
 - **[Checklists](docs/features.md#checklists):** the morning and evening checks of the day's responsible, filled on a phone, every

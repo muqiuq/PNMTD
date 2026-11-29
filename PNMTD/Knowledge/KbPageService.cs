@@ -23,6 +23,9 @@ public static class KbErrors
     public const string LooksLikeCredential = "looks_like_credential";
     public const string AiUnavailable = "ai_unavailable";
     public const string AiBudgetSpent = "ai_budget_spent";
+
+    /// <summary>A linked page's title or content changed here (docs/git-repositories-plan.md §7.4): they are its file's.</summary>
+    public const string FromRepository = "from_repository";
 }
 
 /// <summary>
@@ -48,7 +51,7 @@ public sealed class KbAiDraw(Random random)
 /// deletes one, and only once archived (§6.2). The save's answer says whether the AI question follows (§7.2).
 /// </summary>
 public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHttpContextAccessor accessor, IOptionsMonitor<KnowledgeBaseOptions> kb,
-    IOptionsMonitor<AiOptions> ai, LocationTree tree, KbPresence presence, KbViews views, KbAiDraw draw, KbAiScans scans)
+    IOptionsMonitor<AiOptions> ai, LocationTree tree, KbPresence presence, KbViews views, KbAiDraw draw, KbAiScans scans, KbSourceInfo sourceInfo)
 {
     public const int MaxLinks = 50;
 
@@ -89,7 +92,8 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
             page.Tags.Select(t => new KbPageTag(t.Tag!.Name, t.Source)).OrderBy(t => t.Name, StringComparer.Ordinal).ToList(),
             links, page.Sensitive, page.Revision, page.CreatedAt, page.CreatedByName, page.UpdatedAt, page.UpdatedByName, page.ArchivedAt,
             page.ArchivedByName, page.Views, files, linkedFrom, linksTo, presence.Others(page.Id, me), AiTagsOn, page.WrittenWithAi,
-            await KbReactionService.OfAsync(db, page.Id, me, TimeSpan.FromHours(Math.Max(0, kb.CurrentValue.UseRepeatHours)), ct));
+            await KbReactionService.OfAsync(db, page.Id, me, TimeSpan.FromHours(Math.Max(0, kb.CurrentValue.UseRepeatHours)), ct),
+            await sourceInfo.OfAsync(page, ct));
     }
 
     /// <summary>The files a content uses, in its order, without those deleted (the page shows <i>File removed</i>).</summary>
@@ -108,7 +112,13 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
     private sealed record Input(string Title, string? Summary, string Content, List<string> Tags, HashSet<string>? AiTags, KbPageStatus Status,
         List<KbLinkRef> Links, string? Note, bool? WrittenWithAi);
 
-    public async Task<KbSaveResult> CreateAsync(KbPageRequest request, CancellationToken ct)
+    public Task<KbSaveResult> CreateAsync(KbPageRequest request, CancellationToken ct) => CreateAsync(request, null, null, ct);
+
+    /// <summary>
+    /// A new page; <paramref name="prepare"/> sets what the request has no field for before the first revision (a linked page's source,
+    /// docs/git-repositories-plan.md §7.2), and <paramref name="extra"/> goes into that revision's list of what changed.
+    /// </summary>
+    internal async Task<KbSaveResult> CreateAsync(KbPageRequest request, Action<KbPageEntity>? prepare, IReadOnlyList<KbChange>? extra, CancellationToken ct)
     {
         var input = await ValidateAsync(request, ct);
         CheckCredentials(request, "", input.Content);
@@ -124,13 +134,14 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
         };
         db.KbPages.Add(page);
         await ApplyAsync(page, input, ct);
+        prepare?.Invoke(page);
         var linked = await ApplyPageLinksAsync(page, pageLinks, [], ct);
         var marked = Marks(request);
         if (marked)
         {
             page.Sensitive = true;
         }
-        await revisions.CommitAsync(page, null, input.Note, null, ct);
+        await revisions.CommitAsync(page, null, input.Note, extra, ct);
         await db.SaveChangesAsync(ct);
         // The other pages' links-only revisions name this page's number, which the first save gave it.
         CommitLinked(page, linked);
@@ -167,6 +178,7 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
         {
             throw Conflict(page);
         }
+        FromRepository(page, input.Title, input.Content);
         var startedFrom = page.Content;
         CheckCredentials(request, startedFrom, input.Content);
         var marked = Marks(request) && !page.Sensitive;
@@ -446,6 +458,25 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
         ApiException.EditConflict(page.Revision, page.UpdatedByName, page.UpdatedAt,
             $"{page.UpdatedByName ?? "Someone"} saved KB-{page.Number} in the meantime (revision {page.Revision}).");
 
+    /// <summary>
+    /// A linked page's title and content are its file's (docs/git-repositories-plan.md §7.4): a save may send them only as they are.
+    /// The UI's save and MCP's <c>kb_page_update</c> both come here; everything else about the page saves as for any page.
+    /// </summary>
+    public static void FromRepository(KbPageEntity page, string title, string content)
+    {
+        if (page.SourceRepositoryId is null)
+        {
+            return;
+        }
+        var field = content != page.Content ? "content" : title != page.Title ? "title" : null;
+        if (field is not null)
+        {
+            throw new ApiException(StatusCodes.Status409Conflict, KbErrors.FromRepository,
+                $"KB-{page.Number}'s {field} comes from {page.SourcePath} in its repository: change it there, or unlink the page.",
+                extensions: new Dictionary<string, object?> { ["field"] = field, ["path"] = page.SourcePath });
+        }
+    }
+
     private static void ReadOnly(KbPageEntity page)
     {
         if (page.ArchivedAt is not null)
@@ -559,7 +590,7 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
         var links = await KbLinkNames.ResolveAsync(db, tree, KbRevisions.Links(r.Links), ct);
         var files = await FilesAsync(MarkdownText.Read(r.Content).FileIds, ct);
         return new KbRevisionDetail(r.Number, r.At, r.ByName, r.Note, KbRevisions.Changes(r.Changes), Declaration(r.Declaration), r.Title, r.Summary,
-            r.Content, r.Tags, r.Status, r.Sensitive, r.Archived, links, files, r.WrittenWithAi);
+            r.Content, r.Tags, r.Status, r.Sensitive, r.Archived, links, files, r.WrittenWithAi, r.SourceCommit);
     }
 
     /// <summary>Two revisions compared (§6.3): by default the current one against the one before it.</summary>
@@ -586,6 +617,13 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var page = await revisions.LockAsync(id, ct);
         ReadOnly(page);
+        if (page.SourceRepositoryId is not null)
+        {
+            // A linked page's title and content are its file's (docs/git-repositories-plan.md §7.4): restoring would change both.
+            throw new ApiException(StatusCodes.Status409Conflict, KbErrors.FromRepository,
+                $"KB-{page.Number}'s title and content come from {page.SourcePath}: unlink it to restore an old revision.",
+                extensions: new Dictionary<string, object?> { ["field"] = "content", ["path"] = page.SourcePath });
+        }
         var old = await RevisionEntityAsync(id, number, ct);
         var before = KbSnapshot.Of(page);
         page.Title = old.Title;

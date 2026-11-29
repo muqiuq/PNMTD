@@ -90,7 +90,11 @@ public static class KnowledgeReadTools
     {
         var number = IntOf(args, "number");
         var page = await MachineAccess.Pages(db).Where(p => p.Number == number && p.ArchivedAt == null)
-            .Select(p => new { p.Id, p.Number, p.Title, p.PlainText, p.WrittenWithAi, p.Likes, p.Uses, p.LastUsedAt, p.UpdatedAt }).SingleOrDefaultAsync(ct)
+            .Select(p => new
+            {
+                p.Id, p.Number, p.Title, p.PlainText, p.WrittenWithAi, p.Likes, p.Uses, p.LastUsedAt, p.UpdatedAt, p.SourcePath, p.SourceCommit,
+                Repository = db.Repositories.Where(r => r.Id == p.SourceRepositoryId).Select(r => r.Name).FirstOrDefault(),
+            }).SingleOrDefaultAsync(ct)
             ?? throw ToolException.NotFound("page");
         ctx.Target("KbPage", page.Id, $"KB-{page.Number}");
         // Related pages (docs/knowledge-base-extensions-plan.md §7.5): page links, then links in the text either way; only readable pages.
@@ -104,6 +108,8 @@ public static class KnowledgeReadTools
         {
             page.Id, page.Number, Title = ctx.Untrusted("page title", page.Title, 200), Text = ctx.Untrusted("page", page.PlainText, 6000),
             page.WrittenWithAi, page.Likes, UsedToSolveAProblem = page.Uses, page.LastUsedAt, page.UpdatedAt, Url = ctx.Link($"kb/{page.Number}"),
+            // A page linked to a repository's file (docs/git-repositories-plan.md §11): its title and content are the file's.
+            Source = page.SourcePath is null ? null : new { page.Repository, Path = page.SourcePath, page.SourceCommit, TitleAndContentFromFile = true },
             Related = related.Select(p => new
             {
                 p.Number, Title = ctx.Untrusted("page title", p.Title, 200),

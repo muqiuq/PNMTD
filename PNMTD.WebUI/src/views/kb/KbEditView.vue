@@ -10,7 +10,7 @@ import ProgressSpinner from 'primevue/progressspinner'
 import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
 import ToggleSwitch from 'primevue/toggleswitch'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import {
@@ -22,17 +22,21 @@ import {
   kbLinkIcon,
   kbNumber,
   kbStatusOptions,
+  linesText,
   type KbLinkKind,
   type KbPage,
   type KbPageRequest,
   type KbStatus,
 } from '@/api/kb'
 import { api } from '@/api/resources'
+import EditingPage from '@/components/markdown/EditingPage.vue'
 import MarkdownEditor from '@/components/markdown/MarkdownEditor.vue'
+import MarkdownView from '@/components/markdown/MarkdownView.vue'
 import type { CredentialsWarning, EditConflict, MarkdownSave, PageLink } from '@/components/markdown/types'
 import ErrorState from '@/components/ErrorState.vue'
 import { useNotify } from '@/composables/useNotify'
 import { formatTime } from '@/format'
+import KbSourceStrip from './KbSourceStrip.vue'
 import LinkPicker, { type LinkTarget } from './LinkPicker.vue'
 import { normalizeTag } from './listState'
 
@@ -45,6 +49,9 @@ import { normalizeTag } from './listState'
  *
  * The details also hold the sensitive mark and *Written mostly with AI* (docs/knowledge-base-extensions-plan.md §4, §5): each
  * is sent only when it changed. Unmarking takes the two statements, about the text being saved.
+ *
+ * A linked page (docs/git-repositories-plan.md §7.4) is *Edit details*: its title and content are its file's, so the title is shown,
+ * not entered, and the content is read, not edited; the details save as for any page, with the title and content as read.
  */
 const route = useRoute()
 const router = useRouter()
@@ -348,6 +355,60 @@ function leave() {
   else void router.push({ name: 'kb' })
 }
 
+// --- a linked page: Edit details (docs/git-repositories-plan.md §7.4) ------------------------------
+const linked = computed(() => page.value?.source ?? null)
+const linkedContext = computed(() => {
+  const s = linked.value
+  const p = page.value
+  return s?.commit && p
+    ? { repositoryId: s.repositoryId, commit: s.commit, path: s.path, pageId: p.id, linkedFiles: s.linkedFiles }
+    : null
+})
+
+async function saveLinked() {
+  const p = page.value!
+  saving.value = true
+  fieldErrors.value = []
+  try {
+    const result = await kbApi.update(
+      p.id,
+      request({
+        markdown: p.content,
+        revision: p.revision,
+        overwrite: false,
+        acknowledgeCredentials: false,
+        markSensitive: false,
+      }),
+    )
+    initial.value = snapshot()
+    queryClient.setQueryData(kbKeys.page(result.page.number), result.page)
+    await queryClient.invalidateQueries({ queryKey: kbKeys.all })
+    notify.success(`${kbNumber(result.page.number)} saved`)
+    // The details count as saved before leaving, so the editing page doesn't ask.
+    await nextTick()
+    await router.push({ name: 'kb-page', params: { number: result.page.number } })
+  } catch (e) {
+    if (e instanceof ApiError && (e.code === 'edit_conflict' || e.code === 'from_repository')) {
+      notify.info(
+        e.code === 'edit_conflict' ? 'The page changed meanwhile' : 'Its title or content changed in the repository',
+        'Open it again to save the details on its newest revision.',
+      )
+    } else if (credentialLines(e)) {
+      notify.info(
+        'The summary looks like it holds a credential',
+        `${linesText(credentialLines(e)!)}: remove it, then save.`,
+      )
+    } else if (e instanceof ApiError && e.code === 'validation_failed') {
+      fieldErrors.value = Object.entries(e.errors).flatMap(([field, messages]) => messages.map((m) => `${field}: ${m}`))
+      detailsOpen.value = true
+    } else {
+      notify.error(e, 'Not saved')
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
 const backLabel = computed(() => (page.value ? kbNumber(page.value.number) : 'Knowledge base'))
 const draftKey = computed(() => (page.value ? `kb:${page.value.id}` : 'kb:new'))
 </script>
@@ -355,29 +416,52 @@ const draftKey = computed(() => (page.value ? `kb:${page.value.id}` : 'kb:new'))
 <template>
   <ErrorState v-if="loadError" :error="loadError" what="the page" class="page" @retry="router.go(0)" />
   <div v-else-if="!loaded" class="center"><ProgressSpinner style="width: 40px; height: 40px" /></div>
-  <MarkdownEditor
+  <component
+    :is="linked ? EditingPage : MarkdownEditor"
     v-else
     ref="editor"
-    v-model="content"
-    v-model:details-open="detailsOpen"
-    v-model:conflict="conflict"
-    v-model:credentials="credentials"
-    mode="page"
-    :base-revision="page?.revision ?? null"
-    :draft-key="draftKey"
-    :back-label="backLabel"
-    :saving="saving"
-    :files="page?.files ?? null"
-    :details-summary="detailsSummary"
-    :details-dirty="detailsDirty"
-    :pick-page="pickPage"
-    can-mark-sensitive
-    @save="save"
+    v-bind="
+      linked
+        ? {
+            backLabel,
+            saving,
+            dirty: detailsDirty,
+            detailsSummary,
+            detailsOpen,
+            saveLabel: 'Save details',
+            onSave: saveLinked,
+          }
+        : {
+            modelValue: content,
+            'onUpdate:modelValue': (v: string) => (content = v),
+            detailsOpen,
+            conflict,
+            'onUpdate:conflict': (v: EditConflict | null) => (conflict = v),
+            credentials,
+            'onUpdate:credentials': (v: CredentialsWarning | null) => (credentials = v),
+            mode: 'page',
+            baseRevision: page?.revision ?? null,
+            draftKey,
+            backLabel,
+            saving,
+            files: page?.files ?? null,
+            detailsSummary,
+            detailsDirty,
+            pickPage,
+            canMarkSensitive: true,
+            onSave: save,
+            onDirty: (d: boolean) => (dirty = d),
+          }
+    "
+    @update:details-open="(open: boolean) => (detailsOpen = open)"
     @cancel="leave"
-    @dirty="dirty = $event"
   >
     <template #title>
-      <div class="title-field">
+      <div v-if="linked" class="title-field linked-title" data-test="kb-linked-title">
+        <span class="ellipsis"><i class="pi pi-lock muted" aria-hidden="true" /> {{ title }}</span>
+        <small class="muted ellipsis">from {{ linked.path }}</small>
+      </div>
+      <div v-else class="title-field">
         <InputText
           v-model="title"
           :placeholder="isNew ? 'Title of the new page' : 'Title'"
@@ -540,7 +624,20 @@ const draftKey = computed(() => (page.value ? `kb:${page.value.id}` : 'kb:new'))
         </div>
       </div>
     </template>
-  </MarkdownEditor>
+    <template v-if="linked" #default>
+      <div class="linked-body">
+        <KbSourceStrip :source="linked" editing />
+        <MarkdownView
+          v-if="page && page.content.trim()"
+          :source="page.content"
+          :files="page.files"
+          :repository="linkedContext"
+          data-test="kb-linked-content"
+        />
+        <p v-else class="muted">The file is empty.</p>
+      </div>
+    </template>
+  </component>
 
   <Dialog
     :visible="pagePicker"
@@ -569,6 +666,24 @@ const draftKey = computed(() => (page.value ? `kb:${page.value.id}` : 'kb:new'))
   flex-direction: column;
   min-width: 16rem;
   width: min(36rem, 50vw);
+}
+
+.linked-title {
+  gap: 2px;
+}
+
+.linked-title span {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.linked-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pnmt-space-3);
+  padding: var(--pnmt-space-3) var(--pnmt-space-4);
+  overflow: auto;
+  height: 100%;
 }
 
 .others {

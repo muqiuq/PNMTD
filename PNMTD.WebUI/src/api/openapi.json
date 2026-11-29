@@ -16733,6 +16733,13 @@
             }
           },
           {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -31093,6 +31100,818 @@
         }
       }
     },
+    "/api/v1/repositories": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryList"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryList"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Repositories"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryUpdateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryUpdateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/test": {
+      "post": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryTestResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryTestResult"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryTestResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/host-key": {
+      "post": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryHostKeyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryHostKeyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryHostKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/credentials": {
+      "put": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryCredentialsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryCredentialsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryCredentialsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/fetch": {
+      "post": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryListItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryListItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/fetches": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryFetchItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryFetchItem"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryFetchItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/pages": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryLinkedPage"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryLinkedPage"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryLinkedPage"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/tree": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryTree"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryTree"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryTree"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/file": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryFile"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryFile"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryFile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/repositories/{id}/raw/{commit}/{path}": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "commit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/kb/pages/from-repository": {
+      "post": {
+        "tags": [
+          "KbSources"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFromRepositoryRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFromRepositoryRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFromRepositoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kb/pages/{id}/source": {
+      "put": {
+        "tags": [
+          "KbSources"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbSourceLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbSourceLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbSourceLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "KbSources"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbPageDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kb/pages/{id}/source/{commit}/{path}": {
+      "get": {
+        "tags": [
+          "KbSources"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "commit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/responsibilities": {
       "get": {
         "tags": [
@@ -44117,7 +44936,8 @@
           "Boards",
           "Licenses",
           "Checklists",
-          "Logic"
+          "Logic",
+          "Repositories"
         ]
       },
       "AssignMode": {
@@ -44170,7 +44990,8 @@
           "Boards",
           "Licenses",
           "Checklists",
-          "Logic"
+          "Logic",
+          "Repositories"
         ]
       },
       "AuditChange": {
@@ -61901,6 +62722,46 @@
           }
         }
       },
+      "KbFromRepositoryRequest": {
+        "required": [
+          "repositoryId",
+          "path",
+          "summary",
+          "tags",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tags": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/KbPageStatus"
+          }
+        }
+      },
       "KbGraph": {
         "required": [
           "nodes",
@@ -62314,6 +63175,16 @@
           },
           "reactions": {
             "$ref": "#/components/schemas/KbReactions"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KbPageSource"
+              }
+            ]
           }
         }
       },
@@ -62444,6 +63315,12 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "sourceRepository": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -62549,6 +63426,81 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "KbPageSource": {
+        "required": [
+          "repositoryId",
+          "repositoryName",
+          "path",
+          "branch",
+          "commit",
+          "state",
+          "message",
+          "fetchedAt",
+          "lastCommit",
+          "linkedFiles",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repositoryName": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "branch": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "commit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/KbSourceState"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fetchedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastCommit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RepositoryCommit"
+              }
+            ]
+          },
+          "linkedFiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryLinkedFile"
+            }
+          },
+          "available": {
+            "type": "boolean"
           }
         }
       },
@@ -62918,6 +63870,12 @@
           },
           "writtenWithAi": {
             "type": "boolean"
+          },
+          "sourceCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -63045,6 +64003,40 @@
             ]
           }
         }
+      },
+      "KbSourceLinkRequest": {
+        "required": [
+          "repositoryId",
+          "path",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "KbSourceState": {
+        "enum": [
+          "Ok",
+          "Missing",
+          "Refused"
+        ]
       },
       "KbStatements": {
         "type": "object",
@@ -85284,6 +86276,957 @@
           }
         }
       },
+      "RepositoryAccess": {
+        "enum": [
+          "SshKey",
+          "HttpsPublic",
+          "HttpsBasic"
+        ]
+      },
+      "RepositoryBranch": {
+        "required": [
+          "name",
+          "commit"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          }
+        }
+      },
+      "RepositoryCommit": {
+        "required": [
+          "sha",
+          "subject",
+          "authorName",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "sha": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RepositoryCreateRequest": {
+        "required": [
+          "name",
+          "url",
+          "access",
+          "username",
+          "password",
+          "skipTlsVerify"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "access": {
+            "$ref": "#/components/schemas/RepositoryAccess"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "skipTlsVerify": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RepositoryCredentialsRequest": {
+        "required": [
+          "username",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RepositoryDetail": {
+        "required": [
+          "id",
+          "name",
+          "url",
+          "host",
+          "access",
+          "skipTlsVerify",
+          "branch",
+          "fetchMinutes",
+          "autoFetch",
+          "state",
+          "fetching",
+          "headCommit",
+          "sizeBytes",
+          "lastFetchAt",
+          "lastSuccessAt",
+          "failures",
+          "lastError",
+          "linkedPages",
+          "username",
+          "passwordSet",
+          "publicKey",
+          "keyFingerprint",
+          "keyCreatedAt",
+          "hostKeyFingerprint",
+          "createdAt",
+          "createdByName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "access": {
+            "$ref": "#/components/schemas/RepositoryAccess"
+          },
+          "skipTlsVerify": {
+            "type": "boolean"
+          },
+          "branch": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fetchMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoFetch": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RepositoryState"
+          },
+          "fetching": {
+            "type": "boolean"
+          },
+          "headCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "lastFetchAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSuccessAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "failures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linkedPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "passwordSet": {
+            "type": "boolean"
+          },
+          "publicKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keyFingerprint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keyCreatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "hostKeyFingerprint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RepositoryEntry": {
+        "required": [
+          "name",
+          "path",
+          "kind",
+          "size",
+          "markdown",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RepositoryEntryKind"
+          },
+          "size": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "markdown": {
+            "type": "boolean"
+          },
+          "page": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KbPageRef"
+              }
+            ]
+          }
+        }
+      },
+      "RepositoryEntryKind": {
+        "enum": [
+          "Folder",
+          "File",
+          "Symlink",
+          "Submodule"
+        ]
+      },
+      "RepositoryFetchItem": {
+        "required": [
+          "id",
+          "startedAt",
+          "finishedAt",
+          "trigger",
+          "byName",
+          "fromCommit",
+          "toCommit",
+          "pagesChanged",
+          "pagesMissing",
+          "pagesRefused",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RepositoryFetchTrigger"
+          },
+          "byName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pagesChanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pagesMissing": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pagesRefused": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RepositoryFetchTrigger": {
+        "enum": [
+          "Interval",
+          "Manual",
+          "Changed"
+        ]
+      },
+      "RepositoryFile": {
+        "required": [
+          "repositoryId",
+          "path",
+          "name",
+          "kind",
+          "size",
+          "commit",
+          "text",
+          "target",
+          "page",
+          "lastCommit",
+          "title",
+          "frontMatterSummary",
+          "frontMatterTags",
+          "linkedFiles"
+        ],
+        "type": "object",
+        "properties": {
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RepositoryFileKind"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "page": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KbPageRef"
+              }
+            ]
+          },
+          "lastCommit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RepositoryCommit"
+              }
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "frontMatterSummary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "frontMatterTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "linkedFiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryLinkedFile"
+            }
+          }
+        }
+      },
+      "RepositoryFileKind": {
+        "enum": [
+          "Markdown",
+          "Text",
+          "Image",
+          "Binary",
+          "Symlink",
+          "Submodule",
+          "LfsPointer"
+        ]
+      },
+      "RepositoryHostKey": {
+        "required": [
+          "host",
+          "key",
+          "fingerprint",
+          "pinnedFingerprint"
+        ],
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "pinnedFingerprint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RepositoryHostKeyRequest": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RepositoryLinkedFile": {
+        "required": [
+          "path",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RepositoryLinkedPage": {
+        "required": [
+          "id",
+          "number",
+          "title",
+          "path",
+          "state",
+          "message",
+          "sourceCommit",
+          "archived",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/KbSourceState"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/KbPageStatus"
+          }
+        }
+      },
+      "RepositoryList": {
+        "required": [
+          "serviceAvailable",
+          "storage",
+          "items",
+          "maxRepositories",
+          "fetchMinuteChoices",
+          "defaultFetchMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceAvailable": {
+            "type": "boolean"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/RepositoryStorage"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryListItem"
+            }
+          },
+          "maxRepositories": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fetchMinuteChoices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "defaultFetchMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RepositoryListItem": {
+        "required": [
+          "id",
+          "name",
+          "url",
+          "host",
+          "access",
+          "skipTlsVerify",
+          "branch",
+          "fetchMinutes",
+          "autoFetch",
+          "state",
+          "fetching",
+          "headCommit",
+          "sizeBytes",
+          "lastFetchAt",
+          "lastSuccessAt",
+          "failures",
+          "lastError",
+          "linkedPages"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "access": {
+            "$ref": "#/components/schemas/RepositoryAccess"
+          },
+          "skipTlsVerify": {
+            "type": "boolean"
+          },
+          "branch": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fetchMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoFetch": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RepositoryState"
+          },
+          "fetching": {
+            "type": "boolean"
+          },
+          "headCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "lastFetchAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSuccessAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "failures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linkedPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RepositoryState": {
+        "enum": [
+          "NotTested",
+          "Ready",
+          "Ok",
+          "Failing"
+        ]
+      },
+      "RepositoryStorage": {
+        "required": [
+          "usedBytes",
+          "freeBytes",
+          "totalBytes",
+          "minFreeBytes",
+          "low"
+        ],
+        "type": "object",
+        "properties": {
+          "usedBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "freeBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "totalBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "minFreeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "low": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RepositoryTestResult": {
+        "required": [
+          "ok",
+          "error",
+          "message",
+          "defaultBranch",
+          "branches",
+          "hostKey",
+          "redirectedTo",
+          "repository"
+        ],
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultBranch": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryBranch"
+            }
+          },
+          "hostKey": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RepositoryHostKey"
+              }
+            ]
+          },
+          "redirectedTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "repository": {
+            "$ref": "#/components/schemas/RepositoryDetail"
+          }
+        }
+      },
+      "RepositoryTree": {
+        "required": [
+          "repositoryId",
+          "repositoryName",
+          "path",
+          "commit",
+          "branch",
+          "fetchedAt",
+          "entries",
+          "readme"
+        ],
+        "type": "object",
+        "properties": {
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repositoryName": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "branch": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fetchedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryEntry"
+            }
+          },
+          "readme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RepositoryFile"
+              }
+            ]
+          }
+        }
+      },
+      "RepositoryUpdateRequest": {
+        "required": [
+          "name",
+          "branch",
+          "fetchMinutes",
+          "autoFetch",
+          "skipTlsVerify"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "branch": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fetchMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoFetch": {
+            "type": "boolean"
+          },
+          "skipTlsVerify": {
+            "type": "boolean"
+          }
+        }
+      },
       "ResponsibilityBrief": {
         "required": [
           "id",
@@ -92012,6 +93955,12 @@
               "null",
               "boolean"
             ]
+          },
+          "repositories": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -97546,6 +99495,12 @@
     },
     {
       "name": "Redmine"
+    },
+    {
+      "name": "Repositories"
+    },
+    {
+      "name": "KbSources"
     },
     {
       "name": "Responsibilities"

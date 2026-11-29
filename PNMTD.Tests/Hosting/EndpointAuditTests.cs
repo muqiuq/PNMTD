@@ -19,8 +19,14 @@ public sealed class EndpointAuditTests
     private static TestApp app = null!;
 
     // Licences & services' endpoints answer 404 while the feature is off (docs/licences-plan.md §13.2): their rights are checked with it on.
+    // So are Git repositories' (docs/git-repositories-plan.md §4.5), with a git service that never answers: their reads still answer.
     [ClassInitialize]
-    public static void Start(TestContext _) => app = new TestApp(settings: new Dictionary<string, string?> { ["Licenses:Enabled"] = "true" });
+    public static void Start(TestContext _) => app = new TestApp(settings: new Dictionary<string, string?>
+    {
+        ["Licenses:Enabled"] = "true",
+        ["Repositories:ServiceKey"] = "endpoint-audit-tests-key",
+        ["Repositories:ServiceUrl"] = "http://127.0.0.1:9",
+    });
 
     [ClassCleanup]
     public static void Stop() => app.Dispose();
@@ -924,6 +930,26 @@ public sealed class EndpointAuditTests
         ["GET /api/v1/checklists/plan-status"] = ("signed-in", Roles.Viewer),
         ["GET /api/v1/checklists/settings"] = ("Checklists:View", Roles.Admin),
         ["PUT /api/v1/checklists/settings"] = ("Checklists:Manage", Roles.Admin),
+        // Git repositories (docs/git-repositories-plan.md §10, §13): a new area no former role holds. View reads, browses and fetches; Manage
+        // changes. Linking a page needs Knowledge base: Edit as well; unlinking only that, and a linked page's images only KB: View.
+        ["GET /api/v1/repositories"] = ("Repositories:View", Roles.Admin),
+        ["POST /api/v1/repositories"] = ("Repositories:Manage", Roles.Admin),
+        ["GET /api/v1/repositories/{id:guid}"] = ("Repositories:View", Roles.Admin),
+        ["PUT /api/v1/repositories/{id:guid}"] = ("Repositories:Manage", Roles.Admin),
+        ["DELETE /api/v1/repositories/{id:guid}"] = ("Repositories:Manage", Roles.Admin),
+        ["POST /api/v1/repositories/{id:guid}/test"] = ("Repositories:Manage", Roles.Admin),
+        ["POST /api/v1/repositories/{id:guid}/host-key"] = ("Repositories:Manage", Roles.Admin),
+        ["PUT /api/v1/repositories/{id:guid}/credentials"] = ("Repositories:Manage", Roles.Admin),
+        ["POST /api/v1/repositories/{id:guid}/fetch"] = ("Repositories:View", Roles.Admin),
+        ["GET /api/v1/repositories/{id:guid}/fetches"] = ("Repositories:View", Roles.Admin),
+        ["GET /api/v1/repositories/{id:guid}/pages"] = ("Repositories:View", Roles.Admin),
+        ["GET /api/v1/repositories/{id:guid}/tree"] = ("Repositories:View", Roles.Admin),
+        ["GET /api/v1/repositories/{id:guid}/file"] = ("Repositories:View", Roles.Admin),
+        ["GET /api/v1/repositories/{id:guid}/raw/{commit}/{**path}"] = ("Repositories:View", Roles.Admin),
+        ["POST /api/v1/kb/pages/from-repository"] = ("KnowledgeBase:Edit&Repositories:View", Roles.Admin),
+        ["PUT /api/v1/kb/pages/{id:guid}/source"] = ("KnowledgeBase:Edit&Repositories:View", Roles.Admin),
+        ["DELETE /api/v1/kb/pages/{id:guid}/source"] = ("KnowledgeBase:Edit", Roles.User),
+        ["GET /api/v1/kb/pages/{id:guid}/source/{commit}/{**path}"] = ("KnowledgeBase:View", Roles.Viewer),
     };
 
     private sealed record EndpointInfo(string Key, string Method, string Pattern, RouteEndpoint Endpoint);

@@ -28,7 +28,7 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   pnmtd:
-    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.33.0}
+    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.34.0}
     restart: unless-stopped
     depends_on:
       db:
@@ -55,6 +55,11 @@ services:
       WireGuard__PublishedPort: ${PNMTD_WG_PORT:-51820}
       WireGuard__ExternalHost: ${PNMTD_WG_EXTERNAL_HOST:-}
       WireGuard__ExternalPort: ${PNMTD_WG_EXTERNAL_PORT:-}
+      # Git repositories (docs/git-repositories-plan.md §14.3): the git service pnmtd-git, on the git network. Without
+      # PNMTD_GIT_KEY (./init.sh --repositories) the feature is off and nothing of it shows.
+      Repositories__ServiceUrl: http://pnmtd-git:8081
+      Repositories__ServiceKey: ${PNMTD_GIT_KEY:-}
+    networks: [default, git]
     read_only: true
     tmpfs:
       - /tmp
@@ -87,7 +92,7 @@ services:
   # database, and passes the app's SSH connections into the tunnel over SOCKS5 on this network. The
   # app stays non-root, read-only and without capabilities. Needs the WireGuard kernel module (Linux 5.6+).
   pnmtd-wg:
-    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.33.0}
+    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.34.0}
     profiles: [wireguard]
     command: ["wireguard", "gateway"]
     user: "0:0"
@@ -130,7 +135,54 @@ services:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
 
+  # The git service (docs/git-repositories-plan.md §4), only with COMPOSE_PROFILES=repositories in .env
+  # (./init.sh --repositories). The same image as the app, running git and ssh for it. Its volume holds the copies and
+  # the repositories' credentials; it reaches neither the database nor the key ring, and gets no .env, only what is
+  # listed here. The app's user, read-only, no capability; its port is on the git network only, never published.
+  pnmtd-git:
+    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.34.0}
+    profiles: [repositories]
+    command: ["repositories", "service"]
+    restart: unless-stopped
+    networks: [git]
+    environment:
+      # Not ${…:?}: compose interpolates the services of every profile, so that would stop stacks without it. Without the key the
+      # service says so and exits.
+      Repositories__ServiceKey: ${PNMTD_GIT_KEY:-}
+      Repositories__AllowedHosts: ${Repositories__AllowedHosts:-}
+      Repositories__MaxRepositoryMb: ${Repositories__MaxRepositoryMb:-1024}
+      Repositories__CloneTimeoutSeconds: ${Repositories__CloneTimeoutSeconds:-900}
+      Repositories__FetchTimeoutSeconds: ${Repositories__FetchTimeoutSeconds:-300}
+      Repositories__ReadTimeoutSeconds: ${Repositories__ReadTimeoutSeconds:-30}
+      Repositories__MaxGitProcesses: ${Repositories__MaxGitProcesses:-8}
+      TZ: ${TZ:-UTC}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256                                # git and ssh, a few at a time
+    mem_limit: 1g                                  # a large fetch, not the host
+    volumes:
+      - pnmtd-git:/var/lib/pnmtd/git               # repos/: the copies, a cache; secrets/: backed up by ./backup.sh
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    stop_grace_period: 40s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  # The app and pnmtd-git; the database isn't on it. Not internal: the git service reaches the git hosts through it.
+  git: {}
+
 volumes:
   pnmtd-pgdata:
   pnmtd-keys:
   pnmtd-downloads:
+  pnmtd-git:

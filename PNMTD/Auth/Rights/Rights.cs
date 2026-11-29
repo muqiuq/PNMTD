@@ -11,7 +11,7 @@ public enum Area
 {
     Monitoring, Commands, Mail, Decisions, Locations, KnowledgeBase, Redmine, Zabbix, UdpNodes, Mikrotik, Servers, SshKeys,
     Diagnostics, Ai, System, AuditLog, Cookie, Availability, Mcp, Certificates, Connectors, NetworkMap, Lounge, Responsibilities, Boards,
-    Licenses, Checklists, Logic,
+    Licenses, Checklists, Logic, Repositories,
 }
 
 /// <summary>
@@ -125,19 +125,29 @@ public static class RightsCatalog
         new(Area.Logic, "Logic", [
             (Level.View, "Alerts → Logic: the logics, their runs, the test's dry run and who an action would reach today."),
             (Level.Edit, "View, plus creating, changing, reordering, switching and deleting logics, sending a test for real, and ending an open run. Saving a logic also needs the right of each of its actions (a board message Boards: Message, a lounge message Lounge: Use, an event on a sensor Monitoring: Edit, …).")]),
+        // docs/git-repositories-plan.md §10: listed only while the git service is configured (Repositories__ServiceKey). Linking a page to a
+        // file also needs Knowledge base: Edit.
+        new(Area.Repositories, "Git repositories", [
+            (Level.View, "Admin → Git repositories: the repositories, their storage and fetch log, every file of every repository (scripts and configurations included), Fetch now. With Knowledge base: Edit, linking pages to Markdown files."),
+            (Level.Manage, "View, plus adding, changing and removing repositories, their SSH keys, passwords, host keys and certificate verification.")]),
     ];
 
     private static readonly Dictionary<Area, AreaInfo> ByArea = Areas.ToDictionary(a => a.Area);
 
     /// <summary>
     /// The areas a deployment has: every one, but <i>Licences &amp; services</i> only while <c>Licenses__Enabled</c> is on
-    /// (docs/licences-plan.md §13.2). Every list of areas a person sees reads this; a group's stored rows of a hidden area stay.
+    /// (docs/licences-plan.md §13.2), and <i>Git repositories</i> only while the git service is configured (docs/git-repositories-plan.md
+    /// §10). Every list of areas a person sees reads this; a group's stored rows of a hidden area stay.
     /// </summary>
-    public static IReadOnlyList<AreaInfo> Visible(IConfiguration configuration) =>
-        PNMTD.Licenses.LicenseSetup.Enabled(configuration) ? Areas : Areas.Where(a => a.Area != Area.Licenses).ToList();
+    public static IReadOnlyList<AreaInfo> Visible(IConfiguration configuration) => Areas.Where(a => IsVisible(a.Area, configuration)).ToList();
 
     /// <summary>Whether a deployment has the area now (see <see cref="Visible"/>).</summary>
-    public static bool IsVisible(Area area, IConfiguration configuration) => area != Area.Licenses || PNMTD.Licenses.LicenseSetup.Enabled(configuration);
+    public static bool IsVisible(Area area, IConfiguration configuration) => area switch
+    {
+        Area.Licenses => PNMTD.Licenses.LicenseSetup.Enabled(configuration),
+        Area.Repositories => PNMTD.Repositories.RepositorySetup.Configured(configuration),
+        _ => true,
+    };
 
     public static AreaInfo Of(Area area) => ByArea[area];
 

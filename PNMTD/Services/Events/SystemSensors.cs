@@ -37,6 +37,9 @@ public static class SystemSensorKeys
 
     /// <summary>Logic (docs/logic-plan.md §7.5): 220, 939 for a logic's problem, 439 for one set to fail. Created with the first logic.</summary>
     public const string Logic = "logic";
+
+    /// <summary>Git repositories (docs/git-repositories-plan.md §5.9): 220, 431, 432. Created with the first repository.</summary>
+    public const string Repositories = "repositories";
 }
 
 /// <summary>A system sensor: its key, its name, its importance, and when it exists.</summary>
@@ -71,6 +74,8 @@ public sealed class SystemSensors(IDbContextFactory<PnmtdDbContext> dbs, IConfig
         new(SystemSensorKeys.Rollouts, "Rollouts", Importance.Normal, _ => false),
         // Not at start: the first logic creates it (docs/logic-plan.md §7.5).
         new(SystemSensorKeys.Logic, "Logic", Importance.Normal, _ => false),
+        // Not at start: the first repository creates it (docs/git-repositories-plan.md §5.9).
+        new(SystemSensorKeys.Repositories, "Git repositories", Importance.Normal, _ => false),
     ];
 
     private readonly ConcurrentDictionary<string, Guid> ids = new();

@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import AttachmentChip from './AttachmentChip.vue'
 import CodeBlock from './CodeBlock.vue'
 import MarkdownImage from './MarkdownImage.vue'
-import { fileUrl, maxAutoDiagrams } from './renderMarkdown'
+import { fileUrl, maxAutoDiagrams, repositoryImageUrl } from './renderMarkdown'
 import type { MarkdownFile } from './types'
 
 // Mermaid's component (and with it Mermaid) only for pages that have a diagram (§5.8).
@@ -97,6 +97,15 @@ function render(nodes: ElementContent[], context: Context, top = false): VNodeCh
             src: props.src,
             alt: typeof props.alt === 'string' ? props.alt : undefined,
             title: typeof props.title === 'string' ? props.title : undefined,
+          })
+        }
+        // A repository's image (docs/git-repositories-plan.md §8): gone after a force push, or the git service away.
+        if (typeof props.src === 'string' && repositoryImageUrl.test(props.src)) {
+          return h(MarkdownImage, {
+            src: props.src,
+            alt: typeof props.alt === 'string' ? props.alt : undefined,
+            title: typeof props.title === 'string' ? props.title : undefined,
+            missing: 'Image no longer in the repository',
           })
         }
         return h('img', attributes(props))

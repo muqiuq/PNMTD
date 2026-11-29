@@ -14,7 +14,9 @@
 # file can also leave while the backup runs: the daily cleanup removes files marked deleted 7 days
 # before, an Admin's delete at once. The dump may name it while the tar lacks it; after a restore its row
 # is marked deleted (the cleanup's, expected and removed in time) or, rarely, an Admin's delete of those
-# minutes shows as a missing file until it is deleted again. Folder 0700, files 0600: it holds password
+# minutes shows as a missing file until it is deleted again. With Git repositories, git-secrets.tar.gz holds
+# the git service's secrets/ (each repository's SSH key, password and pinned host key: docs/git-repositories-plan.md
+# §14.5); the copies are not backed up, the next fetches clone them again. Folder 0700, files 0600: it holds password
 # hashes. It does not hold .env — keep a copy of that elsewhere.
 #
 # Cron, daily at 03:30:
@@ -51,6 +53,18 @@ chmod 700 "$folder"
 compose exec -T "$DB_SERVICE" pg_dump -U pnmtd -d pnmtd --format=custom >"$folder/database.pgdump.part"
 mv "$folder/database.pgdump.part" "$folder/database.pgdump"
 docker run --rm -v "$(volume_name pnmtd-keys):/keys:ro" --entrypoint tar "$(app_image)" -czf - -C / keys >"$folder/keys.tar.gz"
+# The git service's secrets (docs/git-repositories-plan.md §14.5), when its volume exists: secrets/ only, as the app's user, who owns it.
+git_volume="$(volume_name pnmtd-git)"
+if docker volume inspect "$git_volume" >/dev/null 2>&1; then
+  docker run --rm -v "${git_volume}:/git:ro" --entrypoint sh "$(app_image)" \
+    -c 'if [ -d /git/secrets ]; then tar -czf - -C /git secrets; else exit 3; fi' >"$folder/git-secrets.tar.gz.part" && status=0 || status=$?
+  if (( status == 0 )); then
+    mv "$folder/git-secrets.tar.gz.part" "$folder/git-secrets.tar.gz"
+  else
+    rm -f "$folder/git-secrets.tar.gz.part"
+    (( status == 3 )) || die "git-secrets.tar.gz failed (exit ${status}); the database and the keys are in ${folder}."
+  fi
+fi
 if (( FILES )); then
   # The folder on this host, and the app's mount of it: a release from before 1.3, still running while ./update.sh backs
   # up, has no files to take.

@@ -25,7 +25,7 @@ if (( QUIET )); then
 fi
 
 image="$(env_value PNMTD_IMAGE)"; image="${image:-uisach/pnmtd}"
-tag="$(env_value PNMTD_IMAGE_TAG)"; tag="${tag:-v1.33.0}"
+tag="$(env_value PNMTD_IMAGE_TAG)"; tag="${tag:-v1.34.0}"
 url="$(env_value PublicBaseUrl)"
 echo "PNMTD"
 echo "  Image:      ${image}:${tag}"
@@ -49,6 +49,14 @@ case "$(env_value WireGuard__Enabled | tr '[:upper:]' '[:lower:]')" in
     echo "  WireGuard:  gateway ${wg_state}, ${wg_port}/udp; routers dial ${wg_host:-${wg_url_host:-<set PNMTD_WG_EXTERNAL_HOST>}}:${wg_ext_port:-$wg_port}" ;;
   *) echo "  WireGuard:  off (MikroTik routers by Direct SSH only)" ;;
 esac
+# Git repositories (docs/git-repositories-plan.md §4): the git service on or off, running or not; never the key.
+if [[ -n "$(env_value PNMTD_GIT_KEY)" ]]; then
+  git_state="$(is_running pnmtd-git && echo running || echo 'not running (COMPOSE_PROFILES=repositories?)')"
+  git_hosts="$(env_value Repositories__AllowedHosts)"
+  echo "  Git repos:  git service ${git_state}, hosts ${git_hosts:-any}"
+else
+  echo "  Git repos:  off (./init.sh --repositories)"
+fi
 # Redmine and Zabbix (docs/audit-redmine-zabbix-plan.md §8.4): on or off, and where; never the key or the token.
 redmine_url="$(env_value Redmine__Url)"
 if [[ -n "$redmine_url" && -n "$(env_value Redmine__ApiKey)" && -n "$(env_value Redmine__Projects)" ]]; then

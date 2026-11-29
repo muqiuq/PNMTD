@@ -58,6 +58,9 @@ export const levelOrder: Record<Area, readonly Level[]> = {
   Checklists: ['View', 'Run', 'Edit', 'Manage'],
   // docs/logic-plan.md §9.1: saving a logic also needs each action's right.
   Logic: ['View', 'Edit'],
+  // docs/git-repositories-plan.md §10: View browses every file and fetches; Manage changes repositories. Listed by the server only
+  // while the git service is configured.
+  Repositories: ['View', 'Manage'],
 }
 
 /** Admin → Cookie: its Redmine tab is Redmine: Manage's, every other tab Cookie: Manage's. */

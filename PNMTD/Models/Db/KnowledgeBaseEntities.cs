@@ -10,6 +10,18 @@ namespace PNMTD.Models.Db;
 // someone was last asked about AI tags. Everything of a page goes with it. Authors are a user id plus their name at the
 // time, with no foreign key (§8.2). Migration AddKnowledgeBase (K4).
 
+/// <summary>
+/// A linked page's file (docs/git-repositories-plan.md §7.6): followed; gone at the repository's head; or refused, too large or not UTF-8.
+/// In the last two the page keeps the title and content it had.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<KbSourceState>))]
+public enum KbSourceState
+{
+    Ok = 0,
+    Missing = 1,
+    Refused = 2,
+}
+
 /// <summary>How far to trust a page (§6.2). New pages start as <see cref="Published"/>. Stored as its number.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<KbPageStatus>))]
 public enum KbPageStatus
@@ -126,6 +138,44 @@ public class KbPageEntity
     [AuditIgnore]
     public NpgsqlTsVector SearchVector { get; set; } = null!;
 
+    /// <summary>
+    /// A linked page's repository (docs/git-repositories-plan.md §7): its title and content are its file's and follow it; null for an
+    /// ordinary page. Restrict: removing a repository unlinks its pages first (§5.10).
+    /// </summary>
+    public Guid? SourceRepositoryId { get; set; }
+
+    /// <summary>The file in the repository, a git path (<c>docs/vpn.md</c>); unique per repository, archived pages included.</summary>
+    [MaxLength(1024)]
+    public string? SourcePath { get; set; }
+
+    /// <summary>The commit the current title and content were read at; behind the repository's head, the next fetch brings it up (§7.5).</summary>
+    [MaxLength(64)]
+    [AuditIgnore]
+    public string? SourceCommit { get; set; }
+
+    /// <summary>The file's blob at <see cref="SourceCommit"/>: the same blob at a new head changes nothing.</summary>
+    [MaxLength(64)]
+    [AuditIgnore]
+    public string? SourceBlob { get; set; }
+
+    [AuditIgnore]
+    public KbSourceState? SourceState { get; set; }
+
+    /// <summary>Why the file is <see cref="KbSourceState.Missing"/> or <see cref="KbSourceState.Refused"/>.</summary>
+    [MaxLength(300)]
+    [AuditIgnore]
+    public string? SourceMessage { get; set; }
+
+    [AuditIgnore]
+    public DateTime? SourceLinkedAt { get; set; }
+
+    [AuditIgnore]
+    public Guid? SourceLinkedBy { get; set; }
+
+    [MaxLength(200)]
+    [AuditIgnore]
+    public string? SourceLinkedByName { get; set; }
+
     public List<KbPageTagEntity> Tags { get; set; } = [];
 
     public List<KbLinkEntity> Links { get; set; } = [];
@@ -154,9 +204,16 @@ public class KbRevisionEntity
     [MaxLength(200)]
     public string ByName { get; set; } = "";
 
-    /// <summary>How it was made: null in the UI, <c>mcp</c> over MCP (docs/mcp-plan.md §7.3).</summary>
+    /// <summary>
+    /// How it was made: null in the UI, <c>mcp</c> over MCP (docs/mcp-plan.md §7.3), <c>repository</c> by a fetch of the page's repository
+    /// (docs/git-repositories-plan.md §7.5).
+    /// </summary>
     [MaxLength(16)]
     public string? Via { get; set; }
+
+    /// <summary>A linked page's commit at this revision, so its history shows that commit's images (docs/git-repositories-plan.md §8).</summary>
+    [MaxLength(64)]
+    public string? SourceCommit { get; set; }
 
     [MaxLength(160)]
     public string Title { get; set; } = "";
