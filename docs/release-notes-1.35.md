@@ -56,9 +56,17 @@
 - PNMT itself is unchanged: the fix is in the test.
 - **Updating from 1.35.0 or 1.35.1:** `./update.sh --tag v1.35.2`. No migration, nothing to configure.
 
+## 1.35.3
+
+- **Scroll long tab rows with a mouse.** On sensor pages and other pages with more tabs than fit on one line, use the
+  arrows at either end to bring hidden tabs into view. The current page stays open while you scroll.
+- **Dismiss the availability picker by clicking outside it.** After opening a cell such as *ANWE*, click the blank space
+  beside the table or elsewhere on the page to close the picker and clear the selection without changing the plan.
+- **Updating from 1.35.0 through 1.35.2** requires only `./update.sh --tag v1.35.3` in the `deploy/` folder.
+
 ## Updating from 1.34
 
-In the `deploy/` folder: `git pull`, then `./update.sh --tag v1.35.2`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.35.3`. It takes a backup first.
 
 - **One migration:** six columns on `udp_nodes`, the setting and what the device reported. **Every node keeps *Show the node alive*:**
   nothing changes until you switch one.

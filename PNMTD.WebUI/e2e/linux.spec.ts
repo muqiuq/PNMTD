@@ -22,6 +22,51 @@ test.afterEach(() => expect(problems).toEqual([]))
 const tab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Server pages' }).getByRole('link', { name: new RegExp(`^${name}`) })
 
+test('scroll arrows reach both ends of the server tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 })
+  await signIn(page)
+  await page.goto('/pnmt-admin/admin/servers')
+  await page.getByRole('link', { name: 'web-01 / Linux' }).click()
+  const nav = page.getByRole('navigation', { name: 'Server pages' })
+  const left = nav.getByRole('button', { name: 'Scroll tabs left' })
+  const right = nav.getByRole('button', { name: 'Scroll tabs right' })
+  const overview = tab(page, 'Overview')
+  const history = tab(page, 'History')
+  await expect(overview).toHaveAttribute('aria-current', 'page')
+  const overviewUrl = page.url()
+  await expect(left).toBeDisabled()
+  await expect(right).toBeEnabled()
+  await expect(history).not.toBeInViewport()
+  await expect
+    .poll(async () => {
+      if (await right.isEnabled()) await right.click()
+      return right.isDisabled()
+    })
+    .toBe(true)
+  // Check the link before Playwright's click can scroll it into view.
+  await expect(history).toBeInViewport({ ratio: 0.99 })
+  await expect(page).toHaveURL(overviewUrl)
+  await expect(overview).toHaveAttribute('aria-current', 'page')
+  await history.click()
+  await expect(page).toHaveURL(/\/history$/)
+  await page.reload()
+  await expect(history).toHaveAttribute('aria-current', 'page')
+  await expect(history).toBeInViewport({ ratio: 0.99 })
+  await expect
+    .poll(async () => {
+      if (await left.isEnabled()) await left.click()
+      return left.isDisabled()
+    })
+    .toBe(true)
+  await expect(overview).toBeInViewport({ ratio: 0.99 })
+  await expect(history).toHaveAttribute('aria-current', 'page')
+  await page.setViewportSize({ width: 2600, height: 900 })
+  await expect(nav.getByRole('button')).toHaveCount(0)
+  await page.setViewportSize({ width: 800, height: 900 })
+  await expect(left).toBeEnabled()
+  await expect(history).toBeInViewport({ ratio: 0.99 })
+})
+
 test('the fleet and every tab of a Linux server', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await signIn(page)

@@ -42,6 +42,13 @@ test("Admin → Cookie saves a version and a duty; the card; the window's cases,
   const tabs = page.getByRole('navigation', { name: 'Cookie' })
   await expect(tabs.getByRole('link', { name: 'Working hours' })).toHaveCount(0)
   await expect(tabs.getByRole('link', { name: 'Notifications' })).toHaveCount(0)
+  await page.setViewportSize({ width: 560, height: 900 })
+  const overviewTab = tabs.getByRole('link', { name: 'Overview' })
+  const rightsTab = tabs.getByRole('link', { name: 'Rights' })
+  await expect(rightsTab).toBeInViewport({ ratio: 0.99 })
+  expect((await rightsTab.boundingBox())!.y).toBeGreaterThan((await overviewTab.boundingBox())!.y)
+  await expect(tabs.getByRole('button', { name: /Scroll tabs/ })).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 900 })
 
   // The models: another sleep between rounds, saved as a new version, which History shows in force.
   const before = (await json(page, '/api/v1/cookie/admin/settings/models/versions')) as { version: number }[]

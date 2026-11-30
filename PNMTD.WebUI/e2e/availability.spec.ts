@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { collectProblems, shot, signIn } from './support'
+import { api, collectProblems, shot, signIn } from './support'
 
 /**
  * Operations → Availability plan (docs/cookie-plan.md §8.2, §9.4, revision 7) on the seed: the first admin is in the
@@ -24,7 +24,7 @@ interface Plan {
 /** 2026-11-18 as the plan writes it, ready for a RegExp: 18\.11\.2026. */
 const dotted = (iso: string) => `${iso.slice(8, 10)}\\.${iso.slice(5, 7)}\\.${iso.slice(0, 4)}`
 
-test('the availability plan: the table, a cell set to HOME, People and Settings', async ({ page }) => {
+test('availability pickers dismiss without saving and apply the chosen option', async ({ page }) => {
   const problems = collectProblems(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page)
@@ -35,8 +35,13 @@ test('the availability plan: the table, a cell set to HOME, People and Settings'
   expect(home, 'the seed creates HOME').toBeTruthy()
   const day = plan.days.find((d) => d.date > plan.today && !d.closed)
   expect(day, 'a working day after today').toBeTruthy()
+  // The nightly fill may still be waiting to run on a fresh stack.
+  const present = plan.types.find((t) => t.code === 'ANWE')!
+  await api(page, 'PUT', '/api/v1/availability/entries', {
+    cells: [{ userId: adm!.id, date: day!.date, typeId: present.id }],
+  })
 
-  await page.goto('/pnmt-admin/operations/availability')
+  await page.locator('aside.drawer').getByRole('link', { name: 'Availability plan' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Availability plan' })).toBeVisible()
   await expect(page.locator('aside.drawer').getByRole('link', { name: 'Availability plan' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Today' })).toBeVisible()
@@ -44,15 +49,50 @@ test('the availability plan: the table, a cell set to HOME, People and Settings'
   await expect(grid.getByRole('columnheader', { name: 'ADM' })).toBeVisible()
   await expect(grid.locator('tr[aria-current="date"]')).toContainText(new RegExp(dotted(plan.today)))
   // The seed made ADM responsible on the working days of the next two weeks.
-  await expect(grid.getByRole('cell', { name: new RegExp(`^Responsible ${dotted(day!.date)}: ADM$`) })).toBeVisible()
+  const responsible = grid.getByRole('cell', { name: new RegExp(`^Responsible ${dotted(day!.date)}: ADM$`) })
+  await expect(responsible).toBeVisible()
   await shot(page, 'availability-plan')
 
   // ADM's cell on the next working day: a click opens the menu of types, HOME sets it.
   const cell = grid.getByRole('cell', { name: new RegExp(`^ADM ${dotted(day!.date)}:`) })
+  await expect(cell).toHaveText('ANWE')
+  const writes: string[] = []
+  page.on('request', (req) => {
+    if (req.method() === 'PUT' && /\/availability\/(entries|days)$/.test(req.url())) writes.push(req.url())
+  })
   await cell.click()
   const menu = page.getByRole('group', { name: 'Set the selected cells' })
   await expect(menu).toBeVisible()
   await shot(page, 'availability-menu')
+  // The empty space is part of the scroll region itself. A click on the page heading alone misses this regression.
+  const blank = await grid.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const x = box.left + el.clientWidth - 8
+    const y = box.top + 8
+    if (document.elementFromPoint(x, y) !== el) throw new Error('Expected unused grid space beside the table')
+    return { x, y }
+  })
+  await page.mouse.click(blank.x, blank.y)
+  await expect(menu).toHaveCount(0)
+  await expect(cell).toHaveText('ANWE')
+  await expect(grid.locator('.selected')).toHaveCount(0)
+
+  await cell.click()
+  const fallback = grid.getByRole('cell', { name: new RegExp(`^Fallback ${dotted(day!.date)}:`) })
+  await fallback.click()
+  await expect(menu.getByRole('button', { name: 'Nobody' })).toBeVisible()
+  await responsible.click({ modifiers: ['Shift'] })
+  await expect(menu).toContainText('2 cells')
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await fallback.dragTo(responsible)
+  await expect(menu).toContainText('2 cells')
+  await page.getByRole('heading', { level: 1, name: 'Availability plan' }).click()
+  await expect(menu).toHaveCount(0)
+  await expect(responsible).toHaveText('ADM')
+  expect(writes).toEqual([])
+
+  await cell.click()
   await menu.getByRole('button', { name: /^HOME/ }).click()
   await expect(menu).toHaveCount(0)
   await expect(cell).toHaveText('HOME')
@@ -62,6 +102,16 @@ test('the availability plan: the table, a cell set to HOME, People and Settings'
       return saved.days[0]?.cells.find((c) => c.userId === adm!.id)?.typeId
     })
     .toBe(home!.id)
+  expect(problems).toEqual([])
+})
+
+test('the availability plan: moving through months, resizing columns, People and Settings', async ({ page }) => {
+  const problems = collectProblems(page)
+  await signIn(page)
+  const plan = (await json(page, '/api/v1/availability/plan')) as Plan
+  await page.locator('aside.drawer').getByRole('link', { name: 'Availability plan' }).click()
+  const grid = page.getByRole('region', { name: 'The plan' })
+  await expect(grid.locator('tr[aria-current="date"]')).toBeVisible()
 
   // Far into the future, and Today brings today's row back.
   await grid.evaluate((el) => (el.scrollTop = el.scrollHeight))
@@ -96,6 +146,7 @@ test('the availability plan: the table, a cell set to HOME, People and Settings'
 
   // People: ADM is in the plan.
   const tabs = page.getByRole('navigation', { name: 'Availability plan' })
+  await expect(tabs.getByRole('button', { name: /Scroll tabs/ })).toHaveCount(0)
   await tabs.getByRole('link', { name: 'People' }).click()
   await expect(page).toHaveURL(/\/operations\/availability\/people$/)
   const admRow = page.getByRole('row').filter({ has: page.getByText('ADM', { exact: true }) })
@@ -107,9 +158,8 @@ test('the availability plan: the table, a cell set to HOME, People and Settings'
   await expect(page).toHaveURL(/\/operations\/availability\/settings$/)
   const types = page.getByRole('region', { name: 'Availability types' })
   await expect(types.getByRole('textbox', { name: 'Type 1, code' })).toBeVisible()
-  const codes = await types
-    .getByRole('textbox', { name: /^Type \d+, code$/ })
-    .evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value))
+  const codeInputs = await types.getByRole('textbox', { name: /^Type \d+, code$/ }).all()
+  const codes = await Promise.all(codeInputs.map((input) => input.inputValue()))
   expect(codes).toEqual(expect.arrayContaining(['ANWE', 'HOME', 'EXTN', 'VACA', 'KOMP', 'UNAV']))
   await expect(page.getByRole('region', { name: 'Working hours' })).toContainText('Monday')
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()

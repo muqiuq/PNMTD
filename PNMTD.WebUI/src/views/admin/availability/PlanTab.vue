@@ -397,19 +397,26 @@ function released() {
   void openPicker()
 }
 
-function pressedOutside(e: MouseEvent) {
-  const wrap = scroller.value
-  if (wrap && !wrap.contains(e.target as Node)) clearSelection()
-  if (notesAt.value && !notesEl.value?.contains(e.target as Node)) closeNotes()
+function pressedOutside(e: PointerEvent) {
+  const target = e.target
+  if (!(target instanceof Element)) return
+  // A grid cell handles its own press in down(), including extending the current selection with Shift.
+  if (
+    !scroller.value?.contains(target) ||
+    (picker.value && !pickerEl.value?.contains(target) && !target.closest('[data-cell]'))
+  ) {
+    clearSelection()
+  }
+  if (notesAt.value && !notesEl.value?.contains(target)) closeNotes()
 }
 
 onMounted(() => {
   document.addEventListener('mouseup', released)
-  document.addEventListener('mousedown', pressedOutside)
+  document.addEventListener('pointerdown', pressedOutside, true)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('mouseup', released)
-  document.removeEventListener('mousedown', pressedOutside)
+  document.removeEventListener('pointerdown', pressedOutside, true)
   resize?.disconnect()
   clearTimeout(typedTimer)
   clearTimeout(flashTimer)
