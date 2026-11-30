@@ -77,15 +77,17 @@ test('1440×900: the summary, the problems beginning and 20 host rows without sc
   await page.getByRole('button', { name: 'Light theme' }).click()
 })
 
-// With Cookie's card heading the left side (docs/cookie-plan.md §19.8), the recent changes begin above the fold: their
-// heading and the newest of them. Below the warnings of the seed's open alarms, as far down as these take.
+// With Cookie's card heading the left side (docs/cookie-plan.md §19.8), all problems fit and the recent changes begin above the
+// fold: their heading and the newest of them. Below the warnings, as far down as these take: the seed's open alarms, and its
+// checklist runs that are overdue at this time of day (the evening check after the working day, the walk on a Monday afternoon)
+// on PNMT's host.
 test('1920×1080: the recent state changes begin too', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   await signIn(page)
   await expect(failingSensors(page)).toHaveCount(6)
   await cookieCardComplete(page)
-  expect(await inView(page, page.locator('.problems')), 'all problems').toBe(true)
   const warnings = await warningsTake(page)
+  expect(await inView(page, page.locator('.problems'), warnings), 'all problems').toBe(true)
   expect(await inView(page, page.locator('.recent .panel-header'), warnings), "the recent changes' heading").toBe(true)
   expect(await inView(page, page.locator('.recent .change'), warnings), 'the newest change').toBe(true)
   await shot(page, 'dashboard-1920')

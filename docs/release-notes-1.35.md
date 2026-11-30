@@ -47,9 +47,18 @@
 - **A browser test of UDP nodes expects *events only alive*** in a node's settings line, as 1.35.0 shows it.
 - **Updating from 1.35.0:** `./update.sh --tag v1.35.1`. No migration, nothing to configure.
 
+## 1.35.2
+
+- **The dashboard's browser test no longer fails in the evening.** At 1920×1080 it expected all problems above the fold, the
+  warnings included. After the working day the demo data's evening check is overdue, and on Mondays its weekly walk too: two
+  more warnings on PNMT's host, at the end of the problems. The problems may now reach as far below the fold as the warnings
+  take, as the recent changes already could.
+- PNMT itself is unchanged: the fix is in the test.
+- **Updating from 1.35.0 or 1.35.1:** `./update.sh --tag v1.35.2`. No migration, nothing to configure.
+
 ## Updating from 1.34
 
-In the `deploy/` folder: `git pull`, then `./update.sh --tag v1.35.1`. It takes a backup first.
+In the `deploy/` folder: `git pull`, then `./update.sh --tag v1.35.2`. It takes a backup first.
 
 - **One migration:** six columns on `udp_nodes`, the setting and what the device reported. **Every node keeps *Show the node alive*:**
   nothing changes until you switch one.
