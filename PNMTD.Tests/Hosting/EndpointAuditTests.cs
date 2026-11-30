@@ -376,6 +376,7 @@ public sealed class EndpointAuditTests
         ["POST /api/v1/sensors/{id:guid}/udp/regenerate-key"] = ("Monitoring:Edit", Roles.User),
         ["POST /api/v1/sensors/{id:guid}/udp/reset-counter"] = ("Monitoring:Edit", Roles.User),
         ["POST /api/v1/sensors/{id:guid}/udp/reset-session"] = ("Monitoring:Edit", Roles.User),
+        ["POST /api/v1/sensors/{id:guid}/udp/clear-reported"] = ("Monitoring:Edit", Roles.User),
         ["GET /api/v1/sensors/{id:guid}/udp/last-packets"] = ("Monitoring:View", Roles.Viewer),
         ["GET /api/v1/sensors/{id:guid}/udp/rejections"] = ("Monitoring:View", Roles.Viewer),
         ["GET /api/v1/sensors/{id:guid}/udp/commands"] = ("Monitoring:View", Roles.Viewer),

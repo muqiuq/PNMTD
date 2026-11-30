@@ -1,0 +1,61 @@
+# PNMT 1.35: UDP nodes that report their own event codes
+
+## What's new
+
+### EVENT packets as the node's events
+
+- **A new setting on every UDP node, *EVENT packets*:**
+  - ***Show the node alive*** is the default, and what 1.34 did: an EVENT counts as alive (230), and its code and message are kept
+    only with the last EVENT packet;
+  - ***Are the node's events***: an EVENT on channel 0 writes its code and message as the node's event, as
+    `/event/<token>/<code>/<message>` does for an HTTP sensor. A device can make its node fail ("503 Pump: overcurrent"), warn
+    (900–999) or turn OK (200), with codes from 0 to 65,535.
+- **The reported state holds until the device's next EVENT.** Heartbeats, command results, firmware reports and JOINs keep the node
+  alive without changing it, and they write no event of their own. One change is one event, for logic and notification rules alike.
+- **BOOT and DATA write no event either once a state is reported.** The restart, its reason, the firmware version and the data stay on
+  the node's page and in its last packets.
+- ***BOOT and DATA are events too*** keeps them as 231 and 232, but only while the reported state is OK, so they can't hide a failure.
+  It is off by default and shown only with *Are the node's events*.
+- **460 still comes when the device goes silent.** For a UDP node, *Heartbeat missing* now counts from its last accepted packet, not
+  from its newest event. The device's next packet after a 460 writes its reported state again, with its own reason.
+- **The node's page:**
+  - *Reported by the device* on the status strip: the code, the message, and since when;
+  - ***Clear reported state…*** in the node's menu, for a device that reported a problem and never reports again. It writes no event:
+    the next packet shows the node alive, or the device's next EVENT sets its own code. It is audited.
+- **Warnings on the node:**
+  - EVENTs that arrive at a node set to *Show the node alive*, with the setting to change;
+  - an EVENT on a channel other than 0, which isn't the node's;
+  - EVENTs over NONE or TOKEN32, or without replay protection: anyone who has seen a packet can then set the node's state, or send an
+    old one again. They are accepted all the same.
+- **The packet builder** on the *Protocol* page has fields of their own for an EVENT: channel, code and message.
+- ***Admin → UDP nodes*** marks the nodes whose EVENT packets are their events.
+- **Tools:**
+  - `pnmtd udp send --type event --code 503 --text "Pump: overcurrent"` builds the EVENT (`--channel` for another channel, `--hex`
+    for the raw payload);
+  - `pnmtd udp node --event 503:"Pump: overcurrent"` makes the simulated device send one EVENT after its BOOT;
+  - `examples/udp/pnmt_udp.py event --code 503 --text …` already could.
+- **MCP:** `sensor_update` and `sensor_create` take `udp.eventMode` and `udp.bootAndDataEvents`.
+
+## Updating from 1.34
+
+In the `deploy/` folder: `git pull`, then `./update.sh --tag v1.35.0`. It takes a backup first.
+
+- **One migration:** six columns on `udp_nodes`, the setting and what the device reported. **Every node keeps *Show the node alive*:**
+  nothing changes until you switch one.
+- **The agents are unchanged.**
+- **A new audit event, *UDP reported state cleared*,** and a new endpoint, `POST /api/v1/sensors/{id}/udp/clear-reported`
+  (*Monitoring: Edit*).
+
+## Good to know
+
+- **Only channel 0 is the node's event.** Sensors per channel, as the protocol's CHANNEL field was meant for, are a later step.
+- **The device is the source of the state.** An HTTP `/event` on the node holds only until its next packet, which writes the reported
+  state again.
+- **For a device:** send an EVENT when its state changes and heartbeats in between, and send the current state again after a BOOT. A
+  device that sends the same EVENT every interval works too: the repeats are folded as for every sensor.
+- **Use a keyed suite with replay protection** for a node whose EVENTs are its events. Over TOKEN32 the counter isn't enforced, so a
+  recorded "200" could be sent again later to hide a failure.
+- **The message:** control characters become spaces, invalid UTF-8 becomes U+FFFD, and an empty message is stored as none.
+- **Switching back to *Show the node alive*** forgets what the device reported. Its next packet writes 230.
+- **The plan:** docs/udp-direct-events-plan.md, with the decisions in §12 and, in §13, where the build differs from it. The protocol,
+  docs/udp-protocol.md, describes EVENT's two meanings and adds them to the device checklist.

@@ -2,8 +2,9 @@ import { api, keys } from '@/api/resources'
 import { useActions } from '@/composables/useActions'
 
 /**
- * A node's resets (docs/udp-iot-plan.md §3.7, §3.8), with the same confirmations on the sensor page
- * and the admin page. Both are audit-logged by the server.
+ * A node's resets (docs/udp-iot-plan.md §3.7, §3.8) and forgetting what its device reported
+ * (docs/udp-direct-events-plan.md §3.6), with the same confirmations on the sensor page and the
+ * admin page. All are audit-logged by the server.
  */
 export function useNodeActions() {
   const { ask, done } = useActions()
@@ -38,5 +39,20 @@ export function useNodeActions() {
     )
   }
 
-  return { resetCounter, resetSession }
+  async function clearReported(sensorId: string, name: string, code: number) {
+    const ok = await ask(
+      `Forget the state ${name} reported (${code})?`,
+      "No event is written: the node stays as it is until its next packet, which shows it alive (230), or until the device's next EVENT sets its own code.",
+      'Clear reported state',
+    )
+    return (
+      ok &&
+      (await done(() => api.udp.clearReported(sensorId), {
+        success: `Reported state of ${name} cleared`,
+        invalidate: [keys.sensor(sensorId), keys.udp],
+      }))
+    )
+  }
+
+  return { resetCounter, resetSession, clearReported }
 }

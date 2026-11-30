@@ -52,6 +52,7 @@ const fields = [
   'udp.responseSuite',
   'udp.sessionMode',
   'udp.ackMode',
+  'udp.eventMode',
   'udp.key',
   'udp.token',
 ] as const

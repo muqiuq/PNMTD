@@ -9,6 +9,7 @@ import {
   type KeyFamily,
   type SecuritySuite,
   type UdpAckMode,
+  type UdpEventMode,
   type UdpSessionMode,
 } from '@/format/udp'
 
@@ -23,6 +24,10 @@ export interface UdpDraft {
   sessionMode: UdpSessionMode
   ackMode: UdpAckMode
   replayProtection: boolean
+  /** What EVENT packets do (docs/udp-direct-events-plan.md §2). */
+  eventMode: UdpEventMode
+  /** Direct only: BOOT and DATA stay events while the reported state is a success. */
+  bootAndDataEvents: boolean
   /** Enter the key and the token by hand; otherwise both are generated when saved. */
   manual: boolean
   key: string
@@ -41,6 +46,8 @@ export function newUdpDraft(deviceId: number | null = null): UdpDraft {
     sessionMode: 'None',
     ackMode: 'OnRequest',
     replayProtection: true,
+    eventMode: 'Alive',
+    bootAndDataEvents: false,
     manual: false,
     key: '',
     token: '',
@@ -57,6 +64,8 @@ export function draftFromNode(u: S['UdpNodeDetail']): UdpDraft {
     sessionMode: u.sessionMode,
     ackMode: u.ackMode,
     replayProtection: u.replayProtection,
+    eventMode: u.eventMode,
+    bootAndDataEvents: u.bootAndDataEvents,
     manual: false,
     key: '',
     token: '',
@@ -87,6 +96,13 @@ export function changeHints(u: S['UdpNodeDetail'], draft: UdpDraft): string[] {
     hints.push("Without JOIN the session ends: from its next packet on, the device signs with the node's key.")
   } else if (u.sessionMode === 'None' && draft.sessionMode === 'JoinRequired') {
     hints.push('With JOIN required, the device must JOIN before its next packet is accepted.')
+  }
+  if (u.eventMode === 'Direct' && draft.eventMode === 'Alive' && u.reported) {
+    hints.push(
+      `What the device reported (${u.reported.code}) is forgotten: its next packet shows the node alive (230), and its EVENTs only count as alive.`,
+    )
+  } else if (u.eventMode === 'Alive' && draft.eventMode === 'Direct') {
+    hints.push("From the device's next EVENT on channel 0 on, its code and message are the node's state.")
   }
   return hints
 }
@@ -140,6 +156,11 @@ export function draftHints(draft: UdpDraft): string[] {
   if (!draft.allowedSuites.some((s) => !isWeak(s))) {
     hints.push('No keyed suite: firmware updates and replay protection need one.')
   }
+  if (draft.eventMode === 'Direct' && (draft.allowedSuites.some(isWeak) || !draft.replayProtection)) {
+    hints.push(
+      "EVENT packets set this node's state: over NONE or TOKEN32, or without replay protection, anyone who has seen a packet can set it, or send an old one again. Use a keyed suite with replay protection.",
+    )
+  }
   return hints
 }
 
@@ -153,6 +174,8 @@ export function udpRequest(draft: UdpDraft): S['UdpNodeRequest'] {
     sessionMode: draft.sessionMode,
     ackMode: draft.ackMode,
     replayProtection: draft.replayProtection,
+    eventMode: draft.eventMode,
+    bootAndDataEvents: draft.bootAndDataEvents,
     key: draft.manual && draft.key.trim() ? draft.key.trim() : null,
     token: draft.manual && draft.token.trim() ? draft.token.trim() : null,
   }

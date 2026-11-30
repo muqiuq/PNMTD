@@ -73,6 +73,9 @@ const settings = computed(() => [
   `ACK ${ackLabel(udp.value.ackMode)}`,
   udp.value.sessionMode === 'JoinRequired' ? 'JOIN required' : 'no JOIN',
   `replay protection ${udp.value.replayProtection ? 'on' : 'off'}`,
+  udp.value.eventMode === 'Direct'
+    ? `events direct${udp.value.bootAndDataEvents ? ', BOOT and DATA too' : ''}`
+    : 'events only alive',
 ])
 
 const shell = (hex: string) => `echo ${hex} | xxd -r -p | nc -u -w1 ${where.value.host} ${where.value.port}`

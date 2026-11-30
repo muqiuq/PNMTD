@@ -39,6 +39,16 @@ public sealed class SensorUdpController(UdpNodeService nodes, UdpCommandService 
         return NoContent();
     }
 
+    /// <summary>Forgets the state a Direct node's device reported (docs/udp-direct-events-plan.md §3.6); writes no event.</summary>
+    [HttpPost("clear-reported")]
+    [RequireRight(Area.Monitoring, Level.Edit)]
+    [Audit(AuditEvents.UdpReportedStateCleared)]
+    public async Task<IActionResult> ClearReported(Guid id, CancellationToken ct)
+    {
+        await nodes.ClearReportedAsync(id, ct);
+        return NoContent();
+    }
+
     [HttpPost("reset-session")]
     [RequireRight(Area.Monitoring, Level.Edit)]
     [Audit(AuditEvents.UdpSessionReset)]

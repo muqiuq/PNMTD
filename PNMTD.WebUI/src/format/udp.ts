@@ -17,6 +17,7 @@ export type UdpCommandState = Schemas['UdpCommandState']
 export type UdpOtaState = Schemas['UdpOtaState']
 export type UdpAckMode = Schemas['UdpAckMode']
 export type UdpSessionMode = Schemas['UdpSessionMode']
+export type UdpEventMode = Schemas['UdpEventMode']
 export type UdpRejectReason = Schemas['UdpRejectReason']
 
 export interface SuiteInfo {
@@ -209,6 +210,20 @@ export const ACK_MODES: { value: UdpAckMode; label: string }[] = [
 export const SESSION_MODES: { value: UdpSessionMode; label: string }[] = [
   { value: 'None', label: 'None (persistent counter)' },
   { value: 'JoinRequired', label: 'JOIN required' },
+]
+
+/** What EVENT packets do (docs/udp-direct-events-plan.md §2). */
+export const EVENT_MODES: { value: UdpEventMode; label: string; hint: string }[] = [
+  {
+    value: 'Alive',
+    label: 'Show the node alive',
+    hint: 'EVENT packets count as alive (230). Their code and message are kept with the last EVENT packet.',
+  },
+  {
+    value: 'Direct',
+    label: "Are the node's events",
+    hint: "An EVENT on channel 0 sets the node's code and message until the next one. Heartbeats keep it alive without changing it.",
+  },
 ]
 
 export const ackLabel = (m: UdpAckMode) => ({ OnRequest: 'on request', Always: 'always', Never: 'never' })[m] ?? m

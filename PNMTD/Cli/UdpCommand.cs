@@ -22,14 +22,17 @@ internal static class UdpCommand
     public const string Usage = """
           udp send --server <host:port> --id <device id> --key <hex> [--token <hex>] [--suite hmac32]
                    [--family hmacsha256|aes|hmacsha1|hmacmd5] [--type heartbeat|data|event|cmd_result|boot|ota]
-                   [--text <text> | --hex <hex>] [--ack] [--counter <n> | --counter-file <path>]
-                   [--session-key <hex>] [--wait <ms>]
-                                                send one packet, show it and the answer, decoded and verified
+                   [--text <text> | --hex <hex>] [--code <n> [--channel <n>]] [--ack]
+                   [--counter <n> | --counter-file <path>] [--session-key <hex>] [--wait <ms>]
+                                                send one packet, show it and the answer, decoded and verified;
+                                                an EVENT is --code (0-65535), --channel (0) and --text as its message,
+                                                or its whole payload as --hex
           udp node --server <host:port> --id <device id> --key <hex> [--token <hex>] [--suite hmac32]
                    [--family …] [--interval 10] [--count <n>] [--join] [--counter-file <path>]
                    [--version 1.0.0] [--result ok|fail|ignore] [--ota-dir <dir>]
-                   [--ota-fail hash|decline|rollback] [--ota-drop <percent>]
-                                                a simulated device: BOOT, then heartbeats; answers
+                   [--ota-fail hash|decline|rollback] [--ota-drop <percent>] [--event <code>[:<message>]]
+                                                a simulated device: BOOT, then heartbeats (--event: one EVENT
+                                                on channel 0 after the BOOT, for a node in Direct mode); answers
                                                 commands, joins, downloads firmware updates
           udp reset-counter <device id>         the node's next packet sets a new counter window
         """;
@@ -104,6 +107,31 @@ internal static class UdpCommand
         _ => throw new CommandLineException("--type: heartbeat, data, event, cmd_result, boot or ota (JOIN: pnmtd udp node --join)."),
     };
 
+    /// <summary>An EVENT from --code, --channel and --text (docs/udp-direct-events-plan.md §9).</summary>
+    private static EventPayload EventFromArgs(CommandLine.Options o)
+    {
+        var code = o.Optional("--code") is { } c && ushort.TryParse(c, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed
+            : throw new CommandLineException("An EVENT needs --code <0-65535> (with --channel and --text), or its payload as --hex.");
+        var channel = o.Optional("--channel") is { } ch
+            ? byte.TryParse(ch, NumberStyles.None, CultureInfo.InvariantCulture, out var b) ? b : throw new CommandLineException("--channel: 0 to 255.")
+            : (byte)0;
+        return new EventPayload(channel, code, o.Optional("--text") ?? "");
+    }
+
+    /// <summary>--event code[:message] of the simulated node.</summary>
+    private static EventPayload? SimulatedEvent(string? text)
+    {
+        if (text is null)
+        {
+            return null;
+        }
+        var at = text.IndexOf(':');
+        var code = at < 0 ? text : text[..at];
+        return ushort.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
+            ? new EventPayload(0, parsed, at < 0 ? "" : text[(at + 1)..])
+            : throw new CommandLineException("--event: <code>[:<message>], the code 0 to 65535.");
+    }
+
     private static void SaveCounter(Target t)
     {
         if (t.CounterFile is { } path)
@@ -118,7 +146,9 @@ internal static class UdpCommand
     {
         var t = Parse(o);
         var type = Type(o.Optional("--type") ?? "heartbeat");
-        var payload = o.Optional("--hex") is { } hex ? Hex(hex) : Encoding.UTF8.GetBytes(o.Optional("--text") ?? "");
+        var payload = o.Optional("--hex") is { } hex ? Hex(hex)
+            : type == PacketType.Event ? Payloads.Event(EventFromArgs(o))
+            : Encoding.UTF8.GetBytes(o.Optional("--text") ?? "");
         var ack = o.Flag("--ack");
         var wait = int.Parse(o.Optional("--wait") ?? "2000", CultureInfo.InvariantCulture);
         o.EnsureAllUsed();
@@ -207,6 +237,7 @@ internal static class UdpCommand
         private readonly string? otaFail = o.Optional("--ota-fail")?.ToLowerInvariant();
         private readonly double otaDrop = double.Parse(o.Optional("--ota-drop") ?? "0", CultureInfo.InvariantCulture) / 100;
         private string version = o.Optional("--version") ?? "1.0.0";
+        private readonly EventPayload? report = SimulatedEvent(o.Optional("--event"));
         private readonly Random random = new();
         private readonly Dictionary<byte, byte[]> results = [];
         private UdpClient socket = null!;
@@ -230,6 +261,10 @@ internal static class UdpCommand
                     return 1;
                 }
                 await UplinkAsync(PacketType.Boot, Payloads.Boot(new BootPayload(1, version)), ack: true, stop.Token);
+                if (report is not null)
+                {
+                    await UplinkAsync(PacketType.Event, Payloads.Event(report), ack: true, stop.Token);
+                }
                 for (var sent = 0; count is null || sent < count; sent++)
                 {
                     await Task.Delay(interval, stop.Token);

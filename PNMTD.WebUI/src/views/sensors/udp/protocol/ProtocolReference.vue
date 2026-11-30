@@ -19,7 +19,7 @@ const payloads: Record<string, string> = {
   Heartbeat: 'Empty, or a few status bytes. "I am alive": event 230.',
   Data: 'Opaque bytes in whatever format the device implements: event 232 with the payload as its message.',
   Event:
-    'CHANNEL (1), CODE (2), MESSAGE (UTF-8, the rest): a PNMT event in binary form; alive (230) until channels come.',
+    "CHANNEL (1), CODE (2), MESSAGE (UTF-8, the rest): a PNMT event in binary form. With the node's EVENT packets set to Direct, channel 0 is the node's event, and stays its state until the next EVENT; otherwise alive (230).",
   CmdResult: 'CMD_ID (1), STATUS (1), RESULT (the rest): the answer to a COMMAND.',
   Boot: 'REASON (1, optional), INFO (UTF-8, optional, such as the firmware version): a restart, event 231.',
   Join: 'DEV_NONCE (4): starts a session; only the 64-bit MAC suites.',

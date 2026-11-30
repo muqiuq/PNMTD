@@ -29,6 +29,12 @@ public sealed class UdpNodeRequest
     /// <summary>Null: answer in the suite the uplink came with (§3.5).</summary>
     public SecuritySuite? ResponseSuite { get; init; }
 
+    /// <summary>What EVENT packets do (docs/udp-direct-events-plan.md §2). Null: Alive on create, unchanged on update.</summary>
+    public UdpEventMode? EventMode { get; init; }
+
+    /// <summary>Direct mode: BOOT and DATA stay events while the reported state is a success (§3.2). Null: false on create, unchanged on update.</summary>
+    public bool? BootAndDataEvents { get; init; }
+
     /// <summary>32 hex digits (spaces, colons and 0x allowed).</summary>
     public string? Key { get; init; }
 
@@ -41,6 +47,9 @@ public sealed record UdpReasonCount(UdpRejectReason Reason, long Count);
 
 /// <summary>A node's numbers over the last 24 hours, from memory (they start again after a restart).</summary>
 public sealed record UdpNumbers(long Accepted, long Rejected, long BytesIn, long BytesOut, double? Loss, IReadOnlyList<UdpReasonCount> RejectedByReason);
+
+/// <summary>The state a node in Direct mode reported last (docs/udp-direct-events-plan.md §3.1).</summary>
+public sealed record UdpReportedState(int Code, string? Message, DateTime At);
 
 /// <summary>An update's progress, for lists.</summary>
 public sealed record UdpOtaProgress(Guid JobId, string FirmwareName, string FirmwareVersion, UdpOtaState State, long HighestOffset, int Size, double Progress);
@@ -58,6 +67,9 @@ public sealed record UdpNodeDetail(
     UdpAckMode AckMode,
     bool ReplayProtection,
     SecuritySuite? ResponseSuite,
+    UdpEventMode EventMode,
+    bool BootAndDataEvents,
+    UdpReportedState? Reported,
     UdpSecretSource KeySource,
     DateTime KeyChangedAt,
     string? KeyChangedBy,
@@ -219,6 +231,7 @@ public sealed record UdpNodeListItem(
     bool SessionActive,
     UdpAckMode AckMode,
     SecuritySuite? ResponseSuite,
+    UdpEventMode EventMode,
     DateTime? LastSeenAt,
     string? LastEndpoint,
     SecuritySuite? LastSuite,

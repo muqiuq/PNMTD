@@ -222,6 +222,15 @@ public sealed class McpExtensionsTests
                     (n.ReplayProtection, n.SessionMode, n.AckMode, n.AllowedSuites, n.KeyFamily), "the rest stays");
                 CollectionAssert.AreEqual(key, n.Key, "the same key");
             }
+            // docs/udp-direct-events-plan.md §7: EVENT packets as the node's events, and what is left out stays.
+            await OkAsync(client, "sensor_update", new { id = udpId, udp = new { eventMode = "Direct", bootAndDataEvents = true } });
+            await OkAsync(client, "sensor_update", new { id = udpId, udp = new { ackMode = "Never" } });
+            await using (var db = app.NewDb())
+            {
+                var n = await db.UdpNodes.AsNoTracking().SingleAsync(x => x.SensorId == udpId);
+                Assert.AreEqual((UdpEventMode.Direct, true, UdpAckMode.Never), (n.EventMode, n.BootAndDataEvents, n.AckMode));
+            }
+            Assert.AreEqual("invalid_argument", await ErrorAsync(client, "sensor_update", new { id = udpId, udp = new { eventMode = "Loud" } }));
 
             // A Zabbix sensor (§3.4), as zabbix_attach would have made it: its rules, its Zabbix host kept.
             var simple = (await OkAsync(client, "sensor_create", new { hostId, type = "SIMPLE", name = "zbx" })).GetProperty("id").GetGuid();

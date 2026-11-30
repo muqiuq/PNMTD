@@ -39,6 +39,8 @@ public static class AuditEvents
     public const string UdpKeyChanged = "UdpKeyChanged";
     public const string UdpCounterReset = "UdpCounterReset";
     public const string UdpSessionReset = "UdpSessionReset";
+    /// <summary>docs/udp-direct-events-plan.md §3.6: what a Direct node's device reported, forgotten by a person.</summary>
+    public const string UdpReportedStateCleared = "UdpReportedStateCleared";
     public const string UdpFirmwareUploaded = "UdpFirmwareUploaded";
     public const string UdpFirmwareDeleted = "UdpFirmwareDeleted";
     public const string UdpUpdateStarted = "UdpUpdateStarted";
@@ -578,7 +580,8 @@ public static class AuditCatalog
             AuditEvents.UserGroupsChanged);
         Add(AuditCategory.Users, AuditTargets.Group, AuditEvents.GroupCreated, AuditEvents.GroupUpdated, AuditEvents.GroupRightsChanged,
             AuditEvents.GroupMembersChanged, AuditEvents.GroupDeleted);
-        Add(AuditCategory.Udp, AuditTargets.Sensor, AuditEvents.UdpKeyChanged, AuditEvents.UdpCounterReset, AuditEvents.UdpSessionReset);
+        Add(AuditCategory.Udp, AuditTargets.Sensor, AuditEvents.UdpKeyChanged, AuditEvents.UdpCounterReset, AuditEvents.UdpSessionReset,
+            AuditEvents.UdpReportedStateCleared);
         Add(AuditCategory.Udp, AuditTargets.Firmware, AuditEvents.UdpFirmwareUploaded, AuditEvents.UdpFirmwareDeleted);
         Add(AuditCategory.Udp, AuditTargets.OtaJob, AuditEvents.UdpUpdateStarted, AuditEvents.UdpUpdateCancelled);
         Add(AuditCategory.Mikrotik, AuditTargets.Sensor, AuditEvents.MikrotikJoinScriptViewed, AuditEvents.MikrotikHostKeyAccepted,

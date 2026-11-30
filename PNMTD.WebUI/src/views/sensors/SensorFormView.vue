@@ -222,6 +222,7 @@ const udpFields = [
   'udp.responseSuite',
   'udp.sessionMode',
   'udp.ackMode',
+  'udp.eventMode',
   'udp.key',
   'udp.token',
 ]

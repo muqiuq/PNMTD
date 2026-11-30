@@ -78,7 +78,10 @@ public static class MonitoringWriteTools
         Choice("sessionMode", "None when left out on create", Enum.GetNames<UdpSessionMode>()),
         Choice("ackMode", "OnRequest when left out on create", Enum.GetNames<UdpAckMode>()),
         Bool("replayProtection", "true when left out on create"),
-        Text("responseSuite", "The suite it answers in: a suite's name, or uplink for the one each uplink came with"));
+        Text("responseSuite", "The suite it answers in: a suite's name, or uplink for the one each uplink came with"),
+        Choice("eventMode", "What EVENT packets do; Alive when left out on create. Alive: they only show the node alive (230). Direct: an " +
+            "EVENT's code and message on channel 0 are the node's event, and stay its state until the next EVENT", Enum.GetNames<UdpEventMode>()),
+        Bool("bootAndDataEvents", "Direct only: BOOT and DATA still write 231 and 232 while the reported state is a success; false when left out on create"));
 
     public static readonly IReadOnlyList<ToolSpec> All =
     [
@@ -377,6 +380,8 @@ public static class MonitoringWriteTools
             AckMode = OptionalEnum<UdpAckMode>(u, "ackMode") ?? node?.AckMode ?? UdpAckMode.OnRequest,
             ReplayProtection = OptionalBool(u, "replayProtection") ?? node?.ReplayProtection ?? true,
             ResponseSuite = response,
+            EventMode = OptionalEnum<UdpEventMode>(u, "eventMode"),
+            BootAndDataEvents = OptionalBool(u, "bootAndDataEvents"),
         };
     }
 

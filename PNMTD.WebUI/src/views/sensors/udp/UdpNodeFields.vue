@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import { randomBytes, toHex } from '@/format/bytes'
 import {
   ACK_MODES,
+  EVENT_MODES,
   FAMILIES,
   SESSION_MODES,
   idBytes,
@@ -27,7 +28,8 @@ import { changeFamily, draftHints, KEY_BYTES, secretError, TOKEN_BYTES, type Udp
 /**
  * The UDP section of the sensor form (docs/udp-iot-plan.md §6.1), and of the dialog that edits an
  * existing node: device id, key family, the suites a node may use and the one it answers in,
- * session, ACK and replay protection, and the key and token (validated as they are typed). A new
+ * session, ACK and replay protection, what EVENT packets do (docs/udp-direct-events-plan.md §8), and the key and token
+ * (validated as they are typed). A new
  * node's key and token are generated when saved unless entered by hand; an existing node keeps
  * them unless new ones are entered.
  */
@@ -61,6 +63,7 @@ const header = computed(() => {
   return `IDL ${length} byte${length === 1 ? '' : 's'} · ${idBytes(id)} in the header.`
 })
 const hints = computed(() => draftHints(draft.value))
+const eventHint = computed(() => EVENT_MODES.find((m) => m.value === draft.value.eventMode)?.hint ?? '')
 const keyError = computed(() => secretError(draft.value.key, KEY_BYTES))
 const tokenError = computed(() => secretError(draft.value.token, TOKEN_BYTES))
 
@@ -192,6 +195,37 @@ function toggleSuite(s: SecuritySuite, on: boolean) {
           <label for="udp-replay">{{ draft.replayProtection ? 'On' : 'Off' }}</label>
         </div>
         <small class="field-hint">The counter must increase for keyed suites. Off only for bench testing.</small>
+      </div>
+
+      <div class="field">
+        <label for="udp-events">EVENT packets</label>
+        <Select
+          :model-value="draft.eventMode"
+          input-id="udp-events"
+          :options="EVENT_MODES"
+          option-label="label"
+          option-value="value"
+          :invalid="!!errors['udp.eventMode']"
+          @update:model-value="(m: UdpDraft['eventMode']) => set({ eventMode: m })"
+        />
+        <small v-if="errors['udp.eventMode']" class="field-error">{{ errors['udp.eventMode'] }}</small>
+        <small v-else class="field-hint">{{ eventHint }}</small>
+      </div>
+      <div v-if="draft.eventMode === 'Direct'" class="field">
+        <span class="label">Once a state is reported</span>
+        <label class="suite">
+          <Checkbox
+            :model-value="draft.bootAndDataEvents"
+            binary
+            input-id="udp-boot-data"
+            @update:model-value="(on: boolean) => set({ bootAndDataEvents: on })"
+          />
+          <span>BOOT and DATA are events too</span>
+        </label>
+        <small class="field-hint"
+          >Only while the reported state is OK, so they can't hide a failure. Otherwise they show on the node's page and
+          in its last packets.</small
+        >
       </div>
 
       <div class="field wide secrets">

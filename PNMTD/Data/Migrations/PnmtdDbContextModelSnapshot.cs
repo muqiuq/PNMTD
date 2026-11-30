@@ -11007,11 +11007,17 @@ namespace PNMTD.Data.Migrations
                     b.Property<int>("AllowedSuites")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("BootAndDataEvents")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<long>("DeviceId")
                         .HasColumnType("bigint");
+
+                    b.Property<short>("EventMode")
+                        .HasColumnType("smallint");
 
                     b.Property<long?>("FcntHigh")
                         .HasColumnType("bigint");
@@ -11046,6 +11052,9 @@ namespace PNMTD.Data.Migrations
 
                     b.Property<string>("LastEndpoint")
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("LastEventId")
+                        .HasColumnType("uuid");
 
                     b.Property<byte[]>("LastResponse")
                         .HasColumnType("bytea");
@@ -11085,6 +11094,15 @@ namespace PNMTD.Data.Migrations
 
                     b.Property<bool>("ReplayProtection")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ReportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ReportedCode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReportedMessage")
+                        .HasColumnType("text");
 
                     b.Property<byte?>("ResponseSuite")
                         .HasColumnType("smallint");

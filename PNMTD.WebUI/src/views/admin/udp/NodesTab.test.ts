@@ -27,6 +27,7 @@ const node: S['UdpNodeListItem'] = {
   sessionActive: false,
   ackMode: 'OnRequest',
   responseSuite: null,
+  eventMode: 'Alive',
   lastSeenAt: null,
   lastEndpoint: null,
   lastSuite: null,

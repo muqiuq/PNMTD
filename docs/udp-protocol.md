@@ -12,6 +12,7 @@ The section numbers are those of docs/udp-iot-plan.md §3, which this file repro
 **How PNMTD records what a node sends:**
 
 - Heartbeats become sensor event 230, DATA event 232 with the payload as its message, and BOOT event 231.
+- **EVENT** counts as alive (230), unless the node's *EVENT packets* setting is **Direct**. Then an EVENT on channel 0 is the node's event, with its code and message, and stays its state until the next EVENT. Heartbeats and the other packets keep the node alive without changing it (docs/udp-direct-events-plan.md).
 - Only the last packet of each type is kept with its bytes.
 - The commands users send, the device's answers to them and the firmware updates' steps are logged permanently with their bytes.
 
@@ -92,7 +93,7 @@ All multi-byte fields are big-endian.
 |---|---|---|---|---|
 | 0x0 | `HEARTBEAT` | ↑ | Empty, or a few status bytes (opaque, shown in the event) | "I am alive." The usual packet. Becomes event 230 (§4.2) |
 | 0x1 | `DATA` | ↑ | Opaque bytes: text, binary, CBOR or anything else the device implements | Becomes event 232, with the payload as the message (§4.2). The last one is kept with its bytes. Interpretation is a later phase (§8, U7) |
-| 0x2 | `EVENT` | ↑ | `CHANNEL`(1) `CODE`(2) `MESSAGE`(UTF-8, rest) | A PNMT event in binary form: as `/event/<token>/<code>/<message>`, for channel sensors (§4.2, phase U7) |
+| 0x2 | `EVENT` | ↑ | `CHANNEL`(1) `CODE`(2) `MESSAGE`(UTF-8, rest) | A PNMT event in binary form, as `/event/<token>/<code>/<message>`. With the node's *EVENT packets* set to Direct, channel 0 is the node's event and stays its state until the next EVENT. Otherwise, and on other channels, it counts as alive (230). docs/udp-direct-events-plan.md |
 | 0x3 | `CMD_RESULT` | ↑ | `CMD_ID`(1) `STATUS`(1) `RESULT`(rest, opaque) | The answer to a COMMAND (§3.10) |
 | 0x4 | `BOOT` | ↑ | `REASON`(1, optional) `INFO`(UTF-8, optional, such as a firmware version) | The device has restarted. It counts as a heartbeat |
 | 0x5 | `JOIN` | ↑ | `DEV_NONCE`(4) | Starts a session (§3.8). Only the 64-bit MAC suites: 3, 5, 9 and 11 |
@@ -434,6 +435,7 @@ def heartbeat(dev_id, fcnt, key, ack=True):          # dev_id < 256
 - [ ] Accept a downlink only if its type is a downlink type, its suite is the uplink's or one configured for it, its echoed counter is the uplink's, and its tag verifies. Ignore everything else
 - [ ] Execute each `CMD_ID` once, and answer a repeat with the stored result
 - [ ] Send BOOT after a restart, with a reason (it shows up as 231 in PNMT)
+- [ ] With *EVENT packets* set to Direct: send an EVENT on channel 0 when the state changes, and heartbeats in between. After a BOOT, send the current state again. Use a keyed suite with replay protection, because an EVENT sets the node's state
 - [ ] Keep datagrams at or below 508 bytes, and preferably below 100
 - [ ] Use the 64-bit suites if commands can do harm
 - [ ] OTA, if supported:

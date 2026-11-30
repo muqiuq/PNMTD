@@ -36328,6 +36328,29 @@
         }
       }
     },
+    "/api/v1/sensors/{id}/udp/clear-reported": {
+      "post": {
+        "tags": [
+          "SensorUdp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/sensors/{id}/udp/reset-session": {
       "post": {
         "tags": [
@@ -94627,6 +94650,12 @@
           "Down"
         ]
       },
+      "UdpEventMode": {
+        "enum": [
+          "Alive",
+          "Direct"
+        ]
+      },
       "UdpExample": {
         "required": [
           "title",
@@ -94990,6 +95019,9 @@
           "ackMode",
           "replayProtection",
           "responseSuite",
+          "eventMode",
+          "bootAndDataEvents",
+          "reported",
           "keySource",
           "keyChangedAt",
           "keyChangedBy",
@@ -95058,6 +95090,22 @@
               },
               {
                 "$ref": "#/components/schemas/SecuritySuite"
+              }
+            ]
+          },
+          "eventMode": {
+            "$ref": "#/components/schemas/UdpEventMode"
+          },
+          "bootAndDataEvents": {
+            "type": "boolean"
+          },
+          "reported": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UdpReportedState"
               }
             ]
           },
@@ -95189,6 +95237,7 @@
           "sessionActive",
           "ackMode",
           "responseSuite",
+          "eventMode",
           "lastSeenAt",
           "lastEndpoint",
           "lastSuite",
@@ -95270,6 +95319,9 @@
                 "$ref": "#/components/schemas/SecuritySuite"
               }
             ]
+          },
+          "eventMode": {
+            "$ref": "#/components/schemas/UdpEventMode"
           },
           "lastSeenAt": {
             "type": [
@@ -95386,6 +95438,22 @@
               {
                 "$ref": "#/components/schemas/SecuritySuite"
               }
+            ]
+          },
+          "eventMode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UdpEventMode"
+              }
+            ]
+          },
+          "bootAndDataEvents": {
+            "type": [
+              "null",
+              "boolean"
             ]
           },
           "key": {
@@ -96029,6 +96097,30 @@
           "QueueFull",
           "Error"
         ]
+      },
+      "UdpReportedState": {
+        "required": [
+          "code",
+          "message",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "UdpSecrets": {
         "required": [

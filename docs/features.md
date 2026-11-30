@@ -96,6 +96,7 @@ PNMT-UDP, on port 5028/udp, for devices with a radio budget.
 - **A signed heartbeat in 9 bytes,** instead of about 1 KB of HTTP.
 - **Signatures** from a static token to HMAC (SHA-256, SHA-1, MD5) and AES-CMAC, and **AES-CCM encryption**.
 - **Commands** are delivered with the node's next packet, and **firmware updates** come from an uploaded `.bin`.
+- **A device can set its own state:** with *EVENT packets* set to Direct, an EVENT's code and message are the node's event until the next one, and heartbeats keep it alive without changing it.
 - The protocol is documented with live examples in the UI, and `pnmtd udp node` simulates a node.
 
 More: [docs/udp-protocol.md](udp-protocol.md) (the protocol) · [deploy/README.md](../deploy/README.md#udp-nodes) ·

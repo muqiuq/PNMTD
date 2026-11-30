@@ -6,6 +6,8 @@ AES (CMAC and CCM) needs a crypto library and is left out on purpose.
 
     pnmt_udp.py --server pnmt.example.com:5028 --id 7 --key 000102…0F heartbeat --ack
     pnmt_udp.py … data --text "21.5C"
+    pnmt_udp.py … event --code 503 --text "Pump: overcurrent"
+                                                the node's event when its EVENT packets are Direct
     pnmt_udp.py … loop --interval 600          heartbeats, answering commands with CMD_RESULT
     pnmt_udp.py --selftest                      the vectors of docs/udp-protocol.md §3.14
 

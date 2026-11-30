@@ -541,7 +541,7 @@ Heartbeats and data are **sensor events, as with every other sensor** (review de
 | An open OTA download | At most one **230** a minute, so a long download does not end in 460 |
 | No accepted uplink for Interval + GracePeriod | **460** "Heartbeat missing", from `HeartbeatCheckTask`, unchanged |
 | Rejected packets (bad tag, replay, …) | **None.** They only move the counters and the in-memory list of recent rejections (§4.7), so a spoofer cannot flip the node's state. Alerting on them is §4.10 |
-| EVENT (phase U7) | A child sensor per `CHANNEL`, created on demand as ENCAPSULADED creates its siblings, gets `CODE` and `MESSAGE`. Until U7, EVENT packets count as alive (230) |
+| EVENT | Counts as alive (230). With the node's *EVENT packets* set to Direct, an EVENT on channel 0 is the node's event with its `CODE` and `MESSAGE`, and stays its state until the next one (docs/udp-direct-events-plan.md). Sensors per `CHANNEL` remain a later step |
 
 - **New constants in `PNMTStatusCodes`:** `UDP_ALIVE = 230`, `UDP_BOOT = 231` and `UDP_DATA = 232`. All are success codes (≤ 399). The Documentation page lists them.
 - **Events are kept as for every sensor:** the newest 2000 per sensor, and the events page, the dashboard and notifications show them.
@@ -782,7 +782,7 @@ Queued ──(delivered in a response)──► Sent ──(CMD_RESULT with its 
 
 | What | Where it goes | How long |
 |---|---|---|
-| HEARTBEAT, DATA, BOOT (and EVENT until U7) | A **sensor event** (§4.2), plus the **last packet of the type** with its bytes in `udp_last_packets`, overwritten each time | Events as for every sensor (2000 per sensor). One last packet per type |
+| HEARTBEAT, DATA, BOOT, EVENT (docs/udp-direct-events-plan.md for Direct mode) | A **sensor event** (§4.2), plus the **last packet of the type** with its bytes in `udp_last_packets`, overwritten each time | Events as for every sensor (2000 per sensor). One last packet per type |
 | JOIN and JOIN_ACCEPT | The last JOIN, with the answer, in `udp_last_packets` | One |
 | COMMAND, its resends, CMD_RESULT, and unmatched results | `udp_command_log`, with the bytes | **Permanent** |
 | OTA_OFFER and the OTA reports | `udp_command_log` (the `Ota…` kinds), with the bytes | **Permanent** |
@@ -1158,7 +1158,7 @@ Effort is a rough estimate for one developer. Each phase ends green in `./run-te
 | U4 | Encryption and sessions | AES-CCM/32 and /64 end to end (decryption into `payload`, encrypted responses, including a CCM response suite for nodes that report with another suite, and the counter enforcement that comes with it, §3.5). JOIN and JOIN_ACCEPT, pending and active sessions, reset-session. The UI shows the session state, and the Protocol subpage covers encryption and JOIN | Encrypted DATA and commands work with the simulator. A replayed JOIN does not disturb the session. Nonce uniqueness is tested | 2–3 d |
 | U5 | Firmware updates (OTA) | The OTA types in the codec (§3.11). `udp_firmware` and `udp_ota_jobs`, the upload with its size limit, the dispatcher's offers, `UdpOtaServer` with `UdpFirmwareCache`, the raised rate limit, progress, abort, expiry and stall, `firmware_version`. API (§5). UI: the *Firmware* and *Updates* tabs of the admin page, the node's *Firmware* subpage, multi-node updates, the OTA section of the Protocol subpage. The simulator's OTA mode | A 4 MiB image uploaded in the UI reaches 3 simulated nodes, one of them with 5 % chunk loss, and all report APPLIED. Decline, hash failure, rollback, cancel and expiry end in the right state with their command-log rows. No chunk is ever served to a NONE or TOKEN32 uplink | 4–6 d |
 | U6 | Hardening and release | Rate limits, the "rejected packets" warning, the flood test, fuzzing the codec, the Python reference client. Playwright: create a node, see its events and last packets, send a command and inspect its log, upload firmware and update a node, open the Protocol subpage. README, `deploy/README.md` (the port and how to change it, firewalls, backups as credentials, the upload limit per proxy), release notes on the new default-on port, the Documentation page, `pnmtd dev seed` | Targets of §9 met. The docs are complete | 2–3 d |
-| U7 | *Later* | EVENT → channel child sensors (§4.2). DATA → events with value checks (a regex on the ASCII rendering, 275/475). Command presets ("reboot" = `05`). The C/ESP-IDF reference. A notification when a command fails. Live updates (SSE, as planned for the UI). ChaCha20-Poly1305 suites. A server time in ACK on request. OTA: staged rollouts (10 %, then the rest), delta images, scheduled update windows | – | – |
+| U7 | *Later* | EVENT → channel child sensors (§4.2); EVENT on channel 0 as the node's own event is built (docs/udp-direct-events-plan.md). DATA → events with value checks (a regex on the ASCII rendering, 275/475). Command presets ("reboot" = `05`). The C/ESP-IDF reference. A notification when a command fails. Live updates (SSE, as planned for the UI). ChaCha20-Poly1305 suites. A server time in ACK on request. OTA: staged rollouts (10 %, then the rest), delta images, scheduled update windows | – | – |
 
 **Total for U1–U6: about 19–27 days.**
 
@@ -1268,7 +1268,7 @@ The review of revision 2 decided every open question (2026-11-12). The sections 
 | 1 | Which UDP port? | **5028/udp by default, configurable** with `PNMTD_UDP_PORT` (compose and listener together) or `Udp__Port` | §4.8, §4.9 |
 | 2 | Listener on or off by default? | **On.** `Udp__Enabled=false` turns it off | §4.4, §4.9 |
 | 3 | Device keys encrypted or in plaintext? | **Plaintext**, like the sensor tokens. No key ring and no `export-keys`. Backups are treated as credentials | §4.3, §4.10 |
-| 4 | EVENT with channels? | **Defined on the wire now, implemented in U7** | §3.4, §4.2 |
+| 4 | EVENT with channels? | **Defined on the wire now, implemented in U7.** Channel 0 as the node's own event came first, with docs/udp-direct-events-plan.md | §3.4, §4.2 |
 | 5 | Do Viewers see payloads? | **Yes**, but not keys or tokens | §6.7 |
 | 6 | In which suite do responses and commands go out? | **The suite the uplink came with, by default.** A different suite can be configured per node (`response_suite`) and per command. This replaces both the "no commands over weak suites" rule and *encrypted only* | §3.5, §3.10 |
 | 7 | Log every heartbeat? | **No.** Heartbeats (and data) are **sensor events like those of the other sensors**, and only the last packet of each type is kept | §4.2, §4.7 |

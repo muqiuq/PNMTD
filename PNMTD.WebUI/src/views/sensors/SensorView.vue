@@ -544,6 +544,15 @@ const udpItems = computed(() => {
     { label: 'Set key or token…', icon: 'pi pi-pencil', command: () => editSecrets('manual') },
     { label: 'Regenerate key or token…', icon: 'pi pi-refresh', command: () => editSecrets('regenerate') },
     { label: 'Reset counter…', icon: 'pi pi-undo', command: () => nodeActions.resetCounter(s.id, s.name) },
+    ...(s.udp.reported
+      ? [
+          {
+            label: 'Clear reported state…',
+            icon: 'pi pi-eraser',
+            command: () => nodeActions.clearReported(s.id, s.name, s.udp!.reported!.code),
+          },
+        ]
+      : []),
     ...(s.udp.sessionMode === 'JoinRequired' || s.udp.sessionActive || s.udp.sessionPending
       ? [{ label: 'Reset session…', icon: 'pi pi-sign-out', command: () => nodeActions.resetSession(s.id, s.name) }]
       : []),

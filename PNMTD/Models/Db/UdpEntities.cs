@@ -81,6 +81,39 @@ public class UdpNodeEntity
     /// <summary>Null: answer in the suite the uplink came with (§3.5).</summary>
     public SecuritySuite? ResponseSuite { get; set; }
 
+    /// <summary>What EVENT packets do (docs/udp-direct-events-plan.md §2).</summary>
+    public UdpEventMode EventMode { get; set; }
+
+    /// <summary>
+    /// Direct mode: BOOT and DATA still write 231 and 232 once a state is reported, but only while that state is a success, so they
+    /// can't hide a failure (docs/udp-direct-events-plan.md §3.2).
+    /// </summary>
+    public bool BootAndDataEvents { get; set; }
+
+    /// <summary>
+    /// The state the device reported last, with an EVENT on channel 0 in Direct mode (docs/udp-direct-events-plan.md §3.1): its code,
+    /// message and time. Null: nothing reported, and the node writes 230, 231 and 232 as in Alive mode.
+    /// </summary>
+    [AuditIgnore]
+
+    public int? ReportedCode { get; set; }
+
+    [AuditIgnore]
+
+    public string? ReportedMessage { get; set; }
+
+    [AuditIgnore]
+
+    public DateTime? ReportedAt { get; set; }
+
+    /// <summary>
+    /// The newest event the node's packets wrote (or folded into). When the sensor's newest event is another one (a 460, an HTTP
+    /// /event), the next packet writes the reported state again (docs/udp-direct-events-plan.md §3.3). No foreign key: events are trimmed.
+    /// </summary>
+    [AuditIgnore]
+
+    public Guid? LastEventId { get; set; }
+
     /// <summary>The counter window of the keyed suites (§3.7): the highest accepted FCNT32, and the 64-bit bitmap below it.</summary>
     public long? FcntHigh { get; set; }
 

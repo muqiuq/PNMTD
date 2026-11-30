@@ -308,6 +308,12 @@ const firstLine = (text: string | null) => (text ?? '').split('\n')[0]
             >{{ data.sessionMode === 'JoinRequired' ? (data.sessionActive ? 'JOIN ✓' : 'JOIN') : '–' }} ·
             {{ ackLabel(data.ackMode) }}</span
           >
+          <span
+            v-if="data.eventMode === 'Direct'"
+            class="mark"
+            title="EVENT packets are the node's events (docs/udp-direct-events-plan.md)"
+            >events</span
+          >
         </template>
       </Column>
       <Column field="lastSeen" header="Last seen" sortable style="width: 7rem">
@@ -451,6 +457,16 @@ const firstLine = (text: string | null) => (text ?? '').split('\n')[0]
 .suite.encrypted {
   background: var(--pnmt-ok-soft);
   color: var(--pnmt-ok);
+}
+
+.mark {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  padding: 0 0.3rem;
+  border-radius: var(--p-border-radius-sm);
+  background: var(--pnmt-none-soft);
+  color: var(--pnmt-muted);
 }
 
 .bar {

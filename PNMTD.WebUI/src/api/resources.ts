@@ -1371,6 +1371,8 @@ export const api = {
       call(client.POST('/api/v1/sensors/{id}/udp/regenerate-key', { params: { path: { id } }, body })),
     resetCounter: (id: Id) => call(client.POST('/api/v1/sensors/{id}/udp/reset-counter', { params: { path: { id } } })),
     resetSession: (id: Id) => call(client.POST('/api/v1/sensors/{id}/udp/reset-session', { params: { path: { id } } })),
+    clearReported: (id: Id) =>
+      call(client.POST('/api/v1/sensors/{id}/udp/clear-reported', { params: { path: { id } } })),
     lastPackets: (id: Id) => call(client.GET('/api/v1/sensors/{id}/udp/last-packets', { params: { path: { id } } })),
     rejections: (id: Id) => call(client.GET('/api/v1/sensors/{id}/udp/rejections', { params: { path: { id } } })),
     commands: (id: Id, query: ListQuery & { state?: UdpCommandState }) =>
@@ -1757,6 +1759,8 @@ export function udpNodeRequest(u: S['UdpNodeDetail'], patch: Partial<S['UdpNodeR
     ackMode: u.ackMode,
     replayProtection: u.replayProtection,
     responseSuite: u.responseSuite,
+    eventMode: u.eventMode,
+    bootAndDataEvents: u.bootAndDataEvents,
     ...patch,
   }
 }

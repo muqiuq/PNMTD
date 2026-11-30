@@ -63,7 +63,8 @@ internal sealed class UdpTestHarness : IDisposable
     /// <summary>Creates a UDP node through the API; the node's generated key and token come from the integration.</summary>
     public async Task<(SensorDetail Sensor, UdpDevice Device)> CreateNodeAsync(KeyFamily family = KeyFamily.HmacSha256,
         SecuritySuite[]? suites = null, UdpSessionMode session = UdpSessionMode.None, SecuritySuite? responseSuite = null,
-        UdpAckMode ack = UdpAckMode.OnRequest, long? deviceId = null, string? key = null, int interval = 600)
+        UdpAckMode ack = UdpAckMode.OnRequest, long? deviceId = null, string? key = null, int interval = 600,
+        UdpEventMode? eventMode = null, bool? bootAndDataEvents = null, bool replayProtection = true)
     {
         var request = new
         {
@@ -80,9 +81,11 @@ internal sealed class UdpTestHarness : IDisposable
                 allowedSuites = suites ?? [SecuritySuite.HmacSha256_32, SecuritySuite.HmacSha256_64],
                 sessionMode = session,
                 ackMode = ack,
-                replayProtection = true,
+                replayProtection,
                 responseSuite,
                 key,
+                eventMode,
+                bootAndDataEvents,
             },
         };
         var response = await Admin.PostJsonAsync("/api/v1/sensors", request);

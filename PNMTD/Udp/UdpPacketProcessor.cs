@@ -461,9 +461,22 @@ public sealed class UdpPacketProcessor(
         }
         if (counters && (rt.LastAliveEventAt is not { } alive || now - alive >= AliveDuringOta))
         {
-            // A long download must not end in 460: at most one 230 a minute (§4.2).
+            // A long download must not end in 460: at most one 230 a minute (§4.2). A Direct node with a reported state writes no 230
+            // over it: its last seen time keeps it from 460 (docs/udp-direct-events-plan.md §3.3).
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            await SensorEventWriter.WriteAsync(db, node.SensorId, PNMTStatusCodes.UDP_ALIVE, "Alive", "udp:" + rt.LastEndpoint, ct);
+            var row = await db.UdpNodes.SingleOrDefaultAsync(n => n.SensorId == node.SensorId, ct);
+            if (row is { EventMode: UdpEventMode.Direct, ReportedCode: not null })
+            {
+                await RestoreReportedAsync(db, row, "udp:" + rt.LastEndpoint, ct);
+            }
+            else
+            {
+                var written = await SensorEventWriter.WriteAsync(db, node.SensorId, PNMTStatusCodes.UDP_ALIVE, "Alive", "udp:" + rt.LastEndpoint, ct);
+                if (row is not null)
+                {
+                    row.LastEventId = written.Id;
+                }
+            }
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             rt.LastAliveEventAt = now;
@@ -636,7 +649,8 @@ public sealed class UdpPacketProcessor(
         row.LastSuite = h.Suite;
 
         var code = PNMTStatusCodes.UDP_ALIVE;
-        var message = "Alive";
+        string? message = "Alive";
+        var report = false;
         UdpLastPacketEntity? last = null;
         byte[]? response = null;
         var otaChanged = false;
@@ -652,6 +666,13 @@ public sealed class UdpPacketProcessor(
                 last = await LastPacketAsync(ctx, ct);
                 break;
             case PacketType.Event:
+                // Direct mode: channel 0 is the node's own event; other channels count as alive (docs/udp-direct-events-plan.md §3.6).
+                if (row.EventMode == UdpEventMode.Direct && Payloads.ReadEvent(v.Payload) is { Channel: 0 } e)
+                {
+                    report = true;
+                    code = e.Code;
+                    message = Payloads.EventMessage(e.Message);
+                }
                 last = await LastPacketAsync(ctx, ct);
                 break;
             case PacketType.Boot:
@@ -684,7 +705,7 @@ public sealed class UdpPacketProcessor(
                 otaChanged |= await OtaReportAsync(ctx, Payloads.ReadOta(v.Payload)!, ct);
                 break;
         }
-        await SensorEventWriter.WriteAsync(db, row.SensorId, code, message, "udp:" + endpoint, ct);
+        await WriteEventAsync(db, row, h.Type, report, code, message, "udp:" + endpoint, now, ct);
         if (h.Type == PacketType.Join)
         {
             rt.LastJoinAt = now;
@@ -734,6 +755,48 @@ public sealed class UdpPacketProcessor(
 
     private sealed record Accepted(PnmtdDbContext Db, UdpNodeEntity Row, string Name, PacketHeader Header, Verified Verified,
         string Endpoint, byte[] Datagram, DateTime Now);
+
+    /// <summary>
+    /// The uplink's event (docs/udp-direct-events-plan.md §3.2). A report (an EVENT on channel 0 in Direct mode) is written and becomes
+    /// the reported state. In Alive mode, and in Direct mode until the device has reported a state, <paramref name="code"/> and
+    /// <paramref name="message"/> are written as they are. Once a state is reported, the other uplinks only show the node alive (its
+    /// last seen time, §3.3) and write nothing that could overwrite it: BOOT and DATA write their own only with BootAndDataEvents and
+    /// while the reported state is a success, and every uplink writes the reported state again when another's event came in between.
+    /// </summary>
+    private static async Task WriteEventAsync(PnmtdDbContext db, UdpNodeEntity row, PacketType type, bool report, int code, string? message,
+        string source, DateTime now, CancellationToken ct)
+    {
+        if (report)
+        {
+            row.LastEventId = (await SensorEventWriter.WriteAsync(db, row.SensorId, code, message, source, ct)).Id;
+            row.ReportedCode = code;
+            row.ReportedMessage = message;
+            row.ReportedAt = now;
+            return;
+        }
+        if (row.EventMode != UdpEventMode.Direct || row.ReportedCode is not { } reported
+            || (row.BootAndDataEvents && type is (PacketType.Boot or PacketType.Data) && StatusCodeRules.IsSuccess(reported)))
+        {
+            row.LastEventId = (await SensorEventWriter.WriteAsync(db, row.SensorId, code, message, source, ct)).Id;
+            return;
+        }
+        await RestoreReportedAsync(db, row, source, ct);
+    }
+
+    /// <summary>
+    /// docs/udp-direct-events-plan.md §3.3: when the sensor's newest event isn't the one the node's packets wrote last (a 460, an HTTP
+    /// /event, a mail rule's), the reported state is written again, as a new row. Otherwise nothing.
+    /// </summary>
+    private static async Task RestoreReportedAsync(PnmtdDbContext db, UdpNodeEntity row, string source, CancellationToken ct)
+    {
+        var newest = await db.Events.Where(e => e.SensorId == row.SensorId).OrderByDescending(e => e.Created)
+            .Select(e => (Guid?)e.Id).FirstOrDefaultAsync(ct);
+        if (newest is not null && newest == row.LastEventId)
+        {
+            return;
+        }
+        row.LastEventId = (await SensorEventWriter.WriteAsync(db, row.SensorId, row.ReportedCode!.Value, row.ReportedMessage, source, ct)).Id;
+    }
 
     private static async Task<UdpLastPacketEntity> LastPacketAsync(Accepted a, CancellationToken ct)
     {

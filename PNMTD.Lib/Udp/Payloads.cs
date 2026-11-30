@@ -52,6 +52,23 @@ public static class Payloads
     public static EventPayload? ReadEvent(ReadOnlySpan<byte> p) =>
         p.Length < 3 ? null : new EventPayload(p[0], BinaryPrimitives.ReadUInt16BigEndian(p[1..]), Utf8.GetString(p[3..]));
 
+    /// <summary>
+    /// An EVENT's message as the node's event message (docs/udp-direct-events-plan.md §3.5): control characters (U+0000–U+001F,
+    /// U+007F) become spaces, since PostgreSQL's text can't hold U+0000; trimmed; empty is null, as an HTTP event without a message.
+    /// Invalid UTF-8 is already U+FFFD from <see cref="ReadEvent"/>.
+    /// </summary>
+    public static string? EventMessage(string message)
+    {
+        var text = string.Create(message.Length, message, (span, m) =>
+        {
+            for (var i = 0; i < m.Length; i++)
+            {
+                span[i] = m[i] is < ' ' or '\u007F' ? ' ' : m[i];
+            }
+        }).Trim();
+        return text.Length == 0 ? null : text;
+    }
+
     public static byte[] CmdResult(CmdResultPayload r) => [r.CmdId, r.Status, .. r.Result];
 
     public static CmdResultPayload? ReadCmdResult(ReadOnlySpan<byte> p) =>

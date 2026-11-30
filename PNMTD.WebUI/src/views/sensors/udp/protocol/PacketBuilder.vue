@@ -11,7 +11,7 @@ import { ApiError } from '@/api/client'
 import { api, keys, type S } from '@/api/resources'
 import CopyField from '@/components/CopyField.vue'
 import PacketInspector from '@/components/PacketInspector.vue'
-import { parseHexInput, toBase64, utf8Encode } from '@/format/bytes'
+import { parseHexInput, toBase64, utf8Encode, type ParsedHex } from '@/format/bytes'
 import {
   DOWNLINK_TYPES,
   suiteInfo,
@@ -24,7 +24,8 @@ import {
 
 /**
  * The packet builder (docs/udp-iot-plan.md §6.5): a type, one of the node's suites, a counter, ACK
- * and a payload (text or hex); the server builds the datagram with its own codec and the node's
+ * and a payload (text or hex; an EVENT's channel, code and message as fields of their own,
+ * docs/udp-direct-events-plan.md §8); the server builds the datagram with its own codec and the node's
  * key (the reference key for Viewers and without a node). It only builds, never sends, so a
  * firmware developer can compare it with what the device sends.
  */
@@ -52,9 +53,18 @@ const types = computed(() => [
   ...DOWNLINK_TYPES.map((t) => ({ label: `${typeName(t)} ↓`, value: t })),
 ])
 const downlink = computed(() => DOWNLINK_TYPES.includes(type.value))
-const payload = computed(() =>
-  mode.value === 'text' ? { bytes: utf8Encode(input.value), error: null } : parseHexInput(input.value),
-)
+const isEvent = computed(() => type.value === 'Event')
+const eventChannel = ref<number | null>(0)
+const eventCode = ref<number | null>(200)
+const eventMessage = ref('ok')
+const payload = computed<ParsedHex>(() => {
+  if (isEvent.value) {
+    const [channel, code] = [eventChannel.value, eventCode.value]
+    if (channel === null || code === null) return { bytes: null, error: 'An EVENT needs a channel and a code.' }
+    return { bytes: new Uint8Array([channel, code >> 8, code & 0xff, ...utf8Encode(eventMessage.value)]), error: null }
+  }
+  return mode.value === 'text' ? { bytes: utf8Encode(input.value), error: null } : parseHexInput(input.value)
+})
 const examplePayloads: Partial<Record<PacketType, string>> = {
   Data: '21.5C',
   CmdResult: '01 00 4F 4B (CMD_ID 1, OK, "OK")',
@@ -135,7 +145,27 @@ const error = computed(() => {
           <label for="build-ack">{{ ack && !downlink ? 'A = 1' : 'A = 0' }}</label>
         </div>
       </div>
-      <div class="field wide">
+      <template v-if="isEvent">
+        <div class="field">
+          <label for="build-channel">CHANNEL</label>
+          <InputNumber v-model="eventChannel" input-id="build-channel" :min="0" :max="255" :use-grouping="false" />
+          <small class="field-hint">0 is the node's own event.</small>
+        </div>
+        <div class="field">
+          <label for="build-code">CODE</label>
+          <InputNumber v-model="eventCode" input-id="build-code" :min="0" :max="65535" :use-grouping="false" />
+          <small class="field-hint">A PNMT status code: 0–399 OK, 900–999 a warning, else a failure.</small>
+        </div>
+        <div class="field wide-half">
+          <label for="build-message">MESSAGE</label>
+          <InputText id="build-message" v-model="eventMessage" spellcheck="false" placeholder="empty: no message" />
+          <small v-if="payload.error" class="field-error">{{ payload.error }}</small>
+          <small v-else class="field-hint"
+            >UTF-8, the rest of the payload. With EVENT packets set to Direct, the node's event.</small
+          >
+        </div>
+      </template>
+      <div v-else class="field wide">
         <div class="label-row">
           <label for="build-payload">Payload</label>
           <SelectButton
@@ -198,6 +228,10 @@ const error = computed(() => {
   grid-column: 1 / -1;
 }
 
+.controls .wide-half {
+  grid-column: span 2;
+}
+
 .label,
 .label-row label {
   font-weight: 500;
@@ -238,6 +272,10 @@ const error = computed(() => {
 @media (max-width: 599px) {
   .controls {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .controls .wide-half {
+    grid-column: 1 / -1;
   }
 }
 </style>

@@ -46,6 +46,7 @@ public sealed class UdpNodeService(
         v.Check(Enum.IsDefined(request.KeyFamily), "udp.keyFamily", "HmacSha256, Aes, HmacSha1 or HmacMd5.");
         v.Check(Enum.IsDefined(request.SessionMode), "udp.sessionMode", "None or JoinRequired.");
         v.Check(Enum.IsDefined(request.AckMode), "udp.ackMode", "Never, OnRequest or Always.");
+        v.Check(request.EventMode is not { } eventMode || Enum.IsDefined(eventMode), "udp.eventMode", "Alive or Direct.");
         if (request.DeviceId is { } id)
         {
             v.Check(id is >= 1 and <= uint.MaxValue, "udp.deviceId", "Between 1 and 4294967295.");
@@ -115,6 +116,13 @@ public sealed class UdpNodeService(
         node.AckMode = request.AckMode;
         node.ReplayProtection = request.ReplayProtection;
         node.ResponseSuite = request.ResponseSuite;
+        // docs/udp-direct-events-plan.md §2, §3.6: null keeps the setting; leaving Direct forgets what the device reported.
+        node.EventMode = request.EventMode ?? node.EventMode;
+        node.BootAndDataEvents = request.BootAndDataEvents ?? node.BootAndDataEvents;
+        if (node.EventMode != UdpEventMode.Direct)
+        {
+            ClearReported(node);
+        }
         var changedSecret = false;
         if (UdpViews.ParseHex(request.Key ?? "") is { Length: SecuritySuites.KeyLength } key && request.Key is not null)
         {
@@ -243,9 +251,22 @@ public sealed class UdpNodeService(
         return warnings;
     }
 
+    /// <summary>docs/udp-direct-events-plan.md §3.6: what the device reported is forgotten; its next packet writes 230 again.</summary>
+    private static void ClearReported(UdpNodeEntity node)
+    {
+        node.ReportedCode = null;
+        node.ReportedMessage = null;
+        node.ReportedAt = null;
+    }
+
     private static IEnumerable<string> SuiteWarnings(UdpNodeEntity node)
     {
         var allowed = SecuritySuites.FromMask(node.AllowedSuites);
+        if (node.EventMode == UdpEventMode.Direct && (allowed.Any(s => !s.IsKeyed()) || !node.ReplayProtection))
+        {
+            // docs/udp-direct-events-plan.md §5: a warning, not a refusal.
+            yield return "EVENT packets set this node's state: over NONE or TOKEN32, or without replay protection, anyone who has seen a packet can set it, or send an old one again. Use a keyed suite with replay protection.";
+        }
         if (node.ResponseSuite is null && allowed.Any(s => !s.IsKeyed()))
         {
             yield return "Commands answer in the suite the uplink came with: an unsigned or token-only uplink gets an unsigned or token-only command, which anyone who sees a packet can forge. Set a keyed response suite for commands.";
@@ -292,14 +313,38 @@ public sealed class UdpNodeService(
         {
             warnings.Insert(0, listener.Enabled ? $"The UDP listener is not running: {listener.Error}" : "The UDP listener is off (Udp__Enabled=false).");
         }
+        if (await EventWarningAsync(node, ct) is { } eventWarning)
+        {
+            warnings.Add(eventWarning);
+        }
+        var reported = node.ReportedCode is { } code && node.ReportedAt is { } at ? new UdpReportedState(code, node.ReportedMessage, Instants.Utc(at)) : null;
         return new UdpNodeDetail(node.DeviceId, UdpViews.IdBytes(node.DeviceId), node.KeyFamily, SecuritySuites.FromMask(node.AllowedSuites),
             node.SessionMode, node.SessionKey is not null, node.PendingSessionKey is not null, UdpViews.NullableUtc(node.SessionStartedAt),
-            node.AckMode, node.ReplayProtection, node.ResponseSuite,
+            node.AckMode, node.ReplayProtection, node.ResponseSuite, node.EventMode, node.BootAndDataEvents, reported,
             node.KeySource, Instants.Utc(node.KeyChangedAt), users.GetValueOrDefault(node.KeyChangedBy ?? Guid.Empty),
             node.TokenSource, Instants.Utc(node.TokenChangedAt), users.GetValueOrDefault(node.TokenChangedBy ?? Guid.Empty),
             UdpViews.HighestFcnt(node), UdpViews.NullableUtc(node.LastSeenAt), node.LastEndpoint, node.LastSuite, UdpViews.NullableUtc(node.LastBootAt),
             node.LastBootAt is null ? null : Payloads.BootReason(node.LastBootReason), node.FirmwareVersion,
             UdpViews.Numbers(numbers), numbers.BadTagWarning, openCommands, update, listener.Enabled, endpoint.Value, warnings);
+    }
+
+    /// <summary>
+    /// What the last EVENT packet says about the setting (docs/udp-direct-events-plan.md §3.6): in Alive mode that EVENTs arrive but
+    /// only show the node alive; in Direct mode that the last one came on a channel other than 0, which isn't the node's.
+    /// </summary>
+    private async Task<string?> EventWarningAsync(UdpNodeEntity node, CancellationToken ct)
+    {
+        var payload = await db.UdpLastPackets.AsNoTracking().Where(p => p.SensorId == node.SensorId && p.Type == PacketType.Event)
+            .Select(p => p.Payload).SingleOrDefaultAsync(ct);
+        if (payload is null || Payloads.ReadEvent(payload) is not { } last)
+        {
+            return null;
+        }
+        return node.EventMode == UdpEventMode.Alive
+            ? "EVENT packets arrive, but they only show the node alive: set EVENT packets to Direct, and their code and message become the node's events."
+            : last.Channel != 0
+                ? $"The last EVENT came on channel {last.Channel}, which isn't used: only channel 0 is the node's event."
+                : null;
     }
 
     public async Task<UdpSecrets?> SecretsAsync(Guid sensorId, CancellationToken ct) =>
@@ -377,6 +422,19 @@ public sealed class UdpNodeService(
         cache.Invalidate();
     }
 
+    /// <summary>
+    /// docs/udp-direct-events-plan.md §3.6: forgets the state a Direct node's device reported. Writes no event: its next packet writes
+    /// 230, or its next EVENT its own code. No cache change, so a packet in flight isn't dropped.
+    /// </summary>
+    public async Task ClearReportedAsync(Guid sensorId, CancellationToken ct)
+    {
+        var node = await NodeAsync(sensorId, ct);
+        var was = node.ReportedCode is { } code ? $"{code}{(node.ReportedMessage is { } message ? $" {message}" : "")}" : "nothing reported";
+        ClearReported(node);
+        UdpViews.Audit(db, accessor, AuditEvents.UdpReportedStateCleared, $"node {node.Sensor.Name} ({node.DeviceId}): reported state cleared (was {was})");
+        await db.SaveChangesAsync(ct);
+    }
+
     /// <summary>§3.8: drops the active and the pending session; the device must JOIN again.</summary>
     public async Task ResetSessionAsync(Guid sensorId, CancellationToken ct)
     {
@@ -448,7 +506,7 @@ public sealed class UdpNodeService(
             return new UdpNodeListItem(n.Node.SensorId, n.Name, new Ref(n.ParentId, n.HostName), n.Node.DeviceId, UdpViews.IdBytes(n.Node.DeviceId),
                 n.Enabled, state, n.Node.KeyFamily, SecuritySuites.FromMask(n.Node.AllowedSuites), n.Node.KeySource, Instants.Utc(n.Node.KeyChangedAt),
                 users.GetValueOrDefault(n.Node.KeyChangedBy ?? Guid.Empty), n.Node.TokenSource, n.Node.SessionMode, n.Node.SessionKey is not null,
-                n.Node.AckMode, n.Node.ResponseSuite, UdpViews.NullableUtc(n.Node.LastSeenAt), n.Node.LastEndpoint, n.Node.LastSuite, n.Node.FcntHigh,
+                n.Node.AckMode, n.Node.ResponseSuite, n.Node.EventMode, UdpViews.NullableUtc(n.Node.LastSeenAt), n.Node.LastEndpoint, n.Node.LastSuite, n.Node.FcntHigh,
                 open.GetValueOrDefault(n.Node.SensorId), n.Node.FirmwareVersion, updates.GetValueOrDefault(n.Node.SensorId),
                 numbers.Accepted, numbers.Loss, numbers.Rejected, numbers.BadTagWarning, n.Notes);
         })

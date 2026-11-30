@@ -28130,6 +28130,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sensors/{id}/udp/clear-reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sensors/{id}/udp/reset-session": {
         parameters: {
             query?: never;
@@ -44056,6 +44091,8 @@ export interface components {
         UdpCommandState: "Queued" | "Sent" | "Completed" | "Failed" | "Expired" | "Cancelled";
         /** @enum {unknown} */
         UdpDirection: "Up" | "Down";
+        /** @enum {unknown} */
+        UdpEventMode: "Alive" | "Direct";
         UdpExample: {
             title: string;
             description: string;
@@ -44150,6 +44187,9 @@ export interface components {
             ackMode: components["schemas"]["UdpAckMode"];
             replayProtection: boolean;
             responseSuite: null | components["schemas"]["SecuritySuite"];
+            eventMode: components["schemas"]["UdpEventMode"];
+            bootAndDataEvents: boolean;
+            reported: null | components["schemas"]["UdpReportedState"];
             keySource: components["schemas"]["UdpSecretSource"];
             /** Format: date-time */
             keyChangedAt: string;
@@ -44198,6 +44238,7 @@ export interface components {
             sessionActive: boolean;
             ackMode: components["schemas"]["UdpAckMode"];
             responseSuite: null | components["schemas"]["SecuritySuite"];
+            eventMode: components["schemas"]["UdpEventMode"];
             /** Format: date-time */
             lastSeenAt: null | string;
             lastEndpoint: null | string;
@@ -44226,6 +44267,8 @@ export interface components {
             ackMode?: components["schemas"]["UdpAckMode"];
             replayProtection?: boolean;
             responseSuite?: null | components["schemas"]["SecuritySuite"];
+            eventMode?: null | components["schemas"]["UdpEventMode"];
+            bootAndDataEvents?: null | boolean;
             key?: null | string;
             token?: null | string;
         };
@@ -44399,6 +44442,13 @@ export interface components {
         };
         /** @enum {unknown} */
         UdpRejectReason: "Malformed" | "WrongDirection" | "UnknownDevice" | "Disabled" | "SuiteNotAllowed" | "SessionRequired" | "RateLimited" | "BadTag" | "Replay" | "CounterJump" | "QueueFull" | "Error";
+        UdpReportedState: {
+            /** Format: int32 */
+            code: number;
+            message: null | string;
+            /** Format: date-time */
+            at: string;
+        };
         UdpSecrets: {
             key: string;
             token: string;

@@ -12,7 +12,8 @@ import { nextExpected, percent, suiteName, words } from '@/format/udp'
 /**
  * A node's state at a glance (docs/udp-iot-plan.md §6.2): last seen and next expected, where from
  * and in which suite, the counter and the session, the last 24 hours, the last restart, the
- * firmware with an open update's progress, and the server's warnings.
+ * firmware with an open update's progress, in Direct mode what the device reported
+ * (docs/udp-direct-events-plan.md §8), and the server's warnings.
  */
 const props = defineProps<{ sensor: S['SensorDetail'] }>()
 const now = useNow()
@@ -51,6 +52,17 @@ const reasons = computed(() => numbers.value.rejectedByReason.map((r) => `${word
           <RelativeTime v-if="next" :value="next.toISOString()" />
           <span v-else class="muted">after the first packet</span>
           <span v-if="late" class="small"> · missing</span>
+        </dd>
+      </div>
+      <div v-if="udp.eventMode === 'Direct'">
+        <dt>Reported by the device</dt>
+        <dd>
+          <template v-if="udp.reported">
+            <span class="mono">{{ udp.reported.code }}</span>
+            <span v-if="udp.reported.message"> {{ udp.reported.message }}</span>
+            <span class="muted small"> · since <RelativeTime :value="udp.reported.at" /></span>
+          </template>
+          <span v-else class="muted">nothing yet: its packets show it alive</span>
         </dd>
       </div>
       <div>
