@@ -278,7 +278,7 @@ test("an existing node's settings are edited in a dialog, its key stays", async 
   await page.goto(`/pnmt-admin/sensors/${sensor.id}`)
   const panel = page.locator('section.panel', { has: page.getByText('Reporting over UDP') })
   await expect(panel.locator('dd.settings')).toHaveText(
-    'HMAC-SHA256/32, HMAC-SHA256/64 · responses as received · ACK on request · no JOIN · replay protection on',
+    'HMAC-SHA256/32, HMAC-SHA256/64 · responses as received · ACK on request · no JOIN · replay protection on · events only alive',
   )
   await panel.getByRole('button', { name: 'Edit settings…' }).click()
   const dialog = page.getByRole('dialog')
@@ -301,7 +301,7 @@ test("an existing node's settings are edited in a dialog, its key stays", async 
   expect((await saved).ok()).toBe(true)
   await expect(dialog).toBeHidden()
   await expect(panel.locator('dd.settings')).toHaveText(
-    'HMAC-SHA256/64 · responses as received · ACK always · no JOIN · replay protection on',
+    'HMAC-SHA256/64 · responses as received · ACK always · no JOIN · replay protection on · events only alive',
   )
   await shot(page, 'udp-settings-saved')
 

@@ -202,7 +202,8 @@ up_wait || fail "not healthy after the restore: $(tail -3 "$dir/up.out")"
 [[ "$(api GET "$after_url")" == "404" ]] || fail "the file uploaded after the backup is still there"
 [[ "$(owner_of before.txt)" == "1654" ]] || fail "the restored file belongs to uid $(owner_of before.txt), not the app's 1654"
 restored="$(git_api "http://pnmtd-git:8081/v1/repos/${repo_id}/credentials")" || fail "the repository's secrets after the restore"
-grep -q "\"keyFingerprint\":\"${key_fingerprint}\"" <<<"$restored" || fail "the restored key: ${restored}"
+# -F: the JSON writes a fingerprint's + as \u002B, which a pattern would read as u.
+grep -qF "\"keyFingerprint\":\"${key_fingerprint}\"" <<<"$restored" || fail "the restored key: ${restored}"
 
 # A backup from before files (no files.tar) restores too, and leaves the folder as it is.
 cp -R "$folder" "$dir/old-backup" && rm "$dir/old-backup/files.tar"

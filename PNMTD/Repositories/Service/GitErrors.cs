@@ -72,7 +72,9 @@ public static partial class GitErrors
     [GeneratedRegex(@"Host key verification failed|No [A-Z0-9-]+ host key is known|host key is not known|authenticity of host", RegexOptions.IgnoreCase)]
     private static partial Regex HostKeyUnknown();
 
-    [GeneratedRegex(@"SSL certificate problem[^\n]*|server certificate verification failed[^\n]*|self[- ]signed certificate[^\n]*|unable to get local issuer certificate|certificate (has expired|is not yet valid)|no alternative certificate subject name matches[^\n]*|SSL: certificate subject name[^\n]*", RegexOptions.IgnoreCase)]
+    // OpenSSL's curl says "SSL certificate problem: …", GnuTLS's (Debian's and Ubuntu's git) "SSL certificate verification failed: …
+    // (CAfile: …)", older ones "server certificate verification failed. CAfile: …".
+    [GeneratedRegex(@"SSL certificate problem[^\n]*|(?:SSL|server) certificate verification failed(?:: [^\n(]*)?|self[- ]signed certificate[^\n]*|unable to get local issuer certificate|certificate (has expired|is not yet valid)|no alternative certificate subject name matches[^\n]*|SSL: certificate subject name[^\n]*", RegexOptions.IgnoreCase)]
     private static partial Regex Certificate();
 
     [GeneratedRegex(@"returned error: 30[12378]|HTTP 30[12378]|unable to update url base from redirection", RegexOptions.IgnoreCase)]

@@ -36,9 +36,20 @@
   - `examples/udp/pnmt_udp.py event --code 503 --text …` already could.
 - **MCP:** `sensor_update` and `sensor_create` take `udp.eventMode` and `udp.bootAndDataEvents`.
 
+## 1.35.1
+
+- **A git repository on HTTPS with an untrusted certificate says so again.** The image's git (Debian's, with GnuTLS) words it
+  *SSL certificate verification failed: certificate signer not trusted*, which PNMT didn't recognise: the test answered
+  *git failed* instead of *The server's certificate isn't trusted*, and didn't point to *Skip TLS verification*. Both wordings
+  count now.
+- **The deploy test no longer fails on about every second run.** It compared the repository key's fingerprint after a restore as
+  a pattern, and the answer writes a `+` as `\u002B`; it compares the text as it is now.
+- **A browser test of UDP nodes expects *events only alive*** in a node's settings line, as 1.35.0 shows it.
+- **Updating from 1.35.0:** `./update.sh --tag v1.35.1`. No migration, nothing to configure.
+
 ## Updating from 1.34
 
-In the `deploy/` folder: `git pull`, then `./update.sh --tag v1.35.0`. It takes a backup first.
+In the `deploy/` folder: `git pull`, then `./update.sh --tag v1.35.1`. It takes a backup first.
 
 - **One migration:** six columns on `udp_nodes`, the setting and what the device reported. **Every node keeps *Show the node alive*:**
   nothing changes until you switch one.

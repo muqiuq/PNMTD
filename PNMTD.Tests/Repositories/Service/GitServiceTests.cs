@@ -532,6 +532,8 @@ public sealed class GitServiceTests
     [DataRow("ssh: Could not resolve hostname git.example.invalid: nodename nor servname provided", RepositoryAccess.SshKey, GitFailures.Network)]
     [DataRow("ssh: connect to host 10.0.0.1 port 22: Connection refused", RepositoryAccess.SshKey, GitFailures.Network)]
     [DataRow("fatal: unable to access 'https://x/a.git/': SSL certificate problem: self-signed certificate", RepositoryAccess.HttpsPublic, GitFailures.CertificateInvalid)]
+    [DataRow("fatal: unable to access 'https://x/a.git/': SSL certificate verification failed: certificate signer not trusted. (CAfile: /etc/ssl/certs/ca-certificates.crt CRLfile: none)", RepositoryAccess.HttpsPublic, GitFailures.CertificateInvalid)]
+    [DataRow("fatal: unable to access 'https://x/a.git/': server certificate verification failed. CAfile: /etc/ssl/certs/ca-certificates.crt CRLfile: none", RepositoryAccess.HttpsPublic, GitFailures.CertificateInvalid)]
     [DataRow("fatal: unable to access 'https://x/a.git/': Could not resolve host: x", RepositoryAccess.HttpsPublic, GitFailures.Network)]
     [DataRow("fatal: could not read Username for 'https://github.com': terminal prompts disabled", RepositoryAccess.HttpsPublic, GitFailures.NotFound)]
     [DataRow("remote: Invalid username or token.\nfatal: Authentication failed for 'https://github.com/a/b.git/'", RepositoryAccess.HttpsBasic, GitFailures.AuthRefused)]
