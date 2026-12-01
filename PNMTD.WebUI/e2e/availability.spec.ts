@@ -121,12 +121,15 @@ test('the availability plan: moving through months, resizing columns, People and
 
   // Each month starts with a row of its own, its name readable (docs/adjustments1.md): the next month's.
   const [y, m] = plan.today.split('-').map(Number)
-  const next = new Date(Date.UTC(m === 12 ? y! + 1 : y!, m === 12 ? 0 : m!, 1))
+  const next = new Date(Date.UTC(y!, m!, 1))
   const label = `${next.toLocaleString('en', { month: 'long', timeZone: 'UTC' })} ${next.getUTCFullYear()}`
+  // Near the beginning of a month the next heading is outside the grid's rendered rows.
+  const go = page.getByRole('combobox', { name: 'Go to a day' })
+  await go.fill(`1.${next.getUTCMonth() + 1}.${next.getUTCFullYear()}`)
+  await go.press('Enter')
   const month = grid.locator('tr.month', { hasText: label })
-  await month.scrollIntoViewIfNeeded()
   await expect(month.locator('td.c-month')).toHaveText(label)
-  await expect(month.locator('td.c-month')).toBeVisible()
+  await expect(month.locator('td.c-month')).toBeInViewport()
   await shot(page, 'availability-month')
 
   // A column is as wide as its header's edge is dragged, also after a reload; a double-click gives the default back.

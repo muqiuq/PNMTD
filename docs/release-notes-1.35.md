@@ -64,9 +64,17 @@
   beside the table or elsewhere on the page to close the picker and clear the selection without changing the plan.
 - **Updating from 1.35.0 through 1.35.2** requires only `./update.sh --tag v1.35.3` in the `deploy/` folder.
 
+## 1.35.4
+
+- **The availability browser test works at the start of the month.** It uses *Go to a day* to reach the first of the
+  following month before checking the month heading. The grid renders only the rows near the current scroll position.
+- **The dashboard browser test waits for the reported warning.** Refresh can reuse a snapshot for two seconds. The test
+  now waits for the test sensor’s code 954 before checking its warning badges, message and position among the problems.
+- **Updating from 1.35.0 through 1.35.3** requires only `./update.sh --tag v1.35.4` in the `deploy/` folder.
+
 ## Updating from 1.34
 
-In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.35.3`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.35.4`. It takes a backup first.
 
 - **One migration:** six columns on `udp_nodes`, the setting and what the device reported. **Every node keeps *Show the node alive*:**
   nothing changes until you switch one.

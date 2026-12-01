@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { S } from '@/api/resources'
 import { collectProblems, shot, signIn } from './support'
 
 /**
@@ -159,9 +160,21 @@ test("a 954 is a warning: on the sensor, among the dashboard's problems, and in 
 
   // The dashboard: the host with its warning, amber, after every failing host.
   await page.goto('/pnmt-admin/')
-  const fresh = page.waitForResponse((r) => r.url().includes('/api/v1/dashboard?fresh=true'))
-  await page.getByRole('button', { name: 'Refresh' }).click()
-  expect((await fresh).status()).toBe(200)
+  // Refresh may reuse a dashboard built up to two seconds before the report.
+  await expect
+    .poll(
+      async () => {
+        const [response] = await Promise.all([
+          page.waitForResponse((r) => r.url().endsWith('/api/v1/dashboard?fresh=true')),
+          page.getByRole('button', { name: 'Refresh' }).click(),
+        ])
+        expect(response.status()).toBe(200)
+        const dashboard: S['Dashboard'] = await response.json()
+        return dashboard.problems.find((h) => h.id === hostId)?.sensors.find((s) => s.id === sensorId)?.code
+      },
+      { message: 'the refreshed dashboard includes the reported sensor code' },
+    )
+    .toBe(954)
   const host = page.locator('.problems .host').filter({ hasText: hostName })
   await expect(host).toBeVisible()
   await expect(host.locator('.host-line')).toContainText('1 warning')
