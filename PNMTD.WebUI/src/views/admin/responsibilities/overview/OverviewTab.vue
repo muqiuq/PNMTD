@@ -15,10 +15,10 @@ import ErrorState from '@/components/ErrorState.vue'
 import type { Point } from '@/components/graph/forceLayout'
 import MoreMenu from '@/components/MoreMenu.vue'
 import { useActions } from '@/composables/useActions'
-import { arrange, place, type Form } from './arrange'
+import { arrange, gridColumns, place, UNASSIGNED, type Form } from './arrange'
 import NoteDialog from './NoteDialog.vue'
 import OverviewCanvas, { type CanvasNote } from './OverviewCanvas.vue'
-import { buildGraph, nodeId, noteSize, type Layer, type Lines } from './overviewLayout'
+import { buildGraph, isCard, noteSize, type Layer, type Lines } from './overviewLayout'
 import OverviewPanel from './OverviewPanel.vue'
 import { focusFromQuery, layersFromQuery, layersToQuery, linesFromQuery, linesToQuery } from './overviewState'
 
@@ -83,16 +83,14 @@ const graph = computed(() =>
   map.data.value ? buildGraph(map.data.value, layers.value, lines.value) : { nodes: [], edges: [] },
 )
 const notes = computed<CanvasNote[]>(() =>
-  layers.value.has('notes')
-    ? (map.data.value?.notes ?? []).map((n) => ({
-        id: `note:${n.id}`,
-        text: n.text,
-        colour: n.colour,
-        width: n.width,
-        x: n.x,
-        y: n.y,
-      }))
-    : [],
+  (map.data.value?.notes ?? []).map((n) => ({
+    id: `note:${n.id}`,
+    text: n.text,
+    colour: n.colour,
+    width: n.width,
+    x: n.x,
+    y: n.y,
+  })),
 )
 const empty = computed(() => map.data.value && !map.data.value.responsibilities.length && !map.data.value.notes.length)
 
@@ -220,6 +218,8 @@ async function automatic(id: string) {
     moved.value = next
     const kept = new Map(anchors.value)
     kept.delete(`responsibility:${id}`)
+    const group = graph.value.nodes.find((n) => n.id === `responsibility:${id}`)?.owner
+    kept.delete(group ? `person:${group.id}` : UNASSIGNED)
     anchors.value = kept
   }
 }
@@ -241,7 +241,7 @@ const arrangeMenu = ref<InstanceType<typeof Menu> | null>(null)
 const formLabel: Record<Form, string> = {
   circle: 'a circle',
   clusters: 'clusters around their responsible',
-  grid: 'a grid',
+  grid: 'a narrow grid',
 }
 async function arrangeAs(form: Form) {
   const data = map.data.value
@@ -261,11 +261,7 @@ async function arrangeAs(form: Form) {
     ))
   )
     return
-  const items = data.responsibilities.map((r) => ({
-    id: nodeId('responsibility', r.id),
-    name: r.name,
-    escalation: r.escalation,
-  }))
+  const items = graph.value.nodes.filter(isCard)
   // Centred where the responsibilities are now, clear of every note, shown or not.
   const now = canvas.value?.positions() ?? new Map<string, Point>()
   const here = items.map((i) => now.get(i.id)).filter((p): p is Point => !!p)
@@ -276,14 +272,12 @@ async function arrangeAs(form: Form) {
     const at = moved.value.get(`note:${n.id}`) ?? { x: n.x, y: n.y }
     return { ...at, ...noteSize(n.text, n.width) }
   })
-  const { points, clear } = place(
-    arrange(form, items),
-    centre,
-    boxes,
-    items.map((i) => i.name),
-  )
+  const { points, clear } = place(arrange(form, items, gridColumns(canvas.value?.width() ?? 800)), centre, boxes, items)
   const next = new Map(moved.value)
-  for (const [id, p] of points) next.set(id, p)
+  for (const [id, p] of points) {
+    if (id.startsWith('responsibility:')) next.set(id, p)
+    else next.delete(id)
+  }
   moved.value = next
   anchors.value = points
   arranged.value = { form, clear }
@@ -291,9 +285,9 @@ async function arrangeAs(form: Form) {
   canvas.value?.fit()
 }
 const arrangeItems = computed<MenuItem[]>(() => [
-  { label: 'Circle', icon: 'pi pi-circle', command: () => void arrangeAs('circle') },
+  { label: 'Narrow grid', icon: 'pi pi-th-large', command: () => void arrangeAs('grid') },
   { label: 'Around their responsible', icon: 'pi pi-sitemap', command: () => void arrangeAs('clusters') },
-  { label: 'Grid', icon: 'pi pi-th-large', command: () => void arrangeAs('grid') },
+  { label: 'Circle', icon: 'pi pi-circle', command: () => void arrangeAs('circle') },
 ])
 // --- notes (§7) ----------------------------------------------------------------------------------------------------------
 const noteOpen = ref(false)
@@ -430,6 +424,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       :edges="graph.edges"
       :global="map.data.value.global"
       :notes="notes"
+      :show-notes="layers.has('notes')"
       :focus="findFocus ?? focus"
       :editable="edit"
       :line-view="layers.has('people') ? lines : undefined"
@@ -446,7 +441,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         </div>
         <!-- Without Edit nothing is saved: the bar says so, and Discard is the way back to the automatic layout. -->
         <div v-else-if="arrangedNote" class="save-bar" role="status" data-test="overview-save-bar">
-          <span>{{ plural(anchors.size, 'responsibility', 'responsibilities') }} {{ arrangedNote }}</span>
+          <span
+            >{{ plural(movedSavable.length - movedNotes.length, 'responsibility', 'responsibilities') }}
+            {{ arrangedNote }}</span
+          >
           <span class="muted">only for you, until you leave the page</span>
           <Button label="Discard" size="small" severity="secondary" text @click="discard" />
         </div>
@@ -543,7 +541,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   border-radius: var(--p-border-radius-md);
   background: var(--pnmt-panel);
   box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
-  white-space: nowrap;
+  flex-wrap: wrap;
 }
 
 .save-bar span {

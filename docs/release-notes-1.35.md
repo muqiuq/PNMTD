@@ -72,9 +72,18 @@
   now waits for the test sensor’s code 954 before checking its warning badges, message and position among the problems.
 - **Updating from 1.35.0 through 1.35.3** requires only `./update.sh --tag v1.35.4` in the `deploy/` folder.
 
+## 1.35.5
+
+- **Read responsibilities directly on the overview.** Each box shows the full name and up to two lines of its summary.
+  Select a box to read the full summary and escalation order.
+- **Choose how to arrange the boxes.** Responsibilities without saved positions appear in a narrow alphabetical grid.
+  Use *Arrange → Narrow grid* to align the whole map, or *Around their responsible* to group boxes around the first
+  person in each escalation order. Existing saved positions are respected. Use *Save layout* to share an arrangement.
+- **Updating from 1.35.0 through 1.35.4** requires only `./update.sh --tag v1.35.5` in the `deploy/` folder.
+
 ## Updating from 1.34
 
-In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.35.4`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.35.5`. It takes a backup first.
 
 - **One migration:** six columns on `udp_nodes`, the setting and what the device reported. **Every node keeps *Show the node alive*:**
   nothing changes until you switch one.

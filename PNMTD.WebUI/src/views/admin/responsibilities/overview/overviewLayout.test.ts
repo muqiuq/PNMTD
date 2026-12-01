@@ -1,7 +1,9 @@
+import { arrange } from './arrange'
+import { boxAt, overlaps } from './cardGeometry'
 import { describe, expect, it } from 'vitest'
 import type { ResponsibilityMap, ResponsibilityRole, ResponsibilityStep } from '@/api/responsibilities'
 import {
-  bodyRadius,
+  isCard,
   buildGraph,
   initials,
   layoutOverview,
@@ -155,13 +157,44 @@ describe("the overview's layout (§6.3)", () => {
     expect([...layoutOverview(a.nodes, a.edges).nodes]).toEqual([...layoutOverview(b.nodes, b.edges).nodes])
   })
 
+  it('keeps automatic boxes in the same free slots when layers or line visibility change', () => {
+    const data = map({ network: { x: 0, y: 10 } })
+    const note = { id: 'note:hidden', x: -220, y: 20, w: 150, h: 100 }
+    const full = buildGraph(data, layers('people', 'hosts', 'pages'), 'both')
+    const filtered = buildGraph(data, layers(), 'deputy')
+    const all = layoutOverview(full.nodes, full.edges, [note])
+    const fewer = layoutOverview(filtered.nodes, filtered.edges, [note])
+    const cards = full.nodes.filter(isCard)
+    const occupied = [note, boxAt(cards[0]!.saved!, cards[0]!.card)]
+    for (const card of cards.slice(1)) {
+      const p = all.nodes.get(card.id)!
+      expect(fewer.nodes.get(card.id)).toEqual(p)
+      const bounds = boxAt(p, card.card)
+      expect(occupied.some((b) => overlaps(b, bounds, 12))).toBe(false)
+      occupied.push(bounds)
+    }
+  })
+
+  it('pins the first escalation step even when its owner also has deputy lines or is hidden', () => {
+    const data = map()
+    const graph = buildGraph(data, layers('people', 'hosts'), 'both')
+    const anchors = arrange('clusters', graph.nodes.filter(isCard), 3)
+    for (const visible of [layers('people', 'hosts'), layers('hosts')]) {
+      const { nodes, edges } = buildGraph(data, visible, 'both')
+      const layout = layoutOverview(nodes, edges, [], anchors)
+      for (const [id, p] of anchors) expect(layout.nodes.get(id)).toEqual(p)
+    }
+  })
+
   it('places nothing under a note', () => {
-    const note = { id: 'note:n1', x: 0, y: 0, r: 180 }
+    const note = { id: 'note:n1', x: -140, y: -110, w: 280, h: 220 }
     const { nodes, edges } = buildGraph(map(), layers('people', 'hosts', 'pages'))
     const layout = layoutOverview(nodes, edges, [note])
     expect(layout.nodes.get('note:n1')).toEqual({ x: 0, y: 0 })
     for (const n of nodes) {
-      expect(distance(layout.nodes.get(n.id)!, note)).toBeGreaterThanOrEqual(note.r + bodyRadius(n.kind) - 0.5)
+      const p = layout.nodes.get(n.id)!
+      if (isCard(n)) expect(overlaps(boxAt(p, n.card), note, 12)).toBe(false)
+      else expect(distance(p, { x: 0, y: 0 })).toBeGreaterThan(180)
     }
   })
 })

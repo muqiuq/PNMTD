@@ -60,7 +60,7 @@ const show = computed(() => {
         <li>
           <strong>A colour</strong>, chosen on its page from twelve swatches or as any <code>#rrggbb</code>, shows as a
           dot next to its name: on the list, the Links and Redmine tabs, and the panels of what it links; on the
-          Overview it fills its circle. The name always stands beside it.
+          Overview it marks the edge of the responsibility box.
         </li>
         <li>
           <strong>Links</strong> tie a responsibility to knowledge base pages, locations and hosts, set on its page. A
@@ -78,19 +78,19 @@ const show = computed(() => {
           responsibility still links at most 200 objects.
         </li>
         <li>
-          <strong>The <em>Overview</em> tab</strong> draws the responsibilities on a map, as the network map draws
-          routers, with their people and, as layers, the hosts, locations and pages they link (at most 600, the most
-          shared first). <em>Lines to</em> chooses whom the people's lines go to: <em>Responsible</em>, the first in
-          each escalation order (the default), <em>Deputy</em>, the second, or <em>Both</em>. The line says the role:
-          solid for the responsible, dashed for the deputy, dotted for a global person standing in. Only people with a
-          line are drawn. The choice is kept in the page's address, as the layers are.
+          <strong>The <em>Overview</em> tab</strong> shows each responsibility’s name and short summary inside a box,
+          with their people and, as layers, the hosts, locations and pages they link (at most 600, the most shared
+          first). <em>Lines to</em> chooses whom the people's lines go to: <em>Responsible</em>, the first in each
+          escalation order (the default), <em>Deputy</em>, the second, or <em>Both</em>. The line says the role: solid
+          for the responsible, dashed for the deputy, dotted for a global person standing in. Only people with a line
+          are drawn. The choice is kept in the page's address, as the layers are.
         </li>
         <li>
           <strong>Arranging the Overview:</strong> drag a responsibility or a note, or move a focused one with the arrow
-          keys. <em>Arrange</em> places every responsibility at once: as a <em>Circle</em> (rings around each other
-          above 24), <em>Around their responsible</em> (a small ring for each main responsible, with them in the middle)
-          or as a <em>Grid</em>, never two names on each other and none under a note. <em>Save layout</em> keeps the
-          places for everyone, <em>Discard</em> puts them back, and
+          keys. Boxes without saved places fill a narrow alphabetical grid. Use <em>Arrange → Narrow grid</em> to align
+          all the boxes, <em>Around their responsible</em> to group them around the first person in each escalation
+          order, or <em>Circle</em> to arrange them together in rings. <em>Save layout</em> keeps the places for
+          everyone, <em>Discard</em> puts them back, and
           <em>Layout → Back to automatic for all responsibilities…</em> clears them. People and linked objects are
           always placed automatically around them.
         </li>

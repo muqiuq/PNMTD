@@ -119,10 +119,14 @@ test('the overview: responsibilities moved by hand, saved for everyone, and back
   await expect(node).toBeVisible()
   await expect(map.getByRole('button', { name: /^Person / }).first()).toBeVisible()
   await expect(map.getByRole('button', { name: /^Host fw-01/ })).toBeVisible()
+  await expect(node.locator('.card-title')).toHaveText('Network')
+  expect((await node.locator('rect.body').boundingBox())!.width).toBeGreaterThanOrEqual(175)
+  await expect(node.locator('.card-summary')).toContainText('Switches')
+  await expect(page.locator('[data-test="overview-save-bar"]')).toBeHidden()
   await shot(page, 'responsibilities-overview')
 
   const centre = async () => {
-    const b = (await node.locator('circle.body').boundingBox())!
+    const b = (await node.locator('rect.body').boundingBox())!
     return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) }
   }
   const onMap = async () => {
@@ -319,6 +323,9 @@ test('the overview: the lines follow the escalation order, and Arrange places ev
     await page.getByRole('menuitem', { name: form }).click()
   }
   await choose('Responsible')
+  await arrangeAs('Narrow grid')
+  await expect(page.getByText('arranged as a narrow grid')).toBeVisible()
+  await page.getByRole('button', { name: 'Discard' }).click()
   await arrangeAs('Circle')
   // Said in the bar on top, not in a toast: those sit on the map's controls in the bottom-right corner.
   const bar = page.locator('[data-test="overview-save-bar"]')
@@ -333,6 +340,8 @@ test('the overview: the lines follow the escalation order, and Arrange places ev
   // Around their responsible, saved: the same places after a reload.
   await arrangeAs('Around their responsible')
   await expect(page.getByText('3 responsibilities moved')).toBeVisible()
+  const owners = map.locator('g.person')
+  const hubPositions = await owners.evaluateAll((groups) => groups.map((g) => g.getAttribute('transform')))
   await shot(page, 'responsibilities-overview-clusters')
   await page.getByRole('button', { name: 'Save layout' }).click()
   await expect(page.getByText('Saved the places of 3 responsibilities')).toBeVisible()
@@ -340,7 +349,7 @@ test('the overview: the lines follow the escalation order, and Arrange places ev
   const where = async (name: string) => {
     const b = (await map
       .getByRole('button', { name: new RegExp(`^Responsibility ${name}`) })
-      .locator('circle.body')
+      .locator('rect.body')
       .boundingBox())!
     const m = (await map.boundingBox())!
     return { x: Math.round(b.x + b.width / 2 - m.x), y: Math.round(b.y + b.height / 2 - m.y) }
@@ -356,10 +365,81 @@ test('the overview: the lines follow the escalation order, and Arrange places ev
     })
     .toBe(true)
 
+  const coordinates = (transform: string | null) => transform!.match(/[-\d.]+/g)!.map(Number)
+  const restored = await owners.evaluateAll((groups) => groups.map((g) => g.getAttribute('transform')))
+  expect(restored.length).toBe(hubPositions.length)
+  restored.forEach((p, i) =>
+    coordinates(p).forEach((v, axis) => expect(Math.abs(v - coordinates(hubPositions[i]!)[axis]!)).toBeLessThan(0.02)),
+  )
+
   // Back to automatic, as the seed had it.
   await page.getByRole('button', { name: 'Layout' }).click()
   await page.getByRole('menuitem', { name: 'Back to automatic for all responsibilities…' }).click()
   await page.getByRole('button', { name: 'Back to automatic', exact: true }).click()
   await expect(page.getByText('Every responsibility is placed automatically again')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('the phone overview wraps card text and lets a reader preview rings', async ({ page }) => {
+  const problems = collectProblems(page)
+  await signIn(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  // Exercise the View-only UI with a long unbroken name and both status marks.
+  await page.route('**/api/v1/auth/me', async (route) => {
+    const response = await route.fetch()
+    const me = await response.json()
+    me.user.isAdmin = false
+    me.user.rights = { Responsibilities: 'View' }
+    await route.fulfill({ response, json: me })
+  })
+  const longName = 'BackupVerantwortungsbereich'.repeat(3)
+  await page.route('**/api/v1/responsibilities/map', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    Object.assign(data.responsibilities[0], { name: longName, attention: true, globalStandsIn: true })
+    await route.fulfill({ response, json: data })
+  })
+  const writes: string[] = []
+  page.on('request', (req) => {
+    if (req.url().includes('/responsibilities/map') && req.method() !== 'GET') writes.push(req.method())
+  })
+  await page.clock.install()
+  await page.goto(`${list}/overview`)
+  const map = page.getByTestId('responsibilities-map')
+  const card = map.getByRole('button', { name: new RegExp(longName) })
+  await expect(card.locator('.card-title')).toHaveText(longName)
+  const cols = await map
+    .locator('g.responsibility')
+    .evaluateAll((nodes) => nodes.map((node) => (node as SVGGraphicsElement).transform.baseVal.getItem(0).matrix.e))
+  expect(new Set(cols).size).toBe(1)
+  const box = (await card.locator('rect.body').boundingBox())!
+  for (const line of await card.locator('tspan, .badge, .mark').all()) {
+    const bounds = (await line.boundingBox())!
+    expect(bounds.x).toBeGreaterThanOrEqual(box.x)
+    expect(bounds.y).toBeGreaterThanOrEqual(box.y)
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(box.x + box.width)
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(box.y + box.height)
+  }
+  await map.scrollIntoViewIfNeeded()
+  await shot(page, 'responsibilities-overview-phone')
+  const chooseRings = async () => {
+    await page.getByRole('button', { name: 'Arrange', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Around their responsible' }).click()
+  }
+  const original = await card.getAttribute('transform')
+  await chooseRings()
+  await expect(page.getByText('only for you, until you leave the page')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save layout' })).toHaveCount(0)
+  const preview = await card.getAttribute('transform')
+  const refreshed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/responsibilities/map')
+  await page.clock.fastForward(61_000)
+  await refreshed
+  await expect(card).toHaveAttribute('transform', preview!)
+  await page.getByLabel('People', { exact: true }).uncheck()
+  await expect(card).toHaveAttribute('transform', preview!)
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await expect(card).toHaveAttribute('transform', original!)
+  expect(writes).toEqual([])
   expect(problems).toEqual([])
 })

@@ -1,4 +1,6 @@
 import { layoutGraph, type Layout, type Point } from '@/components/graph/forceLayout'
+import { grid, hubSize, recoverHubs, UNASSIGNED, type ArrangeItem } from './arrange'
+import { boxAt, measureCard, type Rect, type ResponsibilityCard } from './cardGeometry'
 import type { ResponsibilityMap, ResponsibilityRole, ResponsibilityStep } from '@/api/responsibilities'
 
 /**
@@ -35,6 +37,8 @@ export interface OverviewNode {
   id: string
   kind: NodeKind
   name: string
+  card?: ResponsibilityCard
+  owner?: ArrangeItem['owner']
   /** A person's short code or initials. */
   code?: string
   color: string | null
@@ -44,7 +48,7 @@ export interface OverviewNode {
   number?: number | null
   /** Saved: x and y; null: automatic. */
   saved: Point | null
-  /** A responsibility's short description, for its tooltip. */
+  /** The full summary for assistive text and the tooltip. */
   summary?: string | null
   /** A responsibility that needs attention (§6.1: ⚠). */
   attention?: boolean
@@ -67,16 +71,9 @@ export interface Obstacle {
 
 export const nodeId = (kind: NodeKind | 'note', id: string) => `${kind}:${id}`
 
-/** The radius drawn: a responsibility large, a person smaller, a linked object small. */
+/** Radius for the round and square markers. Responsibility boxes have measured dimensions. */
 export function nodeRadius(kind: NodeKind): number {
-  return kind === 'responsibility' ? 26 : kind === 'person' ? 15 : 8
-}
-
-/** Room around a node for its name below it. */
-export const LABEL_ROOM = 24
-
-export function bodyRadius(kind: NodeKind): number {
-  return nodeRadius(kind) + LABEL_ROOM
+  return kind === 'person' ? 15 : 8
 }
 
 /** "AM" for Anna Muster, "B" for Ben: for people without a short code in the availability plan. */
@@ -125,6 +122,8 @@ export function buildGraph(
     color: r.color ?? null,
     saved: r.x != null && r.y != null ? { x: r.x, y: r.y } : null,
     summary: r.summary ?? null,
+    card: measureCard(r.name, r.summary, r.attention, r.globalStandsIn),
+    owner: r.escalation[0]?.person,
     attention: r.attention,
     standsIn: r.globalStandsIn,
   }))
@@ -164,21 +163,51 @@ export function buildGraph(
   return { nodes, edges }
 }
 
-/**
- * The layout: saved responsibilities fixed where they were saved, notes fixed bodies; everything else around them. `anchors` are
- * places arranged but not saved yet (docs/responsibilities-mcp-and-map-plan.md §5.4), fixed as saved ones are. A free node starts at
- * the middle of its fixed neighbours, so a person settles next to their responsibilities, the same after a reload.
- */
+export function isCard(n: OverviewNode): n is OverviewNode & { card: ResponsibilityCard } {
+  return n.card !== undefined
+}
+
+/** The rendered shape and its label are both obstacles for free people and objects. */
+export function collisionRadius(n: OverviewNode): number {
+  if (n.card) return Math.hypot(n.card.w, n.card.h) / 2
+  const length = Math.min(28, (n.kind === 'page' && n.number != null ? `KB-${n.number} ${n.name}` : n.name).length)
+  return Math.hypot(length * 6, nodeRadius(n.kind) + 16)
+}
+
 export function layoutOverview(
   nodes: readonly OverviewNode[],
   edges: readonly OverviewEdge[],
-  obstacles: readonly Obstacle[] = [],
+  notes: readonly (Rect & { id: string })[] = [],
   anchors: ReadonlyMap<string, Point> = new Map(),
+  columns = 3,
 ): Layout {
-  const fixed = new Map<string, Point>()
-  for (const n of nodes) {
+  const cards = nodes.filter(isCard)
+  const fixed = new Map<string, Point>(anchors)
+  const occupied: Rect[] = [...notes]
+  for (const n of cards) {
     const p = anchors.get(n.id) ?? n.saved
-    if (p) fixed.set(n.id, p)
+    if (!p) continue
+    fixed.set(n.id, p)
+    occupied.push(boxAt(p, n.card))
+  }
+  const automatic = grid(
+    cards.filter((n) => !fixed.has(n.id)),
+    columns,
+    occupied,
+  )
+  const boxes = cards.filter((n) => automatic.has(n.id)).map((n) => boxAt(automatic.get(n.id)!, n.card))
+  if (!anchors.size) {
+    for (const [id, p] of recoverHubs(cards, fixed, [...occupied, ...boxes])) fixed.set(id, p)
+  }
+  for (const [id, p] of automatic) fixed.set(id, p)
+  const obstacles = notes.map(noteObstacle)
+  // Hidden owners still occupy the centre of their ring when a layer or line filter hides them.
+  const visible = new Set(nodes.map((n) => n.id))
+  const owners = new Map(cards.filter((n) => n.owner).map((n) => ['person:' + n.owner!.id, n.owner]))
+  for (const [id, p] of fixed) {
+    if (visible.has(id) || (id !== UNASSIGNED && !owners.has(id))) continue
+    const size = hubSize(owners.get(id))
+    obstacles.push({ id, ...p, r: Math.hypot(size.w, size.h) / 2 })
   }
   for (const o of obstacles) fixed.set(o.id, { x: o.x, y: o.y })
   const near = new Map<string, Point[]>()
@@ -201,7 +230,7 @@ export function layoutOverview(
   )
   return layoutGraph(
     [
-      ...nodes.map((n) => ({ id: n.id, group: null, r: bodyRadius(n.kind) })),
+      ...nodes.map((n) => ({ id: n.id, group: null, r: collisionRadius(n) })),
       ...obstacles.map((o) => ({ id: o.id, group: null, r: o.r })),
     ],
     edges.map((e) => ({ source: e.source, target: e.target })),

@@ -4,15 +4,17 @@ import { computed, defineComponent, nextTick, onMounted, ref, watch } from 'vue'
 import { personLabel, type ResponsibilityGlobal } from '@/api/responsibilities'
 import { isColour, textOn } from '@/components/colours'
 import type { Point } from '@/components/graph/forceLayout'
-import { bendOf, boundsOf, edgePath } from '@/components/graph/geometry'
+import { bendOf, edgePath } from '@/components/graph/geometry'
 import { useMoving } from '@/components/graph/useMoving'
 import { noteNodes } from '@/boards/boardMarkdown'
+import { gridColumns, UNASSIGNED } from './arrange'
+import { boxAt, cardPort, TITLE_FONT, SUMMARY_FONT, TITLE_STEP, SUMMARY_STEP, PADDING } from './cardGeometry'
 import { usePanZoom } from '@/composables/usePanZoom'
 import {
-  bodyRadius,
+  collisionRadius,
   layoutOverview,
   nodeRadius,
-  noteObstacle,
+  isCard,
   noteSize,
   type Lines,
   type NoteWidth,
@@ -20,17 +22,6 @@ import {
   type OverviewNode,
 } from './overviewLayout'
 
-/**
- * The overview's drawing (docs/responsibilities-extensions-plan.md §6.1): Vue-rendered SVG on the network map's shared parts. A
- * responsibility is a circle in its colour with its name below, ⚠ when it needs attention and G when the global responsible stands in;
- * a person a smaller circle with their code; a linked object the knowledge map's small shapes. Lines follow the escalation order
- * (docs/responsibilities-mcp-and-map-plan.md §4), styled by role: solid to the responsible, dashed to the deputy, dotted from the
- * global people; thin and grey to what is linked. The wheel and pinch zoom, the background pans;
- * hovering a node fades what isn't next to it; a click selects, a double-click opens.
- *
- * Moving (§6.2): every node drags and moves with the arrow keys; only responsibilities are saved (the page's bar). With `editable`, a
- * responsibility moved but not saved has a dashed ring.
- */
 /** A note as the canvas draws it: note:<id>, its Markdown, colour, width and top-left corner. */
 export interface CanvasNote {
   id: string
@@ -46,6 +37,7 @@ const props = defineProps<{
   edges: OverviewEdge[]
   global: ResponsibilityGlobal
   notes?: CanvasNote[]
+  showNotes?: boolean
   focus?: string | null
   editable?: boolean
   /** Which of the escalation order the people's lines show, for the legend. */
@@ -68,8 +60,12 @@ const pan = usePanZoom(svg)
 const notePlaces = computed(
   () => new Map((props.notes ?? []).map((n) => [n.id, { ...noteSize(n.text, n.width), x: n.x, y: n.y }])),
 )
-const obstacles = computed(() => [...notePlaces.value].map(([id, n]) => noteObstacle({ id, ...n })))
-const computedLayout = computed(() => layoutOverview(props.nodes, props.edges, obstacles.value, props.anchors))
+const obstacles = computed(() => [...notePlaces.value].map(([id, n]) => ({ id, ...n })))
+const width = () => svg.value?.getBoundingClientRect().width ?? 800
+const columns = ref(3)
+const computedLayout = computed(() =>
+  layoutOverview(props.nodes, props.edges, obstacles.value, props.anchors, columns.value),
+)
 // Only another set of nodes fits anew (the map refreshes every minute); the moves stay until saved or discarded.
 const nodeSet = computed(() => props.nodes.map((n) => n.id).join(','))
 /** Where a node is now, or a note's top-left corner: its move, its saved place, or the layout's. */
@@ -105,7 +101,7 @@ const drawn = computed(() =>
 )
 const byId = computed(() => new Map(drawn.value.map((n) => [n.id, n])))
 const drawnNotes = computed(() =>
-  (props.notes ?? []).map((n) => ({
+  (props.showNotes ? (props.notes ?? []) : []).map((n) => ({
     ...n,
     ...noteSize(n.text, n.width),
     p: at(n.id),
@@ -133,7 +129,7 @@ const lines = computed(() =>
       return {
         ...e,
         a: a.p,
-        b: b.p,
+        b: b.card ? cardPort(b.p, a.p, b.card) : b.p,
         bend: bendOf(twins.indexOf(e), twins.length),
         key: `${e.kind}|${e.source}|${e.target}|${i}`,
       }
@@ -155,28 +151,55 @@ const near = computed(() => {
 })
 
 function bounds() {
-  return boundsOf(
-    [
-      ...drawn.value.map((n) => ({ x: n.p.x, y: n.p.y, r: bodyRadius(n.kind) })),
-      ...drawnNotes.value.map((n) => ({ x: n.p.x + n.w / 2, y: n.p.y + n.h / 2, r: Math.hypot(n.w, n.h) / 2 })),
-    ],
-    computedLayout.value.bounds,
-  )
+  const boxes = [
+    ...drawn.value.map((n) => {
+      const diameter = 2 * collisionRadius(n)
+      return boxAt(n.p, n.card ?? { w: diameter, h: diameter })
+    }),
+    ...drawnNotes.value.map((n) => ({ ...n.p, w: n.w, h: n.h })),
+  ]
+  const marker = computedLayout.value.nodes.get(UNASSIGNED)
+  if (marker) boxes.push(boxAt(marker, { w: 90, h: 32 }))
+  if (!boxes.length) return computedLayout.value.bounds
+  return {
+    minX: Math.min(...boxes.map((b) => b.x)) - 6,
+    minY: Math.min(...boxes.map((b) => b.y)) - 6,
+    maxX: Math.max(...boxes.map((b) => b.x + b.w)) + 6,
+    maxY: Math.max(...boxes.map((b) => b.y + b.h)) + 6,
+  }
 }
 function fit() {
   pan.fit(bounds())
 }
-onMounted(() => nextTick(fit))
-watch(nodeSet, () => nextTick(fit))
+function showFocus(id?: string | null) {
+  if (!id || !(byId.value.has(id) || (props.showNotes && notePlaces.value.has(id)))) return false
+  pan.centre(at(id))
+  selected.value = id
+  return true
+}
+function initialView() {
+  if (showFocus(props.focus)) return
+  fit()
+  const cards = props.nodes.filter(isCard)
+  if (!cards.length || cards.some((n) => n.saved) || props.anchors?.size) return
+  // Keep the first reading view legible even if a distant note or a linked host makes Fit very small.
+  const phone = width() < 600
+  if (!phone && pan.view.value.k >= 1) return
+  const boxes = cards.map((n) => boxAt(at(n.id), n.card))
+  const top = Math.min(...boxes.map((b) => b.y))
+  const bottom = Math.max(...boxes.map((b) => b.y + b.h))
+  const height = svg.value?.getBoundingClientRect().height ?? 600
+  const margin = phone ? 24 : Math.max(24, (height - (bottom - top)) / 2)
+  pan.view.value = { x: width() / 2, y: margin - top, k: 1 }
+}
+onMounted(() => {
+  columns.value = gridColumns(width())
+  nextTick(initialView)
+})
+watch(nodeSet, () => nextTick(initialView))
 watch(
   () => props.focus,
-  (id) => {
-    if (id && byId.value.has(id)) {
-      pan.centre(at(id))
-      selected.value = id
-    }
-  },
-  { immediate: true },
+  (id) => showFocus(id),
 )
 
 // --- moving (components/graph/useMoving.ts) -----------------------------------------------------------------------------
@@ -214,7 +237,7 @@ function middle(): Point {
   } as PointerEvent)
 }
 
-defineExpose({ fit, positions, middle, at })
+defineExpose({ fit, positions, middle, at, width })
 </script>
 
 <template>
@@ -222,7 +245,7 @@ defineExpose({ fit, positions, middle, at })
     <svg
       ref="svg"
       class="canvas"
-      role="img"
+      role="group"
       aria-label="Responsibilities overview"
       data-testid="responsibilities-map"
       @wheel="pan.onWheel"
@@ -266,6 +289,15 @@ defineExpose({ fit, positions, middle, at })
         >
           <path :d="edgePath(e.a, e.b, e.bend)" />
         </g>
+        <text
+          v-if="computedLayout.nodes.has(UNASSIGNED)"
+          class="unassigned"
+          text-anchor="middle"
+          :x="at(UNASSIGNED).x"
+          :y="at(UNASSIGNED).y"
+        >
+          Unassigned
+        </text>
         <g
           v-for="n in drawn"
           :key="n.id"
@@ -284,7 +316,7 @@ defineExpose({ fit, positions, middle, at })
           :data-unsaved="n.unsaved || undefined"
           role="button"
           tabindex="0"
-          :aria-label="`${kindLabel[n.kind]} ${n.name}${n.inactive ? ' (inactive)' : ''}${n.attention ? ' (needs attention)' : ''}${n.unsaved ? ' (moved, not saved)' : ''}`"
+          :aria-label="`${kindLabel[n.kind]} ${n.name}${n.inactive ? ' (inactive)' : ''}${n.attention ? ' (needs attention)' : ''}${n.standsIn ? ' (global responsible stands in)' : ''}${n.summary ? ' · ' + n.summary : ''}${n.unsaved ? ' (moved, not saved)' : ''}`"
           @pointerdown="(ev: PointerEvent) => begin(ev, [n.id])"
           @pointermove="move"
           @pointerup="up(n.id)"
@@ -296,21 +328,57 @@ defineExpose({ fit, positions, middle, at })
           @keydown="(ev: KeyboardEvent) => nudge(ev, [n.id])"
         >
           <title>{{ n.name }}{{ n.summary ? ` · ${n.summary}` : '' }}</title>
-          <circle v-if="n.unsaved" class="unsaved" :r="n.r + 6" />
-          <rect v-if="n.kind === 'page'" class="body" :x="-n.r" :y="-n.r" :width="2 * n.r" :height="2 * n.r" rx="3" />
+          <g v-if="n.card" :transform="`translate(${-n.card.w / 2} ${-n.card.h / 2})`">
+            <rect
+              v-if="n.unsaved"
+              class="unsaved"
+              x="-5"
+              y="-5"
+              :width="n.card.w + 10"
+              :height="n.card.h + 10"
+              rx="10"
+            />
+            <rect class="body" :width="n.card.w" :height="n.card.h" rx="6" />
+            <rect x="1" y="5" width="3" :height="n.card.h - 10" rx="1.5" class="accent" :style="fill(n)" />
+            <text class="card-title" :style="{ font: TITLE_FONT }">
+              <tspan v-for="(line, i) in n.card.title" :key="i" :x="PADDING" :y="PADDING + 13 + i * TITLE_STEP">
+                {{ line }}
+              </tspan>
+            </text>
+            <text v-if="n.card.summary.length" class="card-summary" :style="{ font: SUMMARY_FONT }">
+              <tspan
+                v-for="(line, i) in n.card.summary"
+                :key="i"
+                :x="PADDING"
+                :y="PADDING + n.card.title.length * TITLE_STEP + 16 + i * SUMMARY_STEP"
+              >
+                {{ line }}
+              </tspan>
+            </text>
+            <text v-if="n.attention" class="mark" text-anchor="middle" :x="n.card.w - (n.standsIn ? 36 : 18)" y="23">
+              ⚠
+            </text>
+            <g v-if="n.standsIn" class="badge" :transform="`translate(${n.card.w - 18} 18)`">
+              <circle r="8" />
+              <text text-anchor="middle" dy="3.5">G</text>
+            </g>
+          </g>
+          <rect
+            v-else-if="n.kind === 'page'"
+            class="body"
+            :x="-n.r"
+            :y="-n.r"
+            :width="2 * n.r"
+            :height="2 * n.r"
+            rx="3"
+          />
           <circle v-else class="body" :r="n.r" :style="fill(n)" />
           <text v-if="n.kind === 'person'" class="code" text-anchor="middle" dy="4" :style="{ fill: ink(n) }">
             {{ n.code }}
           </text>
-          <text v-if="n.attention" class="mark" text-anchor="middle" dy="6" :style="{ fill: ink(n) }">⚠</text>
-          <g v-if="n.standsIn" class="badge" :transform="`translate(${n.r - 4} ${-n.r + 4})`">
-            <circle r="8" />
-            <text text-anchor="middle" dy="3.5">G</text>
-          </g>
           <text
-            v-if="n.kind === 'responsibility' || zoom > 0.6 || selected === n.id || hovered === n.id"
+            v-if="!n.card && (zoom > 0.6 || selected === n.id || hovered === n.id)"
             class="label"
-            :class="{ strong: n.kind === 'responsibility' }"
             :y="n.r + 14"
             text-anchor="middle"
           >
@@ -363,7 +431,8 @@ defineExpose({ fit, positions, middle, at })
 
 <style scoped>
 .map {
-  position: relative;
+  display: grid;
+  grid-template: 'global bar' auto 'canvas canvas' minmax(0, 1fr) 'legend controls' auto / minmax(0, 1fr) auto;
   border: 1px solid var(--pnmt-border);
   border-radius: 6px;
   background: var(--pnmt-panel);
@@ -373,6 +442,7 @@ defineExpose({ fit, positions, middle, at })
 }
 
 .canvas {
+  grid-area: canvas;
   width: 100%;
   height: 100%;
   touch-action: none;
@@ -424,7 +494,8 @@ defineExpose({ fit, positions, middle, at })
 }
 
 .node.responsibility .body {
-  stroke-width: 2;
+  fill: var(--pnmt-panel);
+  stroke-width: 1.5;
 }
 
 .node.person .body {
@@ -567,9 +638,16 @@ defineExpose({ fit, positions, middle, at })
   stroke-width: 3px;
 }
 
-.node .label.strong {
-  font-size: 12px;
-  font-weight: 600;
+.node .accent,
+.card-summary,
+.unassigned {
+  fill: var(--pnmt-muted);
+}
+.card-title {
+  fill: var(--pnmt-text);
+}
+.unassigned {
+  font-size: 13px;
 }
 
 .faded {
@@ -577,48 +655,44 @@ defineExpose({ fit, positions, middle, at })
 }
 
 .global {
-  position: absolute;
-  top: var(--pnmt-space-2);
-  left: var(--pnmt-space-2);
-  padding: var(--pnmt-space-2) var(--pnmt-space-3);
-  border: 1px solid var(--pnmt-border);
-  border-radius: var(--p-border-radius-md);
-  background: var(--pnmt-panel);
+  grid-area: global;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 12px;
   font-size: 0.857rem;
-  display: grid;
-  gap: 2px;
-  max-width: calc(100% - 2 * var(--pnmt-space-2));
 }
 
 .global .muted {
-  margin-right: var(--pnmt-space-2);
+  margin-right: var(--pnmt-space-1);
 }
 
 .controls {
-  position: absolute;
-  right: var(--pnmt-space-2);
-  bottom: var(--pnmt-space-2);
+  grid-area: controls;
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: var(--pnmt-space-1);
+  padding: 6px 8px;
 }
 
-/* The bar of unsaved moves: on top, in the middle. */
 .bar {
-  position: absolute;
-  top: var(--pnmt-space-2);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 2 * var(--pnmt-space-2));
+  grid-area: bar;
+  align-self: center;
+  justify-self: end;
+  max-width: 100%;
 }
 
 .legend {
-  position: absolute;
-  left: var(--pnmt-space-2);
-  bottom: var(--pnmt-space-2);
+  grid-area: legend;
   display: flex;
-  gap: var(--pnmt-space-3);
-  font-size: 0.786rem;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  font-size: 0.786rem;
 }
 
 .legend span {
@@ -637,5 +711,15 @@ defineExpose({ fit, positions, middle, at })
 
 .legend-line.thin {
   stroke: var(--pnmt-muted);
+}
+@media (max-width: 799px) {
+  .map {
+    grid-template: 'global' auto 'bar' auto 'canvas' minmax(0, 1fr) 'controls' auto 'legend' auto / minmax(0, 1fr);
+  }
+}
+@media (max-width: 599px) {
+  .map {
+    height: max(480px, 75dvh);
+  }
 }
 </style>
