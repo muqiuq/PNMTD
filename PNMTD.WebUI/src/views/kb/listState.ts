@@ -113,9 +113,14 @@ export function toQuery(state: KbListState): Record<string, string> {
 }
 
 /** The API's query. Relevance needs words: without a search it falls back to the default order. */
-export function toApi(state: KbListState, pageSize = 50): KbListQuery {
+export function toApi(
+  state: KbListState,
+  pageSize = 50,
+  scope?: Pick<KbListQuery, 'bookId' | 'folderId'>,
+): KbListQuery {
   const searching = state.q.trim().length > 0
   return {
+    ...(!searching ? scope : {}),
     q: searching ? state.q.trim() : undefined,
     tags: state.tags.length ? state.tags.join(',') : undefined,
     status: state.status ?? undefined,

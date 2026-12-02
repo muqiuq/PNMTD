@@ -71,6 +71,18 @@ describe('the knowledge base list in the URL', () => {
     expect(toApi({ ...fromQuery({}), sort: 'edits' }).period).toBe('30d')
   })
 
+  it('keeps browsing scoped and searches text or tags across all folders', () => {
+    const scope = { bookId: 'book', folderId: 'folder' }
+    const browse = fromQuery({ status: 'Draft', q: ' ' })
+    expect(toApi(browse, 50, scope)).toMatchObject(scope)
+    for (const q of ['switch', '#switch']) {
+      const search = toApi({ ...browse, q }, 50, scope)
+      expect(search).toMatchObject({ q, status: 'Draft' })
+      expect(search.bookId).toBeUndefined()
+      expect(search.folderId).toBeUndefined()
+    }
+  })
+
   it('asks for relevance only while searching', () => {
     expect(toApi({ ...fromQuery({}), sort: 'relevance' }).sort).toBeUndefined()
     expect(toApi({ ...fromQuery({ q: ' printer ' }), sort: 'relevance' })).toMatchObject({

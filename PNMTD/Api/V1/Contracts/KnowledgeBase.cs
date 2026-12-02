@@ -66,6 +66,8 @@ public sealed record KbPageDetail(
     bool AiTags,
     bool WrittenWithAi,
     KbReactions Reactions,
+    Guid FolderId,
+    string FolderPath,
     // A linked page's file (docs/git-repositories-plan.md §7.3): null for an ordinary page. Its title and content can't be changed here.
     KbPageSource? Source = null);
 
@@ -114,6 +116,8 @@ public sealed class KbLinkRequest
 /// </summary>
 public sealed class KbPageRequest
 {
+    public Guid? FolderId { get; set; }
+
     /// <summary>3–160 characters.</summary>
     public string Title { get; set; } = "";
 
@@ -182,6 +186,9 @@ public sealed record KbSaveResult(KbPageDetail Page, bool AskAiTags, IReadOnlyLi
 /// </summary>
 public sealed class KbPageQuery
 {
+    public Guid? FolderId { get; set; }
+    public Guid? BookId { get; set; }
+
     public string? Q { get; set; }
 
     public string? Tags { get; set; }
@@ -241,6 +248,8 @@ public sealed record KbPageListItem(
     int Edits,
     int RecentEdits,
     bool WrittenWithAi,
+    Guid FolderId,
+    string FolderPath,
     int Likes = 0,
     int RecentLikes = 0,
     int Uses = 0,
@@ -423,3 +432,20 @@ public sealed class KbEditingRequest
 {
     public bool Stopped { get; set; }
 }
+
+public sealed record KbNavigationSettings(bool BooksEnabled, bool FoldersEnabled);
+public sealed record KbBook(Guid Id, string Name);
+public sealed class KbFolder
+{
+    public required Guid Id { get; init; }
+    public required Guid BookId { get; init; }
+    public required Guid? ParentId { get; init; }
+    public required string Name { get; init; }
+    public required string? Color { get; init; }
+    public required bool IsDefault { get; init; }
+    public required string Path { get; init; }
+}
+public sealed record KbNavigation(KbNavigationSettings Settings, Guid DefaultBookId, IReadOnlyList<KbBook> Books, IReadOnlyList<KbFolder> Folders);
+public sealed record KbBookRequest(string Name);
+public sealed record KbFolderRequest(string Name, string? Color, Guid BookId, Guid? ParentId);
+public sealed record KbPageMove(Guid FolderId, Guid ExpectedFolderId);

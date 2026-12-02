@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
 import TabNav from '@/components/TabNav.vue'
 import FilesTab from './FilesTab.vue'
+import SettingsTab from './SettingsTab.vue'
 import TagsTab from './TagsTab.vue'
 
 /**
@@ -12,10 +13,13 @@ import TagsTab from './TagsTab.vue'
  * deleting at once). Admin.
  */
 const route = useRoute()
-const tab = computed(() => (route.params.tab === 'files' ? 'files' : 'tags'))
+const tab = computed(() =>
+  route.params.tab === 'settings' || route.params.tab === 'files' ? route.params.tab : 'tags',
+)
 const to = (t: string) => ({ name: 'kb-admin', params: { tab: t } })
 const tabs = [
   { key: 'tags', label: 'Tags', icon: 'pi pi-tags', to: to('tags') },
+  { key: 'settings', label: 'Settings', icon: 'pi pi-cog', to: to('settings') },
   { key: 'files', label: 'Files', icon: 'pi pi-folder', to: to('files') },
 ]
 </script>
@@ -25,6 +29,7 @@ const tabs = [
     <PageHeader title="Knowledge base" :crumbs="[{ label: 'Admin' }]" />
     <TabNav :items="tabs" :active="tab" label="Knowledge base" />
     <FilesTab v-if="tab === 'files'" />
+    <SettingsTab v-else-if="tab === 'settings'" />
     <TagsTab v-else />
   </div>
 </template>

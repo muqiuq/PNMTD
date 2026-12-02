@@ -196,6 +196,9 @@ namespace PNMTD.Data
         public DbSet<LocationHistoryEntity> LocationHistory { get; set; }
 
         // The knowledge base (docs/locations-knowledge-plan.md §6, §7, §8.2).
+        public DbSet<KbNavigationSettingsEntity> KbNavigationSettings => Set<KbNavigationSettingsEntity>();
+        public DbSet<KbBookEntity> KbBooks => Set<KbBookEntity>();
+        public DbSet<KbFolderEntity> KbFolders => Set<KbFolderEntity>();
         public DbSet<KbPageEntity> KbPages { get; set; }
         public DbSet<KbRevisionEntity> KbRevisions { get; set; }
         public DbSet<KbTagEntity> KbTags { get; set; }
@@ -1057,8 +1060,25 @@ namespace PNMTD.Data
         /// </summary>
         private static void ConfigureKnowledgeBase(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<KbNavigationSettingsEntity>(e =>
+            {
+                e.Property(s => s.Id).ValueGeneratedNever();
+                e.ToTable(t => t.HasCheckConstraint("CK_kb_navigation_singleton", "\"Id\" = 1"));
+                e.HasData(new KbNavigationSettingsEntity { Id = 1 });
+            });
+            modelBuilder.Entity<KbBookEntity>().HasData(new KbBookEntity { Id = KbBookEntity.DefaultId, Name = "Knowledge base" });
+            modelBuilder.Entity<KbFolderEntity>(e =>
+            {
+                e.HasOne<KbBookEntity>().WithMany().HasForeignKey(f => f.BookId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<KbFolderEntity>().WithMany().HasForeignKey(f => f.ParentId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(f => f.BookId).IsUnique().HasFilter("\"IsDefault\"");
+                e.ToTable(t => t.HasCheckConstraint("CK_kb_folder_root", "\"ParentId\" IS NULL OR (NOT \"IsDefault\" AND \"ParentId\" <> \"Id\")"));
+                e.HasData(new KbFolderEntity { Id = KbFolderEntity.DefaultId, BookId = KbBookEntity.DefaultId, IsDefault = true, Name = "General" });
+            });
             modelBuilder.Entity<KbPageEntity>(e =>
             {
+                e.Property(p => p.FolderId).HasDefaultValue(KbFolderEntity.DefaultId);
+                e.HasOne<KbFolderEntity>().WithMany().HasForeignKey(p => p.FolderId).OnDelete(DeleteBehavior.Restrict);
                 // KB-42: a sequence, not the key, never reused (§6.1).
                 e.Property(p => p.Number).UseIdentityByDefaultColumn();
                 e.HasIndex(p => p.Number).IsUnique();

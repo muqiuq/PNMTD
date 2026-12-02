@@ -93,6 +93,7 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
             links, page.Sensitive, page.Revision, page.CreatedAt, page.CreatedByName, page.UpdatedAt, page.UpdatedByName, page.ArchivedAt,
             page.ArchivedByName, page.Views, files, linkedFrom, linksTo, presence.Others(page.Id, me), AiTagsOn, page.WrittenWithAi,
             await KbReactionService.OfAsync(db, page.Id, me, TimeSpan.FromHours(Math.Max(0, kb.CurrentValue.UseRepeatHours)), ct),
+            page.FolderId, await KbNavigationService.Folders(db).Where(f => f.Id == page.FolderId).Select(f => f.Path).SingleAsync(ct),
             await sourceInfo.OfAsync(page, ct));
     }
 
@@ -126,11 +127,12 @@ public sealed class KbPageService(PnmtdDbContext db, KbRevisions revisions, IHtt
         var now = Clock.UtcNow;
         var pageLinks = PageLinks(input);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var folderId = await KbNavigationService.DestinationAsync(db, request.FolderId, ct);
         await LockInOrderAsync(pageLinks, ct);
         var page = new KbPageEntity
         {
             Id = Guid.NewGuid(), CreatedAt = now, CreatedBy = actor.Id, CreatedByName = actor.Name, UpdatedAt = now, UpdatedBy = actor.Id,
-            UpdatedByName = actor.Name,
+            UpdatedByName = actor.Name, FolderId = folderId,
         };
         db.KbPages.Add(page);
         await ApplyAsync(page, input, ct);

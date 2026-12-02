@@ -145,7 +145,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/kb/:number(\\d+)',
     name: 'kb-page',
-    component: () => import('@/views/kb/KbPageView.vue'),
+    component: () => import('@/views/kb/KbListView.vue'),
     meta: { title: 'Knowledge base', right: ['KnowledgeBase', 'View'] },
   },
   {
@@ -598,7 +598,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     // Admin → Knowledge base (docs/locations-knowledge-plan.md §10.6): the tags and the files.
-    path: '/admin/knowledge-base/:tab(tags|files)?',
+    path: '/admin/knowledge-base/:tab(tags|files|settings)?',
     name: 'kb-admin',
     component: () => import('@/views/admin/kb/KnowledgeBaseAdminView.vue'),
     meta: { title: 'Knowledge base', right: ['KnowledgeBase', 'Manage'] },

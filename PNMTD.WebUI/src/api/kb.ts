@@ -8,6 +8,8 @@ import { ApiError, call, client, type Schemas } from './client'
 type S = Schemas
 type Id = string
 
+export type KbNavigation = S['KbNavigation']
+export type KbFolder = S['KbFolder']
 export type KbPage = S['KbPageDetail']
 export type KbListItem = S['KbPageListItem']
 export type KbPageRequest = S['KbPageRequest']
@@ -41,6 +43,8 @@ export type KbUseItem = S['KbUseItem']
 
 /** The list's query (§6.6): what the URL holds, as the API takes it. */
 export interface KbListQuery {
+  bookId?: Id
+  folderId?: Id
   q?: string
   tags?: string
   status?: KbStatus
@@ -59,6 +63,23 @@ export interface KbListQuery {
 }
 
 export const kbApi = {
+  navigation: () => call(client.GET('/api/v1/kb/navigation')),
+  settings: (body: S['KbNavigationSettings']) => call(client.PUT('/api/v1/kb/settings', { body })),
+  saveBook: (id: Id | null, name: string) =>
+    id
+      ? call(client.PUT('/api/v1/kb/books/{id}', { params: { path: { id } }, body: { name } }))
+      : call(client.POST('/api/v1/kb/books', { body: { name } })),
+  saveFolder: (id: Id | null, body: S['KbFolderRequest']) =>
+    id
+      ? call(client.PUT('/api/v1/kb/folders/{id}', { params: { path: { id } }, body }))
+      : call(client.POST('/api/v1/kb/folders', { body })),
+  move: (id: Id, expectedFolderId: Id, folderId: Id) =>
+    call(
+      client.PUT('/api/v1/kb/pages/{id}/folder', {
+        params: { path: { id } },
+        body: { expectedFolderId, folderId },
+      }),
+    ),
   list: (query: KbListQuery) => call(client.GET('/api/v1/kb/pages', { params: { query } })),
   /** The recent changes on top of the list (docs/knowledge-base-extensions-plan.md §6). */
   changes: () => call(client.GET('/api/v1/kb/changes')),
@@ -122,6 +143,7 @@ export const kbApi = {
 /** Query keys: everything of the knowledge base under one prefix, so a change refreshes its lists and panels. */
 export const kbKeys = {
   all: ['kb'] as const,
+  navigation: ['kb', 'navigation'] as const,
   list: (query: KbListQuery) => ['kb', 'list', query] as const,
   changes: ['kb', 'changes'] as const,
   map: (query: KbMapQuery) => ['kb', 'map', query] as const,

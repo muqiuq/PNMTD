@@ -1,22 +1,17 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
 import Tag from 'primevue/tag'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { kbAiWrittenIcon, kbApi, kbKeys, kbNumber, kbStatusLabel, kbStatusSeverity } from '@/api/kb'
 import RelativeTime from '@/components/RelativeTime.vue'
-import { usePreferences } from '@/stores/preferences'
 import { changeLine, moreLine } from './recentChanges'
 
 /**
  * The recent changes on top of the knowledge base (docs/knowledge-base-extensions-plan.md §6): the pages changed in the
- * period, each once with its newest change, newest first, at most 10. It folds, and the browser remembers that. The lines
+ * period, each once with its newest change, newest first, at most 10. Each visit starts folded. The lines
  * open that revision's changes in the history.
  */
-const preferences = usePreferences()
-const folded = computed({
-  get: () => preferences.kbRecentFolded,
-  set: (value: boolean) => (preferences.kbRecentFolded = value),
-})
+const folded = ref(true)
 const query = useQuery({ queryKey: kbKeys.changes, queryFn: kbApi.changes, refetchInterval: 60_000 })
 const items = computed(() => query.data.value?.items ?? [])
 const days = computed(() => query.data.value?.days ?? 14)

@@ -356,6 +356,8 @@ More: [docs/locations-knowledge-plan.md](locations-knowledge-plan.md)
 ### The knowledge base
 
 - **Pages** (`KB-42`) have tags, a status, and an edit history with diffs.
+- **Folders and books, if you want them:** folders with subfolders and colours in a column beside the pages, and books with
+  folders of their own. Pages move by drag and drop. Search always looks in all of them.
 - **Linked to the rest of PNMT:** pages link to locations, hosts and sensors, and to each other, both ways. A map shows how pages,
   locations, hosts and sensors are connected.
 - **Found** by the global search and a full-text search.

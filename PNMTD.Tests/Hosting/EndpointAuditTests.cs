@@ -813,6 +813,13 @@ public sealed class EndpointAuditTests
         ["POST /api/v1/boards/messages/{id:guid}/withdraw"] = ("Boards:Message", Roles.Admin),
         // The knowledge base (docs/locations-knowledge-plan.md §8.1, §9): every role reads and counts a view; Users write, mark
         // sensitive and run AI tags; Admins delete archived pages, redact, and rename and delete tags.
+        ["GET /api/v1/kb/navigation"] = ("KnowledgeBase:View", Roles.Viewer),
+        ["PUT /api/v1/kb/settings"] = ("KnowledgeBase:Manage", Roles.Admin),
+        ["POST /api/v1/kb/books"] = ("KnowledgeBase:Manage", Roles.Admin),
+        ["PUT /api/v1/kb/books/{id:guid}"] = ("KnowledgeBase:Manage", Roles.Admin),
+        ["POST /api/v1/kb/folders"] = ("KnowledgeBase:Manage", Roles.Admin),
+        ["PUT /api/v1/kb/folders/{id:guid}"] = ("KnowledgeBase:Manage", Roles.Admin),
+        ["PUT /api/v1/kb/pages/{id:guid}/folder"] = ("KnowledgeBase:Edit", Roles.User),
         ["GET /api/v1/kb/pages"] = ("KnowledgeBase:View", Roles.Viewer),
         ["POST /api/v1/kb/pages"] = ("KnowledgeBase:Edit", Roles.User),
         ["GET /api/v1/kb/pages/{number:int}"] = ("KnowledgeBase:View", Roles.Viewer),

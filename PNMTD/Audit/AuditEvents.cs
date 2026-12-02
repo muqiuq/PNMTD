@@ -311,6 +311,8 @@ public static class AuditEvents
     public const string LocationFieldRestored = "LocationFieldRestored";
     public const string LocationFieldsReordered = "LocationFieldsReordered";
     public const string KbPageCreated = "KbPageCreated";
+    public const string KbPageMoved = "KbPageMoved";
+    public const string KbNavigationChanged = "KbNavigationChanged";
     public const string KbPageSaved = "KbPageSaved";
     public const string KbPageArchived = "KbPageArchived";
     public const string KbPageRestored = "KbPageRestored";
@@ -675,7 +677,8 @@ public static class AuditCatalog
         Add(AuditCategory.Locations, null, AuditEvents.LocationsCreatedFromText);
         Add(AuditCategory.Locations, AuditTargets.LocationField, AuditEvents.LocationFieldCreated, AuditEvents.LocationFieldChanged, AuditEvents.LocationFieldArchived, AuditEvents.LocationFieldRestored);
         Add(AuditCategory.Locations, null, AuditEvents.LocationFieldsReordered);
-        Add(AuditCategory.Knowledge, AuditTargets.KbPage, AuditEvents.KbPageCreated, AuditEvents.KbPageSaved, AuditEvents.KbPageArchived, AuditEvents.KbPageRestored, AuditEvents.KbRevisionRestored, AuditEvents.KbAiTagsRequested);
+        Add(AuditCategory.Knowledge, null, AuditEvents.KbNavigationChanged);
+        Add(AuditCategory.Knowledge, AuditTargets.KbPage, AuditEvents.KbPageMoved, AuditEvents.KbPageCreated, AuditEvents.KbPageSaved, AuditEvents.KbPageArchived, AuditEvents.KbPageRestored, AuditEvents.KbRevisionRestored, AuditEvents.KbAiTagsRequested);
         Add(AuditCategory.Knowledge, AuditTargets.KbTag, AuditEvents.KbTagRenamed);
         Add(AuditCategory.Files, AuditTargets.File, AuditEvents.FileUploaded);
         Add(AuditCategory.Mcp, AuditTargets.McpToken, AuditEvents.McpTokenOn, AuditEvents.McpTokenOff, AuditEvents.McpTokenRegenerated,

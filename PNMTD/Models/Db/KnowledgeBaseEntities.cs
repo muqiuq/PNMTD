@@ -42,6 +42,8 @@ public class KbPageEntity
     [Key]
     public Guid Id { get; set; }
 
+    public Guid FolderId { get; set; }
+
     /// <summary>From an identity column, never reused: the <c>42</c> of <c>KB-42</c> and of <c>/kb/42</c>.</summary>
     public int Number { get; set; }
 

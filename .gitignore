@@ -417,3 +417,5 @@ PNMTD/wwwroot/pnmt-admin/
 
 # The uploaded files of ./start.sh (docs/locations-knowledge-plan.md §8.5)
 .pnmtd-files/
+docs/ideas.md
+tmp/

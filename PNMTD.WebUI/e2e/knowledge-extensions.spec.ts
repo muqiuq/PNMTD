@@ -75,6 +75,9 @@ test('the sensitive switch and Written with AI in the details, and the page on t
   // The recent changes on top of the list: the page once, with its creation (the mark is housekeeping, §6).
   await page.goto('/pnmt-admin/kb')
   const recent = page.getByRole('list', { name: 'Recent changes' })
+  const disclosure = page.getByRole('button', { name: /Recent changes/ })
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+  await disclosure.click()
   await expect(recent.getByRole('listitem').first()).toContainText('Rack power budget, Cage B')
   await expect(recent.getByRole('listitem').first()).toContainText('created by')
   await expect(recent.getByRole('link', { name: 'Rack power budget, Cage B' })).toHaveCount(1)
@@ -89,10 +92,10 @@ test('the sensitive switch and Written with AI in the details, and the page on t
     page.getByRole('list', { name: 'Pages' }).getByRole('link', { name: 'Rack power budget, Cage B' }),
   ).toBeVisible()
 
-  // Folded, it stays folded.
+  // An expanded visit starts folded again on reload.
   await page.goto('/pnmt-admin/kb')
   await page.getByRole('button', { name: /Recent changes/ }).click()
-  await expect(recent).toHaveCount(0)
+  await expect(recent).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: /Recent changes/ })).toHaveAttribute('aria-expanded', 'false')
   await page.getByRole('button', { name: /Recent changes/ }).click()

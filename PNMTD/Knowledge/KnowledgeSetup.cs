@@ -11,6 +11,7 @@ public static class KnowledgeSetup
     /// </summary>
     public static IServiceCollection AddKnowledgeBase(this IServiceCollection services)
     {
+        services.AddScoped<KbNavigationService>();
         services.AddScoped<KbRevisions>();
         services.AddScoped<KbPageService>();
         // A linked page's source for its detail (docs/git-repositories-plan.md §7.3); the git service only where the app has it.

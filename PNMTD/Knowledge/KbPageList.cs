@@ -27,6 +27,7 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
         var parsed = KbSearch.Parse(query.Q);
         var q = parsed.Query;
         var sort = (Text.Trimmed(query.Sort) ?? (q is not null ? "relevance" : "newest")).ToLowerInvariant();
+        if (sort == "relevance" && q is null && parsed.Tags.Count > 0) sort = "newest";
         var period = (Text.Trimmed(query.Period) ?? "30d").ToLowerInvariant();
         new ApiValidator()
             .Check(Sorts.Contains(sort), "sort", $"One of {string.Join(", ", Sorts)}.")
@@ -37,6 +38,14 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
             .ThrowIfInvalid();
         var all = period == "all";
         var pages = db.KbPages.AsNoTracking();
+        if (string.IsNullOrWhiteSpace(query.Q) && (query.FolderId.HasValue || query.BookId.HasValue))
+        {
+            var settings = await db.KbNavigationSettings.AsNoTracking().SingleAsync(ct);
+            if (settings.FoldersEnabled && query.FolderId is { } folder)
+                pages = pages.Where(p => p.FolderId == folder);
+            if (settings.BooksEnabled && query.BookId is { } book)
+                pages = pages.Where(p => db.KbFolders.Any(f => f.Id == p.FolderId && f.BookId == book));
+        }
         if (!query.Archived)
         {
             pages = pages.Where(p => p.ArchivedAt == null);
@@ -225,6 +234,7 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
     public IQueryable<KbPageListItem> Project(IQueryable<KbPageEntity> pages)
     {
         var (day, instant) = Recent();
+        var folders = KbNavigationService.Folders(db);
         return pages.Select(p => new KbPageListItem(
             p.Id, p.Number, p.Title, p.Status, p.Summary, null,
             p.Tags.OrderBy(t => t.Tag!.Name).Select(t => new KbPageTag(t.Tag!.Name, t.Source)).ToList(),
@@ -233,7 +243,7 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
             db.KbPageViews.Where(v => v.PageId == p.Id && v.Day >= day).Sum(v => (int?)v.Views) ?? 0,
             db.KbRevisions.Count(r => r.PageId == p.Id && r.IsEdit),
             db.KbRevisions.Count(r => r.PageId == p.Id && r.IsEdit && r.At >= instant),
-            p.WrittenWithAi,
+            p.WrittenWithAi, p.FolderId, folders.Where(f => f.Id == p.FolderId).Select(f => f.Path).First(),
             p.Likes,
             db.KbPageLikes.Count(l => l.PageId == p.Id && l.At >= instant),
             p.Uses,

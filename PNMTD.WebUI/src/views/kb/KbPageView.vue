@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
@@ -35,6 +35,7 @@ import { formatAbsolute, formatTime } from '@/format'
 import { downloadText, fileSlug } from '@/format/markdown'
 import { useSession } from '@/stores/session'
 import { repositoriesApi, repositoryKeys } from '@/api/repositories'
+import KbPlacement from './KbPlacement.vue'
 import AiTagsDialog from './AiTagsDialog.vue'
 import KbSourceStrip from './KbSourceStrip.vue'
 import LinkPicker, { type LinkTarget } from './LinkPicker.vue'
@@ -59,7 +60,10 @@ const query = useQuery({
   queryKey: computed(() => kbKeys.page(number.value)),
   queryFn: () => kbApi.get(number.value),
   refetchInterval: 30_000,
+  // Going to another page keeps this one, dimmed and inert, until the next is there.
+  placeholderData: keepPreviousData,
 })
+const switching = computed(() => query.isPlaceholderData.value)
 const page = computed(() => query.data.value)
 /** A linked page's file (docs/git-repositories-plan.md §7.3): its title and content follow it; the rest stays PNMT's. */
 const source = computed(() => page.value?.source ?? null)
@@ -336,7 +340,7 @@ const more = computed(() => {
 </script>
 
 <template>
-  <div class="page kb-page">
+  <div class="page kb-page" :class="{ switching }" :inert="switching || undefined" :aria-busy="switching">
     <ErrorState
       v-if="query.isError.value && !page"
       :error="query.error.value"
@@ -616,6 +620,7 @@ const more = computed(() => {
           <section class="panel" aria-labelledby="kb-meta-title">
             <div id="kb-meta-title" class="panel-header">About this page</div>
             <dl class="panel-body facts">
+              <KbPlacement :page="page" :writable="writable" />
               <dt>Number</dt>
               <dd class="mono">{{ kbNumber(page.number) }}</dd>
               <dt>Created</dt>
@@ -725,6 +730,19 @@ const more = computed(() => {
 </template>
 
 <style scoped>
+.kb-page {
+  container-type: inline-size;
+}
+.kb-page.switching {
+  opacity: 0.6;
+  transition: opacity 0.15s 0.1s;
+}
+@container (max-width: 44rem) {
+  .kb-page > .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;

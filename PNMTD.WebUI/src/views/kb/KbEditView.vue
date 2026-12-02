@@ -259,6 +259,7 @@ function closePagePicker(open: boolean) {
 // --- saving -------------------------------------------------------------------------------------
 function request(s: MarkdownSave): KbPageRequest {
   return {
+    folderId: isNew.value && typeof route.query.folder === 'string' ? route.query.folder : undefined,
     title: title.value,
     summary: summary.value.trim() || null,
     content: s.markdown,

@@ -8,13 +8,13 @@ import { useMedia } from '@/composables/useMedia'
 
 /** Search plus filters (§5.3); on a phone the filters fold into a button. */
 const search = defineModel<string>('search', { default: '' })
-defineProps<{ placeholder?: string; active?: number }>()
+defineProps<{ placeholder?: string; active?: number; wide?: boolean }>()
 const phone = useMedia('(max-width: 599px)')
 const open = ref(false)
 </script>
 
 <template>
-  <div class="filter-bar">
+  <div class="filter-bar" :class="{ wide }">
     <IconField class="search">
       <InputIcon class="pi pi-search" />
       <InputText
@@ -52,6 +52,10 @@ const open = ref(false)
 
 .search {
   width: 16rem;
+}
+
+.wide .search {
+  flex: 1 0 100%;
 }
 
 .filters {

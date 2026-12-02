@@ -4915,6 +4915,76 @@ namespace PNMTD.Data.Migrations
                     b.ToTable("kb_ai_questions");
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.KbBookEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("kb_books");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("8faefef6-34a7-4125-91ad-8a690a46fdba"),
+                            Name = "Knowledge base"
+                        });
+                });
+
+            modelBuilder.Entity("PNMTD.Models.Db.KbFolderEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId")
+                        .IsUnique()
+                        .HasFilter("\"IsDefault\"");
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("kb_folders", t =>
+                        {
+                            t.HasCheckConstraint("CK_kb_folder_root", "\"ParentId\" IS NULL OR (NOT \"IsDefault\" AND \"ParentId\" <> \"Id\")");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5db9eb9d-d098-49e9-9291-dbd5224fcd3c"),
+                            BookId = new Guid("8faefef6-34a7-4125-91ad-8a690a46fdba"),
+                            IsDefault = true,
+                            Name = "General"
+                        });
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.KbLinkEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4970,6 +5040,33 @@ namespace PNMTD.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.KbNavigationSettingsEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("BooksEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("FoldersEnabled")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("kb_navigation_settings", t =>
+                        {
+                            t.HasCheckConstraint("CK_kb_navigation_singleton", "\"Id\" = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BooksEnabled = false,
+                            FoldersEnabled = false
+                        });
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.KbPageEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4999,6 +5096,11 @@ namespace PNMTD.Data.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("FolderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("5db9eb9d-d098-49e9-9291-dbd5224fcd3c"));
 
                     b.Property<DateTime?>("LastUsedAt")
                         .HasColumnType("timestamp with time zone");
@@ -5098,6 +5200,8 @@ namespace PNMTD.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("FolderId");
 
                     b.HasIndex("Likes");
 
@@ -12547,6 +12651,20 @@ namespace PNMTD.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.KbFolderEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.KbBookEntity", null)
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PNMTD.Models.Db.KbFolderEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.KbLinkEntity", b =>
                 {
                     b.HasOne("PNMTD.Models.Db.HostEntity", null)
@@ -12578,6 +12696,12 @@ namespace PNMTD.Data.Migrations
 
             modelBuilder.Entity("PNMTD.Models.Db.KbPageEntity", b =>
                 {
+                    b.HasOne("PNMTD.Models.Db.KbFolderEntity", null)
+                        .WithMany()
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PNMTD.Models.Db.RepositoryEntity", null)
                         .WithMany()
                         .HasForeignKey("SourceRepositoryId")

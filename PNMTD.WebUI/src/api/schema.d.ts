@@ -12923,6 +12923,299 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kb/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KbNavigation"];
+                        "text/json": components["schemas"]["KbNavigation"];
+                        "text/plain": components["schemas"]["KbNavigation"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbNavigationSettings"];
+                    "text/json": components["schemas"]["KbNavigationSettings"];
+                    "application/*+json": components["schemas"]["KbNavigationSettings"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbBookRequest"];
+                    "text/json": components["schemas"]["KbBookRequest"];
+                    "application/*+json": components["schemas"]["KbBookRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                        "text/json": string;
+                        "text/plain": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/books/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbBookRequest"];
+                    "text/json": components["schemas"]["KbBookRequest"];
+                    "application/*+json": components["schemas"]["KbBookRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                        "text/json": string;
+                        "text/plain": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbFolderRequest"];
+                    "text/json": components["schemas"]["KbFolderRequest"];
+                    "application/*+json": components["schemas"]["KbFolderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                        "text/json": string;
+                        "text/plain": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/folders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbFolderRequest"];
+                    "text/json": components["schemas"]["KbFolderRequest"];
+                    "application/*+json": components["schemas"]["KbFolderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                        "text/json": string;
+                        "text/plain": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kb/pages/{id}/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KbPageMove"];
+                    "text/json": components["schemas"]["KbPageMove"];
+                    "application/*+json": components["schemas"]["KbPageMove"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/key-values": {
         parameters: {
             query?: never;
@@ -13089,6 +13382,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    folderId?: string;
+                    bookId?: string;
                     q?: string;
                     tags?: string;
                     status?: components["schemas"]["KbPageStatus"];
@@ -36022,6 +36317,14 @@ export interface components {
             /** Format: date-time */
             finishedAt: null | string;
         };
+        KbBook: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        KbBookRequest: {
+            name: string;
+        };
         KbChange: {
             kind: string;
             text: string;
@@ -36074,6 +36377,26 @@ export interface components {
             name: string;
             /** Format: date-time */
             since: string;
+        };
+        KbFolder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bookId: string;
+            /** Format: uuid */
+            parentId: null | string;
+            name: string;
+            color: null | string;
+            isDefault: boolean;
+            path: string;
+        };
+        KbFolderRequest: {
+            name: string;
+            color: null | string;
+            /** Format: uuid */
+            bookId: string;
+            /** Format: uuid */
+            parentId: null | string;
         };
         KbFromRepositoryRequest: {
             /** Format: uuid */
@@ -36155,6 +36478,17 @@ export interface components {
             /** Format: uuid */
             id?: string;
         };
+        KbNavigation: {
+            settings: components["schemas"]["KbNavigationSettings"];
+            /** Format: uuid */
+            defaultBookId: string;
+            books: components["schemas"]["KbBook"][];
+            folders: components["schemas"]["KbFolder"][];
+        };
+        KbNavigationSettings: {
+            booksEnabled: boolean;
+            foldersEnabled: boolean;
+        };
         KbPageDetail: {
             /** Format: uuid */
             id: string;
@@ -36187,6 +36521,9 @@ export interface components {
             aiTags: boolean;
             writtenWithAi: boolean;
             reactions: components["schemas"]["KbReactions"];
+            /** Format: uuid */
+            folderId: string;
+            folderPath: string;
             source?: null | components["schemas"]["KbPageSource"];
         };
         KbPageListItem: {
@@ -36218,6 +36555,9 @@ export interface components {
             /** Format: int32 */
             recentEdits: number;
             writtenWithAi: boolean;
+            /** Format: uuid */
+            folderId: string;
+            folderPath: string;
             /**
              * Format: int32
              * @default 0
@@ -36240,6 +36580,12 @@ export interface components {
             recentUses: number;
             sourceRepository?: null | string;
         };
+        KbPageMove: {
+            /** Format: uuid */
+            folderId: string;
+            /** Format: uuid */
+            expectedFolderId: string;
+        };
         KbPageRef: {
             /** Format: int32 */
             number: number;
@@ -36247,6 +36593,8 @@ export interface components {
             archived: boolean;
         };
         KbPageRequest: {
+            /** Format: uuid */
+            folderId?: null | string;
             title?: string;
             summary?: null | string;
             content?: string;

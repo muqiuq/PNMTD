@@ -16419,6 +16419,340 @@
         }
       }
     },
+    "/api/v1/kb/navigation": {
+      "get": {
+        "tags": [
+          "KbNavigation"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbNavigation"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbNavigation"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbNavigation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kb/settings": {
+      "put": {
+        "tags": [
+          "KbNavigation"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbNavigationSettings"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbNavigationSettings"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbNavigationSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/kb/books": {
+      "post": {
+        "tags": [
+          "KbNavigation"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbBookRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbBookRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbBookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kb/books/{id}": {
+      "put": {
+        "tags": [
+          "KbNavigation"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbBookRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbBookRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbBookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kb/folders": {
+      "post": {
+        "tags": [
+          "KbNavigation"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFolderRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFolderRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFolderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kb/folders/{id}": {
+      "put": {
+        "tags": [
+          "KbNavigation"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFolderRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFolderRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbFolderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kb/pages/{id}/folder": {
+      "put": {
+        "tags": [
+          "KbNavigation"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbPageMove"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbPageMove"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KbPageMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/key-values": {
       "get": {
         "tags": [
@@ -16652,6 +16986,22 @@
           "KnowledgeBase"
         ],
         "parameters": [
+          {
+            "name": "folderId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bookId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "q",
             "in": "query",
@@ -62564,6 +62914,33 @@
           }
         }
       },
+      "KbBook": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "KbBookRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "KbChange": {
         "required": [
           "kind",
@@ -62742,6 +63119,81 @@
           "since": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "KbFolder": {
+        "required": [
+          "id",
+          "bookId",
+          "parentId",
+          "name",
+          "color",
+          "isDefault",
+          "path"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "KbFolderRequest": {
+        "required": [
+          "name",
+          "color",
+          "bookId",
+          "parentId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bookId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -63058,6 +63510,51 @@
           }
         }
       },
+      "KbNavigation": {
+        "required": [
+          "settings",
+          "defaultBookId",
+          "books",
+          "folders"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/KbNavigationSettings"
+          },
+          "defaultBookId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KbBook"
+            }
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KbFolder"
+            }
+          }
+        }
+      },
+      "KbNavigationSettings": {
+        "required": [
+          "booksEnabled",
+          "foldersEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "booksEnabled": {
+            "type": "boolean"
+          },
+          "foldersEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "KbPageDetail": {
         "required": [
           "id",
@@ -63083,7 +63580,9 @@
           "editing",
           "aiTags",
           "writtenWithAi",
-          "reactions"
+          "reactions",
+          "folderId",
+          "folderPath"
         ],
         "type": "object",
         "properties": {
@@ -63199,6 +63698,13 @@
           "reactions": {
             "$ref": "#/components/schemas/KbReactions"
           },
+          "folderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "folderPath": {
+            "type": "string"
+          },
           "source": {
             "oneOf": [
               {
@@ -63231,7 +63737,9 @@
           "recentViews",
           "edits",
           "recentEdits",
-          "writtenWithAi"
+          "writtenWithAi",
+          "folderId",
+          "folderPath"
         ],
         "type": "object",
         "properties": {
@@ -63319,6 +63827,13 @@
           "writtenWithAi": {
             "type": "boolean"
           },
+          "folderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "folderPath": {
+            "type": "string"
+          },
           "likes": {
             "type": "integer",
             "format": "int32",
@@ -63344,6 +63859,23 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "KbPageMove": {
+        "required": [
+          "folderId",
+          "expectedFolderId"
+        ],
+        "type": "object",
+        "properties": {
+          "folderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedFolderId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -63373,6 +63905,13 @@
       "KbPageRequest": {
         "type": "object",
         "properties": {
+          "folderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "title": {
             "type": "string"
           },
@@ -99503,6 +100042,9 @@
     },
     {
       "name": "Hosts"
+    },
+    {
+      "name": "KbNavigation"
     },
     {
       "name": "KeyValues"
