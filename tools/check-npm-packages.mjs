@@ -87,6 +87,8 @@ const youngAllowed = new Map([
   ['tldts@7.4.22', inLockBeforeTheRule],
   ['vite@8.3.8', inLockBeforeTheRule],
   ['vue-router@5.5.0', inLockBeforeTheRule],
+  // Dependabot's PR #29, merged 2026-12-04: dev only (via ESLint), signatures and provenance checked; a week old on 2026-12-06: remove then
+  ['cross-spawn@7.1.2', 'Dependabot PR #29, dev only via ESLint, merged before the week was up'],
 ])
 
 const args = process.argv.slice(2)

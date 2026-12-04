@@ -317,7 +317,7 @@ if [[ "$WIREGUARD" != "0" ]]; then
     -v "${KEYS_VOLUME}:/var/lib/pnmtd/keys:ro" \
     "$IMAGE" wireguard gateway >/dev/null
   for _ in $(seq 1 60); do
-    if "$ENGINE" logs "$WG_NAME" 2>&1 | grep -q "Synced "; then break; fi
+    if grep -q "Synced " <<<"$("$ENGINE" logs "$WG_NAME" 2>&1)"; then break; fi
     if [[ -z "$("$ENGINE" ps -q --filter "name=^${WG_NAME}$")" ]]; then
       "$ENGINE" logs --tail 30 "$WG_NAME" >&2 || true
       die "${WG_NAME} exited during startup: the WireGuard kernel module, NET_ADMIN?"
