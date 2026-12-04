@@ -38,7 +38,9 @@ public sealed class KbPageList(PnmtdDbContext db, LocationTree tree)
             .ThrowIfInvalid();
         var all = period == "all";
         var pages = db.KbPages.AsNoTracking();
-        if (string.IsNullOrWhiteSpace(query.Q) && (query.FolderId.HasValue || query.BookId.HasValue))
+        // A search looks in every book and folder; a query without words or tags (e.g. "!!!") is no search and keeps the scope.
+        var searching = q is not null || parsed.Tags.Count > 0;
+        if (!searching && (query.FolderId.HasValue || query.BookId.HasValue))
         {
             var settings = await db.KbNavigationSettings.AsNoTracking().SingleAsync(ct);
             if (settings.FoldersEnabled && query.FolderId is { } folder)

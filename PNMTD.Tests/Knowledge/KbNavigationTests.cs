@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
+using PNMTD.Audit;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Models.Db;
 
@@ -45,11 +47,26 @@ public sealed class KbNavigationTests
             Assert.AreEqual(page.Id, (await List($"{other}&q={word}")).Items.Single().Id);
             Assert.AreEqual(page.Id, (await List($"{other}&q=%23{word}&sort=relevance")).Items.Single().Id);
             Assert.AreEqual(0, (await List($"{other}&q={word}&status=Draft")).TotalCount);
+            // A query without words or tags is no search: the scope stays (it used to list every page).
+            Assert.AreEqual(0, (await List($"{other}&q=!!!&tags={word}")).TotalCount);
+            Assert.AreEqual(page.Id, (await List($"bookId={bookId}&folderId={childId}&q=!!!")).Items.Single().Id);
             var url = $"{kb}/pages/{page.Id}/folder";
             var move = new KbPageMove(folderId, childId);
             Assert.AreEqual(HttpStatusCode.Forbidden, (await reader.PutJsonAsync(url, move)).StatusCode);
             (await editor.PutJsonAsync(url, move)).EnsureSuccessStatusCode();
             (await editor.PutJsonAsync(url, move)).EnsureSuccessStatusCode();
+            await using (var db = app.NewDb())
+            {
+                // The audit names the folders by their paths; a retry to the same folder says so instead of "X → X".
+                var moves = await db.AuditLog.Where(l => l.EventType == AuditEvents.KbPageMoved && l.TargetId == page.Id.ToString()
+                        && l.Outcome == AuditOutcome.Succeeded)
+                    .OrderBy(l => l.CreatedAt).Select(l => l.Detail).ToListAsync();
+                CollectionAssert.AreEqual(new[]
+                {
+                    $"KB-{page.Number} moved from Handbook / On call / Night shift to Handbook / On call",
+                    $"KB-{page.Number} is already in Handbook / On call",
+                }, moves);
+            }
             Assert.AreEqual(HttpStatusCode.Conflict, (await editor.PutJsonAsync(url, move with { FolderId = bookDefault.Id })).StatusCode);
             var competing = await Task.WhenAll(editor.PutJsonAsync(url, new KbPageMove(childId, folderId)),
                 editor.PutJsonAsync(url, new KbPageMove(bookDefault.Id, folderId)));
@@ -58,6 +75,14 @@ public sealed class KbNavigationTests
             var current = await (await reader.GetAsync($"{kb}/pages/{page.Number}")).ReadAsync<KbPageDetail>();
             (await editor.PutJsonAsync(url, new KbPageMove(childId, current.FolderId))).EnsureSuccessStatusCode();
             (await admin.PutJsonAsync($"{kb}/folders/{folderId}", root with { BookId = original.DefaultBookId })).EnsureSuccessStatusCode();
+            await using (var db = app.NewDb())
+            {
+                // The subfolder that followed its root to the other book is in the same audit entry: two BookId changes.
+                var log = (await db.AuditLog.Where(l => l.EventType == AuditEvents.KbNavigationChanged && l.Outcome == AuditOutcome.Succeeded)
+                    .OrderByDescending(l => l.CreatedAt).Take(50).ToListAsync()).First(l => l.Changes?.Contains(bookId.ToString()) == true);
+                var changes = System.Text.Json.JsonSerializer.Deserialize<List<AuditChange>>(log.Changes!, AuditLog.Json)!;
+                Assert.AreEqual(2, changes.Count(c => c.Field == "BookId"), log.Changes);
+            }
             var moved = (await List($"bookId={original.DefaultBookId}&tags={word}")).Items.Single();
             Assert.AreEqual(page.Id, moved.Id);
             Assert.AreEqual(childId, moved.FolderId);

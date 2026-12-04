@@ -131,8 +131,13 @@ async function movePage(destination: string) {
   await done(() => kbApi.move(p.id, p.folderId, destination), { success: 'Page moved' })
   await queryClient.invalidateQueries({ queryKey: kbKeys.all })
 }
+// Back to the list the article was opened from, with its scope and filters: the Articles button and the crumbs.
+const listLocation = computed(() => ({
+  name: 'kb',
+  query: { ...route.query, book: scopedBook.value, folder: scopedFolder.value },
+}))
 function backToList() {
-  void router.push({ name: 'kb', query: { ...route.query, book: scopedBook.value, folder: scopedFolder.value } })
+  void router.push(listLocation.value)
 }
 
 const state = computed<KbListState>(() => fromQuery(route.query))
@@ -544,7 +549,9 @@ function newPage() {
             @page="(e) => update({ page: e.page + 1 }, true)"
           />
         </div>
-        <div v-if="reading" ref="articlePane" class="article-pane"><KbPageView class="article" /></div>
+        <div v-if="reading" ref="articlePane" class="article-pane">
+          <KbPageView class="article" :list-to="listLocation" />
+        </div>
         <TagBrowser v-else :selected="state.tags" class="side" @toggle="(t) => update(toggleTag(state, t))" />
       </div>
     </div>

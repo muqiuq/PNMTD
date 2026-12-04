@@ -91,8 +91,10 @@ public sealed class KbNavigationService(PnmtdDbContext db)
                 await db.KbFolders.AnyAsync(f => f.ParentId == folder.Id, ct))
                 throw ApiException.Invalid("parentId", "Choose a root folder in the destination book. The maximum depth is two folders.");
         }
+        // The subfolders follow their root to the other book, loaded so the audit records each of them (bulk writes bypass it).
         if (id.HasValue && folder.BookId != request.BookId)
-            await db.KbFolders.Where(f => f.ParentId == folder.Id).ExecuteUpdateAsync(p => p.SetProperty(f => f.BookId, request.BookId), ct);
+            foreach (var child in await db.KbFolders.Where(f => f.ParentId == folder.Id).ToListAsync(ct))
+                child.BookId = request.BookId;
         if (!id.HasValue) db.KbFolders.Add(folder);
         folder.Name = name;
         folder.Color = color;
@@ -124,7 +126,10 @@ public sealed class KbNavigationService(PnmtdDbContext db)
         if (page.FolderId != destination && page.FolderId != request.ExpectedFolderId)
             throw ApiException.Conflict(ApiErrorCodes.EditConflict, "The page has already moved. Check its current folder.");
         AuditLog.Target(AuditTarget.Of(AuditTargets.KbPage, page.Id, $"KB-{page.Number}"));
-        AuditLog.Summary($"KB-{page.Number} folder: {page.FolderId} → {destination}");
+        var paths = await Folders(db).Where(f => f.Id == page.FolderId || f.Id == destination).ToDictionaryAsync(f => f.Id, f => f.Path, ct);
+        AuditLog.Summary(page.FolderId == destination
+            ? $"KB-{page.Number} is already in {paths[destination]}"
+            : $"KB-{page.Number} moved from {paths[page.FolderId]} to {paths[destination]}");
         page.FolderId = destination;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

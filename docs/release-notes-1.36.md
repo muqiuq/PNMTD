@@ -29,9 +29,20 @@
 - **The search field takes the whole first line,** with the order and the filters below it.
 - **The recent changes start folded** on every visit; open them for that visit with a click.
 
+## 1.36.1
+
+- **Knowledge base in the crumbs goes back to the list you came from.** Beside the list (folders or books on), it keeps the
+  book, the folder and the filters, as *Articles* does on a phone.
+- **A page dropped on its own folder** no longer counts as a move.
+- **The audit shows folder paths for moved pages,** e.g. *KB-12 moved from Handbook / On call to Handbook / General*, and a
+  repeated move says the page is already there. **A folder moved to another book** lists its subfolders in the same entry.
+- **A search without words or tags** (only punctuation, for example) no longer lists every page of every book: the list keeps
+  its book and folder.
+- **Updating from 1.36.0** requires only `./update.sh --tag v1.36.1` in the `deploy/` folder.
+
 ## Updating from 1.35
 
-In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.36.0`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.36.1`. It takes a backup first.
 
 - **One migration:** the settings, the books and the folders, with the default book and its first folder, and a folder on every
   page. **Every existing page goes into that first folder,** and both switches are off: nothing changes until you turn one on.

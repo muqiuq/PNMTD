@@ -78,8 +78,10 @@ const bookName = (id: string) => props.navigation.books.find((b) => b.id === id)
 
 const draggedFolder = ref<KbFolder | null>(null)
 const dropTarget = ref<string | null>(null)
+const defaultFolder = (bookId: string) => props.navigation.folders.find((f) => f.bookId === bookId && f.isDefault)?.id
 function allowDrop(bookId: string, target?: KbFolder) {
-  if (props.draggedPage) return true
+  // A page dropped where it already is would only send a move that changes nothing.
+  if (props.draggedPage) return (target?.id ?? defaultFolder(bookId)) !== props.draggedPage.folderId
   const f = draggedFolder.value
   return (
     !!f &&
@@ -97,7 +99,7 @@ async function drop(bookId: string, target?: KbFolder) {
   dropTarget.value = null
   if (!allowDrop(bookId, target)) return
   if (props.draggedPage) {
-    const id = target?.id ?? props.navigation.folders.find((f) => f.bookId === bookId && f.isDefault)?.id
+    const id = target?.id ?? defaultFolder(bookId)
     if (id) emit('movePage', id)
   } else if (draggedFolder.value) {
     const f = draggedFolder.value

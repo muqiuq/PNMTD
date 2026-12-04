@@ -7,7 +7,7 @@ import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { ApiError } from '@/api/client'
 import {
   kbAiWrittenIcon,
@@ -49,6 +49,8 @@ import ChecklistsPanel from '@/views/checklists/ChecklistsPanel.vue'
  * §7), attachments, and what PNMT knows. Users edit, archive and restore it,
  * mark it sensitive, run AI tags, set its status and links; an Admin deletes it once archived. Opening it counts a view.
  */
+/** Where "Knowledge base" in the crumbs goes: beside the list (folders or books on), back to that list with its scope. */
+const props = defineProps<{ listTo?: RouteLocationRaw }>()
 const route = useRoute()
 const router = useRouter()
 const session = useSession()
@@ -351,7 +353,7 @@ const more = computed(() => {
     <template v-else>
       <PageHeader
         :title="page.title"
-        :crumbs="[{ label: 'Knowledge base', to: { name: 'kb' } }, { label: kbNumber(page.number) }]"
+        :crumbs="[{ label: 'Knowledge base', to: props.listTo ?? { name: 'kb' } }, { label: kbNumber(page.number) }]"
       >
         <template #status>
           <Tag
