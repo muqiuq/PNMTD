@@ -19,6 +19,7 @@ import TicketList from './elements/TicketList.vue'
 import UplinkElement from './elements/UplinkElement.vue'
 import ZabbixCount from './elements/ZabbixCount.vue'
 import ZabbixHistory from './elements/ZabbixHistory.vue'
+import ZabbixOpen from './elements/ZabbixOpen.vue'
 import { typeNames } from './names'
 import type { BoardTime } from './time'
 import type { BoardElement, BoardElementData, BoardElementType } from './types'
@@ -58,6 +59,7 @@ const components: Record<BoardElementType, Component> = {
   SensorMessage,
   Image: ImageElement,
   ChecklistsToday,
+  ZabbixOpen,
 }
 
 /** A title of its own, else the type's; a sensor's message is titled by its sensor (docs/board-messages-plan.md §9.3). */

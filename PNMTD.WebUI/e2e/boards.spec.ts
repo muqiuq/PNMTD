@@ -63,6 +63,21 @@ test('a board built on its page, shown at its URL, and refused outside its netwo
   await page.getByRole('button', { name: 'Layout' }).click()
   await expect(page.locator('[data-test="element-Note"]')).toBeVisible()
 
+  // Open Zabbix problems in column 1 (docs/zabbix-open-problems-plan.md §8): Average and Warning switched off in its chips; the fake
+  // Zabbix's open Disaster first, then its High, in the preview.
+  await page.locator('[data-test="add-element-0"]').click()
+  await page.locator('[data-test="add-ZabbixOpen"]').click()
+  await page.locator('[data-test="severity-Average"]').click()
+  await page.locator('[data-test="severity-Warning"]').click()
+  await expect(page.locator('[data-test^="severity-"][data-chosen="true"]')).toHaveCount(2)
+  const open = preview.getByRole('region', { name: 'Open Zabbix problems', exact: true })
+  await expect(open.locator('li').first()).toHaveAttribute('data-sev', 'Disaster')
+  await expect(open.locator('li[data-sev="Disaster"]').first()).toHaveAttribute('data-blink', /^(on|off)$/)
+  await expect(open.locator('li[data-sev="High"]').first()).toBeVisible()
+  await expect(open.locator('li[data-sev="Average"]')).toHaveCount(0)
+  await shot(page, 'boards-zabbix-open')
+  await page.getByRole('button', { name: 'Layout' }).click()
+
   // The theme, from the tiles: the preview changes at once.
   await page.getByRole('link', { name: 'Look' }).click()
   await page.locator('[data-test="change-theme"]').click()
@@ -122,6 +137,7 @@ test('a board built on its page, shown at its URL, and refused outside its netwo
     await screen.goto(nocUrl)
     await expect(screen.locator(`.board[data-board-theme="${theme}"]`)).toBeVisible()
     await expect(screen.locator('.board-bar')).not.toHaveAttribute('data-colour', 'Grey', { timeout: 15_000 })
+    await expect(screen.locator('[data-type="ZabbixOpen"] li.board-open-row').first()).toBeVisible()
     await screen.waitForTimeout(500)
     await shot(screen, `board-theme-${theme}`)
   }

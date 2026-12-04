@@ -517,7 +517,7 @@ Monitoring dashboards for a wall.
 - **1 to 4 columns of elements,** for example:
   - failing sensors and hosts;
   - Redmine's overview, the newest tickets, and the tickets received and solved today;
-  - Zabbix's problems and their history;
+  - Zabbix's problems and their history, and the open problems of chosen severities, worst first, with Disaster blinking;
   - the lounge, a clock, a note, who is on duty, today's checklists, expiring certificates;
   - a sensor's last message as large as fits;
   - an uploaded image or animated GIF.
@@ -527,7 +527,7 @@ Monitoring dashboards for a wall.
   *Admin → Debug* or from Cookie.
 
 More: [deploy/README.md](../deploy/README.md#boards) · [docs/boards-plan.md](boards-plan.md) ·
-[docs/board-messages-plan.md](board-messages-plan.md)
+[docs/board-messages-plan.md](board-messages-plan.md) · [docs/zabbix-open-problems-plan.md](zabbix-open-problems-plan.md)
 
 ---
 

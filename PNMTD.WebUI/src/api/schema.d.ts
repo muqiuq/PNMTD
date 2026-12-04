@@ -32790,9 +32790,14 @@ export interface components {
             alt?: null | string;
             checklistIds?: null | string[];
             assignmentIds?: null | string[];
+            severities?: null | components["schemas"]["ZabbixSeverity"][];
+            /** @default false */
+            hideAcknowledged: boolean;
+            /** @default true */
+            blink: boolean;
         };
         /** @enum {unknown} */
-        BoardElementType: "RedmineOverview" | "RedmineNewest" | "RedmineReceived" | "RedmineSolved" | "ZabbixCount" | "ZabbixHistory" | "Lounge" | "SensorSummary" | "FailingSensors" | "StatusTiles" | "HostBars" | "RecentChanges" | "Uplink" | "Clock" | "Note" | "OnDuty" | "Certificates" | "SensorMessage" | "Image" | "ChecklistsToday";
+        BoardElementType: "RedmineOverview" | "RedmineNewest" | "RedmineReceived" | "RedmineSolved" | "ZabbixCount" | "ZabbixHistory" | "Lounge" | "SensorSummary" | "FailingSensors" | "StatusTiles" | "HostBars" | "RecentChanges" | "Uplink" | "Clock" | "Note" | "OnDuty" | "Certificates" | "SensorMessage" | "Image" | "ChecklistsToday" | "ZabbixOpen";
         BoardHeader: {
             showTitle: boolean;
             title: null | string;
@@ -33030,6 +33035,8 @@ export interface components {
             resolved: null | string;
             /** Format: date-time */
             resolvedFrom: null | string;
+            /** @default false */
+            acknowledged: boolean;
         };
         BoardProjectOption: {
             /** Format: int32 */

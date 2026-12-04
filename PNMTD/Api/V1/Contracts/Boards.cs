@@ -13,7 +13,8 @@ namespace PNMTD.Api.V1.Contracts;
 
 /// <summary>
 /// An element's type (§7.1), in the catalog's groups: Redmine, Zabbix, the lounge, PNMT's monitoring, general. Stored by name: the
-/// types of docs/board-messages-plan.md §9 come at the end, then <i>Checklists today</i> (docs/checklists-plan.md §8.4).
+/// types of docs/board-messages-plan.md §9 come at the end, then <i>Checklists today</i> (docs/checklists-plan.md §8.4), then <i>Open
+/// Zabbix problems</i> (docs/zabbix-open-problems-plan.md).
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<BoardElementType>))]
 public enum BoardElementType
@@ -25,6 +26,7 @@ public enum BoardElementType
     Clock, Note, OnDuty, Certificates,
     SensorMessage, Image,
     ChecklistsToday,
+    ZabbixOpen,
 }
 
 /// <summary>What a status bar's rule counts (§8.2).</summary>
@@ -204,7 +206,10 @@ public sealed record BoardElementSettings(
     string? Caption = null,
     string? Alt = null,
     IReadOnlyList<Guid>? ChecklistIds = null,
-    IReadOnlyList<Guid>? AssignmentIds = null);
+    IReadOnlyList<Guid>? AssignmentIds = null,
+    IReadOnlyList<ZabbixSeverity>? Severities = null,
+    bool HideAcknowledged = false,
+    bool Blink = true);
 
 /// <summary>A status tile's host or sensor (§7.1).</summary>
 public sealed record BoardTarget(BoardTargetKind Kind, Guid Id);
@@ -426,10 +431,11 @@ public sealed record BoardZabbix(int Total, IReadOnlyList<BoardSeverityCount> Se
 
 /// <summary>
 /// A Zabbix problem in the history (§7.5): open, or resolved at <see cref="Resolved"/>; an estimate between <see cref="ResolvedFrom"/> and
-/// <see cref="Resolved"/> when its recovery wasn't seen.
+/// <see cref="Resolved"/> when its recovery wasn't seen. <see cref="Acknowledged"/>: only <i>Open Zabbix problems</i> sets it
+/// (docs/zabbix-open-problems-plan.md §4.4).
 /// </summary>
 public sealed record BoardProblem(string EventId, ZabbixSeverity Severity, string Host, string Name, DateTime Started, DateTime? Resolved,
-    DateTime? ResolvedFrom);
+    DateTime? ResolvedFrom, bool Acknowledged = false);
 
 /// <summary>A line of the lounge on a board (§7.6): never a refused or removed one, names as the board names people.</summary>
 public sealed record BoardLoungeLine(long Id, DateTime At, string From, string Kind, string? Author, string? AuthorColor, string? AuthorCode,

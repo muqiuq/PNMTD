@@ -1,3 +1,4 @@
+import type { ZabbixSeverity } from '@/shared/zabbix'
 import type { BoardColumn, BoardElement, BoardElementSettings, BoardElementType, BoardLayout } from './types'
 
 /**
@@ -65,8 +66,14 @@ export function blankSettings(): BoardElementSettings {
     alt: null,
     checklistIds: null,
     assignmentIds: null,
+    severities: null,
+    hideAcknowledged: false,
+    blink: true,
   }
 }
+
+/** <i>Open Zabbix problems</i>' severities when none are set (docs/zabbix-open-problems-plan.md §4.3), as the server's, worst first. */
+export const defaultOpenSeverities: ZabbixSeverity[] = ['Disaster', 'High', 'Average', 'Warning']
 
 /** 8 letters and digits, as the server checks them. */
 export function newId(): string {
@@ -79,6 +86,7 @@ export function newId(): string {
 export function newElement(type: BoardElementType): BoardElement {
   const settings = blankSettings()
   if (type === 'OnDuty') settings.deputies = 1
+  if (type === 'ZabbixOpen') settings.severities = [...defaultOpenSeverities]
   return { id: newId(), type, title: null, showTitle: true, height: null, settings }
 }
 

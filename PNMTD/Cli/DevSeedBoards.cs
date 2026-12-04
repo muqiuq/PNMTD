@@ -33,7 +33,10 @@ internal static class DevSeedBoards
             Columns =
             [
                 new BoardColumn(1, [E(BoardElementType.SensorSummary), E(BoardElementType.FailingSensors, 2), E(BoardElementType.Uplink)]),
-                new BoardColumn(1, [E(BoardElementType.ZabbixCount), E(BoardElementType.ZabbixHistory, 1)]),
+                // Open Zabbix problems with Disaster and High (docs/zabbix-open-problems-plan.md §7.2).
+                new BoardColumn(1, [E(BoardElementType.ZabbixCount),
+                    E(BoardElementType.ZabbixOpen, 1, new BoardElementSettings(Severities: [ZabbixSeverity.Disaster, ZabbixSeverity.High])),
+                    E(BoardElementType.ZabbixHistory, 1)]),
                 new BoardColumn(1, [E(BoardElementType.RedmineNewest, 1), E(BoardElementType.RedmineReceived, settings: new BoardElementSettings(Yesterday: true)),
                     E(BoardElementType.RedmineSolved, settings: new BoardElementSettings(Yesterday: true)), E(BoardElementType.Lounge, 1)]),
             ],

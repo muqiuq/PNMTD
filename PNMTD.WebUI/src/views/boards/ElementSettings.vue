@@ -11,6 +11,7 @@ import Textarea from 'primevue/textarea'
 import { computed, ref, watch } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { boardImageUrl, boardKeys, boardsApi, type BoardCatalog, type BoardTargetOption } from '@/api/boards'
+import { defaultOpenSeverities } from '@/boards/layout'
 import { typeNames } from '@/boards/names'
 import type {
   BoardDateLanguage,
@@ -25,6 +26,7 @@ import type {
 import { formatBytes } from '@/format/bytes'
 import { severityOptions } from '@/shared/zabbix'
 import { boardImageTypes, uploadBoardImage } from './boardImageUpload'
+import SeverityChips from './SeverityChips.vue'
 import { clockTimeFormats, dateFormats } from './timeOptions'
 
 /**
@@ -43,6 +45,8 @@ const props = defineProps<{
   people?: BoardPeople | null
   /** The board's id: an image is uploaded for it (docs/board-messages-plan.md §9.4). */
   boardId?: string | null
+  /** The board's Motion: without it, Open Zabbix problems doesn't blink (docs/zabbix-open-problems-plan.md §5.2). */
+  motion?: boolean | null
 }>()
 const emit = defineEmits<{ change: [element: BoardElement]; move: [column: number]; remove: []; close: [] }>()
 
@@ -524,8 +528,17 @@ const setZone = (i: number, key: 'zone' | 'label', value: string) =>
       </template>
 
       <!-- Zabbix -->
-      <template v-if="has('ZabbixCount', 'ZabbixHistory')">
-        <div class="field">
+      <template v-if="has('ZabbixCount', 'ZabbixHistory', 'ZabbixOpen')">
+        <div v-if="has('ZabbixOpen')" class="field">
+          <label>Severities</label>
+          <SeverityChips
+            :model-value="s.severities ?? defaultOpenSeverities"
+            label="Severities"
+            @update:model-value="(v) => set('severities', v)"
+          />
+          <small class="field-hint">Worst first; Disaster problems blink.</small>
+        </div>
+        <div v-else class="field">
           <label>From the severity</label>
           <Select
             :model-value="s.severity ?? 'Warning'"
@@ -547,9 +560,24 @@ const setZone = (i: number, key: 'zone' | 'label', value: string) =>
           />
         </div>
         <label class="check"
-          ><Checkbox :model-value="s.suppressed" binary @update:model-value="(v) => set('suppressed', v)" /> Count
-          suppressed problems (maintenance)</label
+          ><Checkbox :model-value="s.suppressed" binary @update:model-value="(v) => set('suppressed', v)" />
+          {{ has('ZabbixOpen') ? 'Show' : 'Count' }} suppressed problems (maintenance)</label
         >
+      </template>
+      <template v-if="has('ZabbixOpen')">
+        <label class="check"
+          ><Checkbox :model-value="s.hideAcknowledged" binary @update:model-value="(v) => set('hideAcknowledged', v)" />
+          Hide acknowledged problems</label
+        >
+        <div class="field">
+          <label class="check"
+            ><Checkbox :model-value="s.blink" binary @update:model-value="(v) => set('blink', v)" /> Blink Disaster
+            problems</label
+          >
+          <small v-if="s.blink && motion === false" class="field-hint" data-test="blink-motion-hint"
+            >Blinks only while the board's Motion is on (Look).</small
+          >
+        </div>
       </template>
       <div v-if="has('ZabbixHistory')" class="field">
         <label>Resolved within (hours)</label>
@@ -934,6 +962,7 @@ const setZone = (i: number, key: 'zone' | 'label', value: string) =>
             'RedmineOverview',
             'RedmineNewest',
             'ZabbixHistory',
+            'ZabbixOpen',
             'Lounge',
             'Certificates',
             'ChecklistsToday',

@@ -65,6 +65,7 @@ function drop(event: DragEvent, column: number, index: number) {
     :column="current.column"
     :date-language="layout.look.dateLanguage ?? 'Browser'"
     :people="layout.look.people"
+    :motion="layout.look.motion"
     :board-id="boardId"
     :locked="manage ? lockOf(current.element) : 'Boards: View only.'"
     @change="(e) => (layout = replace(layout, e))"

@@ -53,6 +53,9 @@ public static partial class BoardLayouts
             (Area.Zabbix, Level.View), "zabbix"),
         new(BoardElementType.ZabbixHistory, "Zabbix", "Latest Zabbix problems", "Newest first: the open ones and those resolved lately", "pi pi-history",
             (Area.Zabbix, Level.View), "zabbix"),
+        // docs/zabbix-open-problems-plan.md.
+        new(BoardElementType.ZabbixOpen, "Zabbix", "Open Zabbix problems", "Only the open problems, worst first; Disaster blinks", "pi pi-exclamation-circle",
+            (Area.Zabbix, Level.View), "zabbix"),
         new(BoardElementType.Lounge, "Lounge", "The lounge", "The lounge's chat, read-only. Anyone who opens the board reads it.", "pi pi-comments", null, null),
         new(BoardElementType.SensorSummary, "Monitoring", "Sensor summary", "How many sensors are OK, failing, without data", "pi pi-chart-pie",
             (Area.Monitoring, Level.View), null),
@@ -321,6 +324,13 @@ public static partial class BoardLayouts
                 return new BoardElementSettings(Rows: Rows(1, 50, 15), Severity: Severity(s.Severity, ZabbixSeverity.Warning),
                     Groups: Groups(s.Groups, $"{path}.groups", v), Suppressed: s.Suppressed,
                     WindowHours: Range(s.WindowHours, 1, 72, 24, $"{path}.windowHours", v));
+            case BoardElementType.ZabbixOpen:
+                // docs/zabbix-open-problems-plan.md §4.3: any set of the six, worst first; none given is the default four, an empty one refused.
+                var severities = s.Severities is null ? DefaultOpenSeverities
+                    : s.Severities.Where(Enum.IsDefined).Distinct().OrderByDescending(x => x).ToList();
+                v.Check(severities.Count > 0, $"{path}.severities", "At least one severity.");
+                return new BoardElementSettings(Rows: Rows(1, 50, 20), Groups: Groups(s.Groups, $"{path}.groups", v), Suppressed: s.Suppressed,
+                    Severities: severities.Count > 0 ? severities : DefaultOpenSeverities, HideAcknowledged: s.HideAcknowledged, Blink: s.Blink);
             case BoardElementType.Lounge:
                 return new BoardElementSettings(Rows: Rows(5, 50, 15), Comments: s.Comments);
             case BoardElementType.SensorSummary:
@@ -400,6 +410,13 @@ public static partial class BoardLayouts
                 return new BoardElementSettings();
         }
     }
+
+    /// <summary>
+    /// <i>Open Zabbix problems</i>' severities by default (docs/zabbix-open-problems-plan.md §4.3): from Warning up, as <i>Zabbix
+    /// problems</i> shows by default, worst first.
+    /// </summary>
+    public static readonly IReadOnlyList<ZabbixSeverity> DefaultOpenSeverities =
+        [ZabbixSeverity.Disaster, ZabbixSeverity.High, ZabbixSeverity.Average, ZabbixSeverity.Warning];
 
     private static ZabbixSeverity Severity(ZabbixSeverity? value, ZabbixSeverity fallback) => value is { } x && Enum.IsDefined(x) ? x : fallback;
 

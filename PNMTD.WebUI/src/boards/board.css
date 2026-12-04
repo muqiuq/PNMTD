@@ -453,6 +453,54 @@
   background: var(--board-sev-0);
 }
 
+/*
+ * Open Zabbix problems (docs/zabbix-open-problems-plan.md §4.4, §5): a bar on the left for Disaster and High; a Disaster row filled in its
+ * colour, with the element's text in the "off" phase of its blink. The bar and the tag never blink, so the row never seems to vanish.
+ */
+.board-open-row {
+  padding-left: 0.6em;
+  padding-right: 0.3em;
+  border-radius: 0.2em;
+}
+
+.board-open-row[data-sev='High'] {
+  box-shadow: inset 0.35em 0 0 var(--board-sev-4);
+}
+
+.board-open-row[data-sev='Disaster'] {
+  box-shadow: inset 0.35em 0 0 var(--board-sev-5);
+  background: var(--board-sev-5);
+  color: var(--board-sev-on);
+}
+
+.board-open-row[data-sev='Disaster'] .board-sev {
+  box-shadow: 0 0 0 1px var(--board-sev-on);
+}
+
+.board-open-row[data-sev='Disaster'] .board-muted,
+.board-open-row[data-sev='Disaster'] .board-open-ack {
+  color: inherit;
+}
+
+.board-open-row[data-blink='off'] {
+  background: transparent;
+  color: inherit;
+}
+
+.board-open-row[data-blink='off'] .board-sev {
+  box-shadow: none;
+}
+
+.board-open-row[data-blink='off'] .board-muted {
+  color: var(--board-muted);
+}
+
+.board-open-ack {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--board-ok);
+}
+
 .board-tiles {
   display: grid;
   gap: 0.4em;

@@ -13,6 +13,7 @@ using PNMTD.Lib.Helper;
 using PNMTD.Lib.Models.Enum;
 using PNMTD.Tests.Api.V1;
 using PNMTD.Tests.Connectors;
+using PNMTD.Zabbix;
 
 namespace PNMTD.Tests.Boards;
 
@@ -498,5 +499,73 @@ public sealed class BoardsTests
         // A note doesn't read a clock's formats: dropped on save.
         var note = BoardLayouts.Normalize(BoardElementType.Note, new BoardElementSettings(TimeFormat: BoardTimeFormat.Hours12, WeekNumber: true));
         Assert.AreEqual((null, null), (note.TimeFormat, note.WeekNumber));
+    }
+
+    [TestMethod]
+    public void OpenZabbixProblemsKeepANonEmptySetOfSeveritiesWorstFirst()
+    {
+        // docs/zabbix-open-problems-plan.md §4.3, §8: the default four, any set stored worst first, an empty one refused.
+        var fresh = BoardLayouts.NewElement(BoardElementType.ZabbixOpen).Settings;
+        CollectionAssert.AreEqual(new[] { ZabbixSeverity.Disaster, ZabbixSeverity.High, ZabbixSeverity.Average, ZabbixSeverity.Warning },
+            fresh.Severities!.ToArray());
+        Assert.AreEqual((20, true, false, false), (fresh.Rows, fresh.Blink, fresh.HideAcknowledged, fresh.Suppressed));
+        Assert.AreEqual((Area.Zabbix, Level.View), BoardLayouts.Of(BoardElementType.ZabbixOpen).Right);
+        Assert.AreEqual("zabbix", BoardLayouts.Of(BoardElementType.ZabbixOpen).Needs);
+
+        var chosen = BoardLayouts.Normalize(BoardElementType.ZabbixOpen, new BoardElementSettings(
+            Severities: [ZabbixSeverity.Information, ZabbixSeverity.Disaster, (ZabbixSeverity)42, ZabbixSeverity.Information], HideAcknowledged: true,
+            Blink: false, Severity: ZabbixSeverity.High, Text: "dropped"));
+        CollectionAssert.AreEqual(new[] { ZabbixSeverity.Disaster, ZabbixSeverity.Information }, chosen.Severities!.ToArray());
+        Assert.AreEqual((true, false, null, null), (chosen.HideAcknowledged, chosen.Blink, chosen.Severity, chosen.Text));
+
+        string[] Errors(BoardElementSettings settings)
+        {
+            var v = new global::PNMTD.Api.ApiValidator();
+            var element = BoardLayouts.NewElement(BoardElementType.ZabbixOpen) with { Settings = settings };
+            BoardLayouts.Validate(BoardLayouts.New(1, false, false) with { Columns = [new BoardColumn(1, [element])] }, v);
+            try
+            {
+                v.ThrowIfInvalid();
+                return [];
+            }
+            catch (global::PNMTD.Api.ApiException e)
+            {
+                return [.. e.Errors!.Keys];
+            }
+        }
+        CollectionAssert.AreEqual(new[] { "layout.columns[0].elements[0].settings.severities" }, Errors(new BoardElementSettings(Severities: [])));
+        CollectionAssert.AreEqual(new[] { "layout.columns[0].elements[0].settings.severities" },
+            Errors(new BoardElementSettings(Severities: [(ZabbixSeverity)42])), "nothing known is nothing");
+        CollectionAssert.AreEqual(new[] { "layout.columns[0].elements[0].settings.rows" }, Errors(new BoardElementSettings(Rows: 51)));
+        CollectionAssert.AreEqual(new[] { "layout.columns[0].elements[0].settings.rows" }, Errors(new BoardElementSettings(Rows: 0)));
+        Assert.AreEqual(0, Errors(new BoardElementSettings()).Length, "none given is the default four");
+
+        // Another type drops them; a layout saved without "blink" (or by an MCP call without it) blinks.
+        var clock = BoardLayouts.Normalize(BoardElementType.Clock, new BoardElementSettings(Severities: [ZabbixSeverity.Disaster], HideAcknowledged: true));
+        Assert.AreEqual((null, false), (clock.Severities, clock.HideAcknowledged));
+        const string saved = """
+            {"schemaVersion":1,"refreshSeconds":30,"look":{"theme":"dark","fit":true,"textScale":100,"motion":true,"people":"Names"},
+             "header":{"showTitle":true,"title":null,"clock":true,"date":true,"seconds":false},
+             "bar":{"show":true,"position":"Top","size":"Medium","greenText":null,"flash":true,"rules":[]},
+             "columns":[{"width":1,"elements":[{"id":"abcd1234","type":"ZabbixOpen","title":null,"showTitle":true,"height":null,
+               "settings":{"severities":["High","Disaster"]}}]}]}
+            """;
+        var read = BoardLayouts.Elements(BoardLayouts.Validate(BoardLayouts.Read(saved), new global::PNMTD.Api.ApiValidator())).Single().Settings;
+        Assert.IsTrue(read.Blink);
+        CollectionAssert.AreEqual(new[] { ZabbixSeverity.Disaster, ZabbixSeverity.High }, read.Severities!.ToArray());
+    }
+
+    [TestMethod]
+    public void OpenZabbixProblemsAreWorstFirstThenNewestFirst()
+    {
+        // docs/zabbix-open-problems-plan.md §4.2: severity, then the start (newest first), then the event id as a number.
+        var at = new DateTime(2026, 12, 4, 9, 0, 0, DateTimeKind.Utc);
+        ZabbixProblem P(string id, ZabbixSeverity severity, int minutes) =>
+            new(id, "t" + id, "p" + id, severity, at.AddMinutes(minutes), false, 0, false, null, [], []);
+        var ordered = BoardData.OpenOrder([
+            P("1", ZabbixSeverity.Warning, 50), P("2", ZabbixSeverity.Disaster, 0), P("3", ZabbixSeverity.High, 10), P("4", ZabbixSeverity.High, 40),
+            P("9", ZabbixSeverity.Disaster, 30), P("10", ZabbixSeverity.Disaster, 30), P("5", ZabbixSeverity.Average, 60),
+        ]).Select(p => p.EventId).ToArray();
+        CollectionAssert.AreEqual(new[] { "10", "9", "2", "4", "3", "5", "1" }, ordered);
     }
 }

@@ -77,6 +77,7 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
         BoardElementType.RedmineReceived or BoardElementType.RedmineSolved => RedmineNumber(e, read, ct),
         BoardElementType.ZabbixCount => ZabbixCount(e, ct),
         BoardElementType.ZabbixHistory => ZabbixHistory(e, ct),
+        BoardElementType.ZabbixOpen => ZabbixOpen(e, read, ct),
         BoardElementType.Lounge => Lounge(e, read, ct),
         BoardElementType.OnDuty => OnDuty(e, read, ct),
         BoardElementType.Certificates => Certificates(e, ct),
@@ -447,10 +448,11 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
     private static bool InGroups(IEnumerable<long> hostIds, IReadOnlyList<string>? groups, Dictionary<long, List<string>> hostGroups) =>
         groups is not { Count: > 0 } || hostIds.Any(h => hostGroups.GetValueOrDefault(h)?.Any(g => groups.Contains(g, StringComparer.OrdinalIgnoreCase)) == true);
 
-    private async Task<IReadOnlyList<ZabbixProblem>> ZabbixProblems(ZabbixSnapshot.State state, ZabbixSeverity min, IReadOnlyList<string>? groups,
-        bool suppressed, Reads read, CancellationToken ct)
+    /// <summary>The snapshot's problems of the severities <paramref name="shown"/> takes, without the suppressed ones unless asked, in the groups.</summary>
+    private async Task<IReadOnlyList<ZabbixProblem>> ZabbixProblems(ZabbixSnapshot.State state, Func<ZabbixSeverity, bool> shown,
+        IReadOnlyList<string>? groups, bool suppressed, Reads read, CancellationToken ct)
     {
-        var problems = state.Problems.Where(p => p.Severity >= min && (suppressed || !p.Suppressed)).ToList();
+        var problems = state.Problems.Where(p => shown(p.Severity) && (suppressed || !p.Suppressed)).ToList();
         if (groups is { Count: > 0 })
         {
             var hostGroups = await read.ZabbixGroupsAsync(ct);
@@ -467,7 +469,7 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
             return notOk!;
         }
         var min = e.Settings.Severity ?? ZabbixSeverity.Warning;
-        var problems = await ZabbixProblems(state, min, e.Settings.Groups, e.Settings.Suppressed, new Reads(this, BoardPeople.Names), ct);
+        var problems = await ZabbixProblems(state, s => s >= min, e.Settings.Groups, e.Settings.Suppressed, new Reads(this, BoardPeople.Names), ct);
         var severities = Enum.GetValues<ZabbixSeverity>().Where(s => s >= min).OrderByDescending(s => s)
             .Select(s => new BoardSeverityCount(s, problems.Count(p => p.Severity == s))).ToList();
         var stale = ZabbixStale(state);
@@ -502,6 +504,40 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
                 string.Join(", ", r.HostNames), r.Name, Clock.AsUtc(r.StartedAt), Utc(r.ResolvedAt), Utc(r.ResolvedFrom))).ToList(),
             More: Math.Max(0, rows.Count - take));
     }
+
+    /// <summary>
+    /// <i>Open Zabbix problems</i> (docs/zabbix-open-problems-plan.md §4): the snapshot's open problems of the chosen severities, worst
+    /// first, then the newest first within a severity, then by event id so that the order holds between polls. What the rows leave out is
+    /// always the least severe.
+    /// </summary>
+    private async Task<BoardElementData> ZabbixOpen(BoardElement e, Reads read, CancellationToken ct)
+    {
+        var (state, notOk) = await ZabbixFor(e, ct);
+        if (state is null)
+        {
+            return notOk!;
+        }
+        var s = e.Settings;
+        var chosen = (s.Severities ?? BoardLayouts.DefaultOpenSeverities).ToHashSet();
+        var problems = OpenOrder((await ZabbixProblems(state, chosen.Contains, s.Groups, s.Suppressed, read, ct))
+            .Where(p => !s.HideAcknowledged || !p.Acknowledged)).ToList();
+        var take = s.Rows ?? 20;
+        var stale = ZabbixStale(state);
+        return new BoardElementData(e.Id, e.Type, stale ? BoardDataState.Unavailable : BoardDataState.Ok,
+            stale ? state.Error ?? "Zabbix's problems are old: its poll hasn't answered lately." : null, state.AsOf,
+            Problems: problems.Take(take).Select(p => new BoardProblem(p.EventId, p.Severity,
+                string.Join(", ", p.Hosts.Select(h => string.IsNullOrWhiteSpace(h.Name) ? h.Host : h.Name)), p.Name, Clock.AsUtc(p.Since), null, null,
+                p.Acknowledged)).ToList(),
+            More: Math.Max(0, problems.Count - take));
+    }
+
+    /// <summary><i>Open Zabbix problems</i>' order (§4.2): worst first, newest first within a severity, then the higher event id.</summary>
+    internal static IEnumerable<ZabbixProblem> OpenOrder(IEnumerable<ZabbixProblem> problems) =>
+        problems.OrderByDescending(p => p.Severity).ThenByDescending(p => p.Since).ThenByDescending(p => EventOrder(p.EventId)).ThenByDescending(p => p.EventId);
+
+    /// <summary>Zabbix's event ids are numbers: compared as such, "10" comes after "9".</summary>
+    private static long EventOrder(string eventId) =>
+        long.TryParse(eventId, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
 
     // --- the lounge (§7.6) -------------------------------------------------------------------------------------------------------
 
@@ -677,7 +713,8 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
                 {
                     return new Measure(null, "Zabbix can't be read");
                 }
-                return new Measure((await ZabbixProblems(state, f.Severity ?? ZabbixSeverity.Information, f.Groups, f.Suppressed, read, ct)).Count, null);
+                var min = f.Severity ?? ZabbixSeverity.Information;
+                return new Measure((await ZabbixProblems(state, s => s >= min, f.Groups, f.Suppressed, read, ct)).Count, null);
             case BoardMetric.CertificatesExpiring:
                 var until = Clock.UtcNow.AddDays(f.Days ?? 30);
                 return new Measure(await (from c in db.CertificateSensors join v in db.CertificateVersions on c.CurrentVersionId equals v.Id

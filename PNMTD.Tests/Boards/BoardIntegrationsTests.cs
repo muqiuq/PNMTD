@@ -54,13 +54,19 @@ public sealed class BoardIntegrationsTests
         var received = E(BoardElementType.RedmineReceived, new BoardElementSettings(Yesterday: true, Yellow: 0));
         var count = E(BoardElementType.ZabbixCount, new BoardElementSettings(Severity: ZabbixSeverity.Information));
         var history = E(BoardElementType.ZabbixHistory, new BoardElementSettings(Severity: ZabbixSeverity.Information));
+        // Open Zabbix problems (docs/zabbix-open-problems-plan.md §8): a set of severities, the default four cut at one row, and all six.
+        var open = E(BoardElementType.ZabbixOpen, new BoardElementSettings(Severities: [ZabbixSeverity.Average, ZabbixSeverity.Disaster]));
+        var openRows = E(BoardElementType.ZabbixOpen, new BoardElementSettings(Rows: 1));
+        var openAll = E(BoardElementType.ZabbixOpen, new BoardElementSettings(Suppressed: true, HideAcknowledged: true,
+            Severities: Enum.GetValues<ZabbixSeverity>()));
+        var openHigh = E(BoardElementType.ZabbixOpen, new BoardElementSettings(Severities: [ZabbixSeverity.High]));
         var duty = E(BoardElementType.OnDuty);
         var certificates = E(BoardElementType.Certificates);
         var lounge = E(BoardElementType.Lounge);
         var layout = created.Layout with
         {
             Look = created.Layout.Look with { People = BoardPeople.Initials },
-            Columns = [new BoardColumn(1, [overview, newest, received, count, history, duty, certificates, lounge])],
+            Columns = [new BoardColumn(1, [overview, newest, received, count, history, duty, certificates, lounge, open, openRows, openAll, openHigh])],
             Bar = created.Layout.Bar with
             {
                 Rules =
@@ -99,6 +105,20 @@ public sealed class BoardIntegrationsTests
         Assert.AreEqual(shown.Max(p => p.Severity), Of(count).Zabbix!.Worst);
         Assert.IsTrue(Of(history).Problems!.Count > 0, "the poll that answered the count recorded them");
         Assert.IsTrue(Of(history).Problems!.All(p => p.Resolved is null || p.Resolved >= DateTime.UtcNow.AddHours(-25)));
+
+        // What the snapshot keeps of the fixture (the rest is hidden: disabled triggers, dependencies), all started in the same second:
+        // High 24 (acknowledged), Average 25, Warning 26 (suppressed). The order within a severity: BoardsTests.OpenZabbixProblemsAreWorstFirstThenNewestFirst.
+        CollectionAssert.AreEqual(new[] { "24:High", "25:Average", "26:Warning" },
+            shown.OrderBy(p => p.EventId).Select(p => $"{p.EventId}:{p.Severity}").ToArray(), "the fixture as these assertions read it");
+        Assert.AreEqual(BoardDataState.Ok, Of(open).State, Of(open).Message);
+        CollectionAssert.AreEqual(new[] { "25" }, Of(open).Problems!.Select(p => p.EventId).ToArray(), "Disaster and Average only");
+        Assert.IsTrue(Of(open).Problems!.All(p => p.Resolved is null && p.ResolvedFrom is null && p.Host.Length > 0));
+        CollectionAssert.AreEqual(new[] { "24" }, Of(openRows).Problems!.Select(p => p.EventId).ToArray(), "worst first: what is cut is the least severe");
+        Assert.AreEqual(1, Of(openRows).More, "Average 25; the suppressed Warning not at all");
+        CollectionAssert.AreEqual(new[] { "25", "26" }, Of(openAll).Problems!.Select(p => p.EventId).ToArray(),
+            "the suppressed Warning shown, the acknowledged High hidden");
+        CollectionAssert.AreEqual(new[] { "24" }, Of(openHigh).Problems!.Where(p => p.Acknowledged).Select(p => p.EventId).ToArray(),
+            "an acknowledged problem is shown by default, marked");
 
         Assert.AreEqual(BoardDataState.Ok, Of(duty).State, Of(duty).Message);
         Assert.AreEqual(BoardDataState.Ok, Of(certificates).State, Of(certificates).Message);

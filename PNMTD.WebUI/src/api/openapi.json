@@ -48427,6 +48427,23 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "severities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ZabbixSeverity"
+            }
+          },
+          "hideAcknowledged": {
+            "type": "boolean",
+            "default": false
+          },
+          "blink": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -48451,7 +48468,8 @@
           "Certificates",
           "SensorMessage",
           "Image",
-          "ChecklistsToday"
+          "ChecklistsToday",
+          "ZabbixOpen"
         ]
       },
       "BoardHeader": {
@@ -49332,6 +49350,10 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

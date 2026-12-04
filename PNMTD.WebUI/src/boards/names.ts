@@ -22,6 +22,7 @@ export const typeNames: Record<BoardElementType, string> = {
   SensorMessage: 'Sensor message',
   Image: 'Image',
   ChecklistsToday: 'Checklists today',
+  ZabbixOpen: 'Open Zabbix problems',
 }
 
 export const metricNames: Record<BoardMetric, string> = {
