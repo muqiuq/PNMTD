@@ -4195,6 +4195,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountDesignRequest"];
+                    "text/json": components["schemas"]["AccountDesignRequest"];
+                    "application/*+json": components["schemas"]["AccountDesignRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountDesignItem"];
+                        "text/json": components["schemas"]["AccountDesignItem"];
+                        "text/plain": components["schemas"]["AccountDesignItem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/contact/test": {
         parameters: {
             query?: never;
@@ -30964,6 +31007,12 @@ export interface components {
             email: null | string;
             pushoverKey: null | string;
         };
+        AccountDesignItem: {
+            designId: null | string;
+        };
+        AccountDesignRequest: {
+            designId: null | string;
+        };
         /** @enum {unknown} */
         ActionLevel: "Off" | "Propose" | "Auto";
         ActionLevels: {
@@ -35401,6 +35450,7 @@ export interface components {
                 [key: string]: components["schemas"]["Level"];
             };
             isTotpEnabled: boolean;
+            designId: null | string;
         };
         CustomWmiQuery: {
             /** Format: uuid */

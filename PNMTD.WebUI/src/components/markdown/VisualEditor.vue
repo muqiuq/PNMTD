@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { usePreferences } from '@/stores/preferences'
+import { useAppearance } from '@/stores/appearance'
 import { createVisualEditor, type VisualEditorHandle } from './crepeSetup'
 import type { PageLink } from './types'
 import type { UploadHandler } from './useUpload'
@@ -30,7 +30,7 @@ const emit = defineEmits<{
   notice: [message: string]
 }>()
 
-const preferences = usePreferences()
+const appearance = useAppearance()
 const root = ref<HTMLElement | null>(null)
 let handle: VisualEditorHandle | null = null
 let destroyed = false
@@ -76,7 +76,7 @@ function onDocChange() {
 function renderDiagram(source: string, apply: (preview: HTMLElement | null) => void) {
   void import('./mermaid')
     .then(async ({ drawDiagram, readTheme }) => {
-      const result = await drawDiagram(source, readTheme(preferences.isDark()))
+      const result = await drawDiagram(source, readTheme(appearance.dark))
       const box = document.createElement('div')
       box.className = result.ok ? 'pnmt-crepe-diagram' : 'pnmt-crepe-diagram failed'
       if (result.ok) {

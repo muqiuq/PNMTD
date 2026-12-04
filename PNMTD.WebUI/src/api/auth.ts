@@ -22,6 +22,8 @@ export const authApi = {
   revokeSessions: () => call(client.POST('/api/v1/account/sessions/revoke')),
   totpSetup: () => call(client.POST('/api/v1/account/totp/setup')),
   totpConfirm: (code: string) => call(client.POST('/api/v1/account/totp/confirm', { body: { code } })),
+  /** One's own design (docs/user-designs-plan.md §5): an id, or 'default'. */
+  saveDesign: (designId: string) => call(client.PUT('/api/v1/account/design', { body: { designId } })),
   totpDisable: (password: string, code: string) =>
     call(client.POST('/api/v1/account/totp/disable', { body: { password, code } })),
 }

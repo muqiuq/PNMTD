@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import DiffView from '@/components/DiffView.vue'
 import { useMedia } from '@/composables/useMedia'
-import { usePreferences } from '@/stores/preferences'
+import { useAppearance } from '@/stores/appearance'
 import { lineDiff } from './lineDiff'
 
 /**
@@ -25,7 +25,7 @@ const props = withDefaults(
   { originalLabel: 'Before', modifiedLabel: 'After', height: '28rem' },
 )
 
-const preferences = usePreferences()
+const appearance = useAppearance()
 const phone = useMedia('(max-width: 599px), (pointer: coarse) and (max-width: 959px)')
 const narrow = useMedia('(max-width: 959px)')
 const host = ref<HTMLElement | null>(null)
@@ -60,7 +60,7 @@ async function create() {
     const m = (setup.value ??= await import('./monacoSetup'))
     dispose()
     diff = m.monaco.editor.createDiffEditor(host.value, {
-      theme: m.defineTheme(preferences.isDark()),
+      theme: m.defineTheme(appearance.dark),
       readOnly: true,
       originalEditable: false,
       automaticLayout: true,
@@ -100,9 +100,10 @@ watch(
   },
 )
 watch(narrow, (n) => diff?.updateOptions({ renderSideBySide: !n }))
+// Every change of what the page shows, a light design after another included (docs/user-designs-plan.md §3.5).
 watch(
-  () => preferences.isDark(),
-  (dark) => setup.value?.monaco.editor.setTheme(setup.value.defineTheme(dark)),
+  () => appearance.key,
+  () => setup.value?.monaco.editor.setTheme(setup.value.defineTheme(appearance.dark)),
 )
 watch(table, (t) => (t ? dispose() : void create()), { flush: 'post' })
 </script>

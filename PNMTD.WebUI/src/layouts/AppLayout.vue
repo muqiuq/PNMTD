@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
+import { useToast } from 'primevue/usetoast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref, watch, watchEffect } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch, watchEffect, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GlobalSearch from '@/components/GlobalSearch.vue'
 import LogoMark from '@/components/LogoMark.vue'
@@ -12,6 +13,7 @@ import { useMedia } from '@/composables/useMedia'
 import { checklistScheduleApi, checklistScheduleKeys } from '@/api/checklistSchedule'
 import { api, keys } from '@/api/resources'
 import { pageTitle } from '@/router'
+import { useAppearance } from '@/stores/appearance'
 import { usePreferences } from '@/stores/preferences'
 import { useSession } from '@/stores/session'
 import { useContact } from '@/views/admin/availability/useAvailability'
@@ -23,6 +25,7 @@ import { type NavGroup, visibleNavigation } from './navigation'
  */
 const session = useSession()
 const preferences = usePreferences()
+const appearance = useAppearance()
 const route = useRoute()
 const router = useRouter()
 
@@ -137,11 +140,40 @@ const userItems = computed(() => [
       { label: 'Security', icon: 'pi pi-shield', command: () => router.push({ name: 'account-security' }) },
       { label: 'Tunnels', icon: 'pi pi-lock', command: () => router.push({ name: 'account-tunnels' }) },
       { label: 'Documentation', icon: 'pi pi-question-circle', command: () => router.push({ name: 'docs' }) },
+      { label: 'Design', icon: 'pi pi-palette', command: openDesign },
       { separator: true },
       { label: 'Sign out', icon: 'pi pi-sign-out', command: signOut },
     ],
   },
 ])
+
+// The design picker (docs/user-designs-plan.md §6): loaded on its first use; the shell works without it.
+const toast = useToast()
+const DesignPicker = shallowRef<Component | null>(null)
+const designOpen = ref(false)
+async function openDesign() {
+  try {
+    DesignPicker.value ??= (await import('@/components/design/DesignPicker.vue')).default
+    designOpen.value = true
+  } catch {
+    toast.add({
+      severity: 'error',
+      summary: "The design picker didn't load",
+      detail: 'PNMT may have been updated: reload the page and try again.',
+      life: 10_000,
+    })
+  }
+}
+async function designClosed() {
+  await nextTick()
+  document.querySelector<HTMLElement>('.app-bar .user-button')?.focus()
+}
+
+// The sun/moon button: Default's light and dark as ever; under a design its counterpart, named in the tooltip (§2.2).
+const themeLabel = computed(() => (appearance.dark ? 'Light theme' : 'Dark theme'))
+const themeTooltip = computed(() =>
+  appearance.toggleTarget ? `${themeLabel.value}: ${appearance.toggleTarget.name}` : themeLabel.value,
+)
 
 async function signOut() {
   await session.logout()
@@ -237,13 +269,13 @@ async function signOut() {
             @click="refresh"
           />
           <Button
-            v-tooltip.bottom="preferences.isDark() ? 'Light theme' : 'Dark theme'"
-            :icon="preferences.isDark() ? 'pi pi-sun' : 'pi pi-moon'"
+            v-tooltip.bottom="themeTooltip"
+            :icon="appearance.dark ? 'pi pi-sun' : 'pi pi-moon'"
             text
             rounded
             severity="secondary"
-            :aria-label="preferences.isDark() ? 'Light theme' : 'Dark theme'"
-            @click="preferences.toggleTheme()"
+            :aria-label="themeLabel"
+            @click="appearance.toggle()"
           />
           <Button
             text
@@ -261,6 +293,7 @@ async function signOut() {
             <i class="pi pi-angle-down" aria-hidden="true" />
           </Button>
           <Menu id="user-menu" ref="userMenu" :model="userItems" popup />
+          <component :is="DesignPicker" v-if="DesignPicker" v-model:visible="designOpen" @closed="designClosed" />
         </div>
       </header>
       <main id="main" class="content" tabindex="-1">

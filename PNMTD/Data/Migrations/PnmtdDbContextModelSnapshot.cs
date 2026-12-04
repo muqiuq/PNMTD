@@ -11398,6 +11398,10 @@ namespace PNMTD.Data.Migrations
                     b.Property<string>("DefaultWeek")
                         .HasColumnType("text");
 
+                    b.Property<string>("DesignId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasColumnType("text");

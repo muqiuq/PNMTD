@@ -27,6 +27,7 @@ import ChecklistsDocs from './ChecklistsDocs.vue'
 import BoardsDocs from './BoardsDocs.vue'
 import LicencesDocs from './LicencesDocs.vue'
 import RepositoriesDocs from './RepositoriesDocs.vue'
+import DesignsDocs from './DesignsDocs.vue'
 
 /**
  * The documentation (§5.6), from the API so it never drifts: the sensor API with examples for this
@@ -195,6 +196,7 @@ const visibleRules = computed(() => ruleTypes.list.value.filter((r) => has(r.typ
     <LicencesDocs :search="search" />
     <RepositoriesDocs :search="search" />
     <BoardsDocs :search="search" />
+    <DesignsDocs :search="search" />
     <NetworkMapDocs :search="search" />
 
     <section v-if="visibleCodes.length" class="panel" aria-labelledby="codes-title">

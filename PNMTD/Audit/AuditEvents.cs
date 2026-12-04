@@ -223,6 +223,9 @@ public static class AuditEvents
     // The person and the availability plan (docs/cookie-plan.md §8.1, §8.2).
     public const string ContactChanged = "ContactChanged";
     public const string ContactTested = "ContactTested";
+
+    // One's own design of the admin UI (docs/user-designs-plan.md §5).
+    public const string DesignChanged = "DesignChanged";
     public const string AvailabilityChanged = "AvailabilityChanged";
     public const string AvailabilityFilled = "AvailabilityFilled";
     public const string AvailabilityPeopleChanged = "AvailabilityPeopleChanged";
@@ -644,6 +647,7 @@ public static class AuditCatalog
         Add(AuditCategory.Users, AuditTargets.User, AuditEvents.LoungeSwitchesChanged);
         Add(AuditCategory.Users, AuditTargets.User, AuditEvents.NotificationPreferencesChanged);
         Add(AuditCategory.Users, AuditTargets.User, AuditEvents.ContactChanged, AuditEvents.ContactTested);
+        Add(AuditCategory.Users, AuditTargets.User, AuditEvents.DesignChanged);
         Add(AuditCategory.Availability, null, AuditEvents.AvailabilityChanged, AuditEvents.AvailabilityFilled, AuditEvents.AvailabilityPeopleChanged,
             AuditEvents.AvailabilitySettingsChanged);
         Add(AuditCategory.Hosts, AuditTargets.Host, AuditEvents.HostsImportanceChanged, AuditEvents.HostsLocationChanged);

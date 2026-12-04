@@ -7,10 +7,10 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import AuthLayout from '@/layouts/AuthLayout.vue'
 import DailyTotpDialog from '@/components/auth/DailyTotpDialog.vue'
 import { useUndoButton } from '@/composables/useUndo'
-import { usePreferences } from '@/stores/preferences'
+import { useAppearance } from '@/stores/appearance'
 
-// Applies the theme before the first page renders.
-usePreferences()
+// Applies the theme and the design before the first page renders (docs/user-designs-plan.md §3.2).
+useAppearance()
 const route = useRoute()
 const undo = useUndoButton()
 </script>

@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { darkClass } from '@/design/preset'
 
 export type Theme = 'system' | 'light' | 'dark'
 export type HostsView = 'rows' | 'tiles'
@@ -20,6 +19,11 @@ interface Stored {
   editorModes?: Partial<EditorModes>
   /** Column widths a person dragged, in px, per table and column (useColumnWidths). */
   tableWidths?: TableWidths
+  /**
+   * The saved design whose counterpart this browser shows (docs/user-designs-plan.md §2.2): the sun/moon button under a design.
+   * It counts only while that design is the saved one.
+   */
+  designFlip?: string
 }
 
 export type TableWidths = Record<string, Record<string, number>>
@@ -49,7 +53,7 @@ function widthsOf(value: unknown): TableWidths {
 }
 
 /**
- * Per-browser preferences (§5.3, §5.5): theme, the drawer as a rail and its folded groups, the dashboard's host view,
+ * Per-browser preferences (§5.3, §5.5): theme (Default's light, dark or system) and a design's counterpart, the drawer as a rail and its folded groups, the dashboard's host view,
  * the Markdown editor's last mode for pages and for fields (docs/locations-knowledge-plan.md §5.4), the widths of
  * columns a person dragged.
  */
@@ -68,6 +72,7 @@ export const usePreferences = defineStore('preferences', () => {
     field: isMode(modes.field) ? modes.field : 'visual',
   })
   const tableWidths = ref<TableWidths>(widthsOf(stored.tableWidths))
+  const designFlip = ref<string | undefined>(typeof stored.designFlip === 'string' ? stored.designFlip : undefined)
   const systemDark = ref(false)
 
   // The editing page folds the drawer to its rail while it is open (docs/locations-knowledge-plan.md
@@ -94,17 +99,13 @@ export const usePreferences = defineStore('preferences', () => {
     media.addEventListener?.('change', (e) => (systemDark.value = e.matches))
   }
 
+  /** Default's mode in this browser; what the page shows is the appearance store's (stores/appearance.ts). */
   function isDark() {
     return theme.value === 'dark' || (theme.value === 'system' && systemDark.value)
   }
 
-  function apply() {
-    document.documentElement.classList.toggle(darkClass, isDark())
-  }
-
-  watch([theme, systemDark], apply, { immediate: true })
   watch(
-    [theme, drawerCollapsed, navFolds, hostsView, editorModes, tableWidths],
+    [theme, drawerCollapsed, navFolds, hostsView, editorModes, tableWidths, designFlip],
     () =>
       localStorage.setItem(
         storageKey,
@@ -115,6 +116,8 @@ export const usePreferences = defineStore('preferences', () => {
           hostsView: hostsView.value,
           editorModes: editorModes.value,
           tableWidths: tableWidths.value,
+          // Absent unless set: JSON.stringify leaves an undefined field out, so Default stores what it did before.
+          designFlip: designFlip.value,
         }),
       ),
     { deep: true },
@@ -141,6 +144,7 @@ export const usePreferences = defineStore('preferences', () => {
     hostsView,
     editorModes,
     tableWidths,
+    designFlip,
     railHeld,
     holdRail,
     isDark,

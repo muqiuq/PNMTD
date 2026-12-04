@@ -143,6 +143,8 @@ h1,
 h2,
 h3 {
   margin: 0;
+  /* A design's heading font (docs/user-designs-plan.md §3.4); Default has none and inherits, as before. */
+  font-family: var(--pnmt-heading-font, inherit);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -185,7 +187,8 @@ code,
 .panel {
   background: var(--pnmt-panel);
   border: 1px solid var(--pnmt-border);
-  border-radius: var(--p-border-radius-md);
+  /* A design's panels may round apart from its controls (docs/user-designs-plan.md §3.4); Default: as the controls. */
+  border-radius: var(--pnmt-panel-radius, var(--p-border-radius-md));
 }
 
 .panel-header {

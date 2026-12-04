@@ -34,6 +34,10 @@
 # agent updates and rollouts need a server online (docs/fix-run1-plan.md §7.3, §8.4).
 #
 # Screenshots for review land in PNMTD.WebUI/test-results/screens/.
+#
+#   E2E_DESIGN_BASELINE=1 tools/e2e.sh -g baseline
+#                                writes Default's appearance baseline (e2e/fixtures/default-appearance-*.json,
+#                                docs/user-designs-plan.md §7.1): only on the version before a change of the design
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -160,5 +164,5 @@ rm -rf PNMTD.WebUI/test-results
 "$ENGINE" run --rm --network "container:${NAME}" --ipc=host \
   -v "$PWD/PNMTD.WebUI:/web" -v "${WEB_MODULES_VOLUME}:/web/node_modules" -v "$SIM_DIR:/sim" -e E2E_SIM_DIR=/sim -w /web \
   -e "E2E_BASE_URL=http://localhost:8080" -e E2E_UDP_PORT=5028 -e "E2E_USER=${user}" -e "E2E_PASSWORD=${password}" \
-  -e "E2E_ADMIN_PASSWORD=${admin_password}" -e "E2E_VIEWER_PASSWORD=${viewer_password}" -e CI=1 ${fakes_env[@]+"${fakes_env[@]}"} \
+  -e "E2E_ADMIN_PASSWORD=${admin_password}" -e "E2E_VIEWER_PASSWORD=${viewer_password}" -e E2E_DESIGN_BASELINE -e CI=1 ${fakes_env[@]+"${fakes_env[@]}"} \
   "$PLAYWRIGHT_IMAGE" node_modules/.bin/playwright test "$@"

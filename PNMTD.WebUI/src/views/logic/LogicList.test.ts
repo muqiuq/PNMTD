@@ -72,7 +72,15 @@ async function open(rights: Record<string, string> = { Logic: 'Edit' }) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSession().set(
-    { id: 'u1', username: 'ops', displayName: 'Ops', isAdmin: false, rights: rights as never, isTotpEnabled: false },
+    {
+      id: 'u1',
+      username: 'ops',
+      displayName: 'Ops',
+      isAdmin: false,
+      rights: rights as never,
+      isTotpEnabled: false,
+      designId: null,
+    },
     null,
   )
   // With the toasts, which say what a switch refused.

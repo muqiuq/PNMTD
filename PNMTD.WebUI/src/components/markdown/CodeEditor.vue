@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useMedia } from '@/composables/useMedia'
-import { usePreferences } from '@/stores/preferences'
+import { useAppearance } from '@/stores/appearance'
 import { fileMarkdown } from './files'
 import MarkdownView from './MarkdownView.vue'
 import { defineTheme, fontFamily, monaco } from './monacoSetup'
@@ -35,7 +35,7 @@ const emit = defineEmits<{
   notice: [message: string]
 }>()
 
-const preferences = usePreferences()
+const appearance = useAppearance()
 const narrow = useMedia('(max-width: 959px)')
 const host = ref<HTMLElement | null>(null)
 const previewPane = ref<HTMLElement | null>(null)
@@ -154,7 +154,7 @@ onMounted(() => {
     const created = monaco.editor.create(host.value!, {
       value: props.modelValue,
       language: 'markdown',
-      theme: defineTheme(preferences.isDark()),
+      theme: defineTheme(appearance.dark),
       ariaLabel: 'Markdown editor',
       automaticLayout: true,
       wordWrap: 'on',
@@ -212,9 +212,10 @@ watch(
   () => props.readonly,
   (readOnly) => editor.value?.updateOptions({ readOnly }),
 )
+// Every change of what the page shows, a light design after another included (docs/user-designs-plan.md §3.5).
 watch(
-  () => preferences.isDark(),
-  (dark) => monaco.editor.setTheme(defineTheme(dark)),
+  () => appearance.key,
+  () => monaco.editor.setTheme(defineTheme(appearance.dark)),
 )
 watch(
   () => props.modelValue,

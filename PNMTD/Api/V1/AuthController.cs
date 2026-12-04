@@ -173,7 +173,7 @@ public sealed class AuthController(AuthService auth, UserAccounts accounts, Totp
     }
 
     internal static CurrentUser ToCurrentUser(UserEntity user, UserRights rights) =>
-        new(user.Id, user.Username, user.DisplayName, user.IsAdmin, rights.Levels, user.IsTotpEnabled);
+        new(user.Id, user.Username, user.DisplayName, user.IsAdmin, rights.Levels, user.IsTotpEnabled, user.DesignId);
 }
 
 /// <summary>The signed-in user's own account (§4.9).</summary>
@@ -266,6 +266,25 @@ public sealed class AccountController(UserAccounts accounts, TwoFactorService tw
         u.PushoverKey = People.Clean(request.PushoverKey, 30);
         await db.SaveChangesAsync(ct);
         return new AccountContactItem(u.Email, u.PushoverKey, u.RedmineName, u.InPlan, u.ShortCode, u.Color, u.RedmineUserId);
+    }
+
+    /// <summary>
+    /// One's own design of the admin UI (docs/user-designs-plan.md §5): one of the designs, or <c>default</c> (or null) for Default. Only
+    /// the own row; sessions go on.
+    /// </summary>
+    [HttpPut("design")]
+    [Audit(AuditEvents.DesignChanged)]
+    public async Task<AccountDesignItem> SaveDesign(AccountDesignRequest request, [FromServices] PnmtdDbContext db, CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw ApiException.NotFound("User");
+        var v = new ApiValidator();
+        var design = UserDesigns.Normalize(request.DesignId, out var known);
+        v.Check(known, "designId", "Not one of the designs.");
+        v.ThrowIfInvalid();
+        var u = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw ApiException.NotFound("User");
+        u.DesignId = design;
+        await db.SaveChangesAsync(ct);
+        return new AccountDesignItem(u.DesignId);
     }
 
     /// <summary><i>Send a test</i>: a message to one's own address or key, by e-mail or Pushover.</summary>

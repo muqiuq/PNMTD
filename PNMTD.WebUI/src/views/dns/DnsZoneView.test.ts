@@ -117,7 +117,15 @@ async function open(detail: S['DnsZoneDetail'], rights: Record<string, string> =
   const pinia = createPinia()
   setActivePinia(pinia)
   useSession().set(
-    { id: 'u1', username: 'ops', displayName: 'Ops', isAdmin: false, rights: rights as never, isTotpEnabled: false },
+    {
+      id: 'u1',
+      username: 'ops',
+      displayName: 'Ops',
+      isAdmin: false,
+      rights: rights as never,
+      isTotpEnabled: false,
+      designId: null,
+    },
     null,
   )
   const page = mountWithUi(DnsZoneView, {

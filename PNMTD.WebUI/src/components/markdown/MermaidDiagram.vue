@@ -4,7 +4,7 @@ import type { MenuItem } from 'primevue/menuitem'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MoreMenu from '@/components/MoreMenu.vue'
 import { useCopy } from '@/composables/useCopy'
-import { usePreferences } from '@/stores/preferences'
+import { useAppearance } from '@/stores/appearance'
 import type { DiagramResult } from './mermaid'
 
 /**
@@ -15,7 +15,7 @@ import type { DiagramResult } from './mermaid'
  */
 const props = withDefaults(defineProps<{ source: string; auto?: boolean }>(), { auto: true })
 
-const preferences = usePreferences()
+const appearance = useAppearance()
 const copy = useCopy()
 const root = ref<HTMLElement | null>(null)
 const result = ref<DiagramResult | null>(null)
@@ -31,7 +31,7 @@ async function draw() {
   drawing.value = true
   try {
     const { drawDiagram, readTheme } = await import('./mermaid')
-    const next = await drawDiagram(props.source, readTheme(preferences.isDark()))
+    const next = await drawDiagram(props.source, readTheme(appearance.dark))
     if (mine === generation) {
       result.value = next
     }
@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
 })
 
 watch(
-  () => [props.source, preferences.isDark()],
+  () => [props.source, appearance.key],
   () => {
     if (result.value || drawing.value) {
       maybeDraw()

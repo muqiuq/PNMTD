@@ -1,2 +1,4 @@
 src/api/schema.d.ts
 src/api/openapi.json
+# Written by e2e/designs.spec.ts (E2E_DESIGN_BASELINE=1), compared as data.
+e2e/fixtures/default-appearance-*.json

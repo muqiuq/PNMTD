@@ -255,6 +255,7 @@ async function mountPage(component: object, path: string, rights: Record<string,
       isAdmin: rights === 'admin',
       rights: rights === 'admin' ? {} : (rights as never),
       isTotpEnabled: false,
+      designId: null,
     },
     null,
   )

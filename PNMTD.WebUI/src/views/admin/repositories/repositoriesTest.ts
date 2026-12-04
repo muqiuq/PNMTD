@@ -124,6 +124,7 @@ export async function mountView(
       isAdmin: false,
       rights: (options.rights ?? { Repositories: 'Manage', KnowledgeBase: 'Edit' }) as never,
       isTotpEnabled: false,
+      designId: null,
     },
     null,
   )

@@ -290,6 +290,8 @@ public sealed class EndpointAuditTests
         ["GET /api/v1/account/contact"] = ("signed-in", Roles.Viewer),
         ["PUT /api/v1/account/contact"] = ("signed-in", Roles.Viewer),
         ["POST /api/v1/account/contact/test"] = ("signed-in", Roles.Viewer),
+        // One's own design of the admin UI (docs/user-designs-plan.md §5).
+        ["PUT /api/v1/account/design"] = ("signed-in", Roles.Viewer),
         ["GET /api/v1/users/{id:guid}/profile"] = ("admin", Roles.Admin),
         ["PUT /api/v1/users/{id:guid}/profile"] = ("admin", Roles.Admin),
         ["GET /api/v1/availability/plan"] = ("signed-in", Roles.Viewer),

@@ -124,7 +124,15 @@ async function open(rights: Record<string, string> = { Logic: 'Edit' }, path = `
   const pinia = createPinia()
   setActivePinia(pinia)
   useSession().set(
-    { id: 'u1', username: 'ops', displayName: 'Ops', isAdmin: false, rights: rights as never, isTotpEnabled: false },
+    {
+      id: 'u1',
+      username: 'ops',
+      displayName: 'Ops',
+      isAdmin: false,
+      rights: rights as never,
+      isTotpEnabled: false,
+      designId: null,
+    },
     null,
   )
   // Through a RouterView, as the app shows it: the leave guard needs its route record.

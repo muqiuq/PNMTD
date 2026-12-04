@@ -153,5 +153,12 @@ public class UserEntity
 
     /// <summary>Cookie and Seraph may send the person an e-mail from the lounge (§8.2, §9.4); on by default.</summary>
     public bool LoungeEmails { get; set; } = true;
+
+    /// <summary>
+    /// The design the person chose for the admin UI (docs/user-designs-plan.md §5), one of <see cref="Auth.UserDesigns.Ids"/>; null is
+    /// Default. A value no longer known is kept and shown as Default.
+    /// </summary>
+    [MaxLength(40)]
+    public string? DesignId { get; set; }
 }
 

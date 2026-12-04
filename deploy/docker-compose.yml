@@ -28,7 +28,7 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   pnmtd:
-    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.36.1}
+    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.37.0}
     restart: unless-stopped
     depends_on:
       db:
@@ -92,7 +92,7 @@ services:
   # database, and passes the app's SSH connections into the tunnel over SOCKS5 on this network. The
   # app stays non-root, read-only and without capabilities. Needs the WireGuard kernel module (Linux 5.6+).
   pnmtd-wg:
-    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.36.1}
+    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.37.0}
     profiles: [wireguard]
     command: ["wireguard", "gateway"]
     user: "0:0"
@@ -140,7 +140,7 @@ services:
   # the repositories' credentials; it reaches neither the database nor the key ring, and gets no .env, only what is
   # listed here. The app's user, read-only, no capability; its port is on the git network only, never published.
   pnmtd-git:
-    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.36.1}
+    image: ${PNMTD_IMAGE:-uisach/pnmtd}:${PNMTD_IMAGE_TAG:-v1.37.0}
     profiles: [repositories]
     command: ["repositories", "service"]
     restart: unless-stopped

@@ -5559,6 +5559,55 @@
         }
       }
     },
+    "/api/v1/account/design": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDesignRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDesignRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDesignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDesignItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDesignItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDesignItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/contact/test": {
       "post": {
         "tags": [
@@ -40832,6 +40881,34 @@
           }
         }
       },
+      "AccountDesignItem": {
+        "required": [
+          "designId"
+        ],
+        "type": "object",
+        "properties": {
+          "designId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AccountDesignRequest": {
+        "required": [
+          "designId"
+        ],
+        "type": "object",
+        "properties": {
+          "designId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ActionLevel": {
         "enum": [
           "Off",
@@ -59254,7 +59331,8 @@
           "displayName",
           "isAdmin",
           "rights",
-          "isTotpEnabled"
+          "isTotpEnabled",
+          "designId"
         ],
         "type": "object",
         "properties": {
@@ -59279,6 +59357,12 @@
           },
           "isTotpEnabled": {
             "type": "boolean"
+          },
+          "designId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

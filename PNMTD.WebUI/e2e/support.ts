@@ -269,3 +269,156 @@ export async function endRollouts(page: Page, search: string) {
   for (const p of presets.filter((p) => p.name.includes(search)))
     await api(page, 'DELETE', `/api/v1/rollouts/presets/${p.id}`)
 }
+
+/**
+ * What the page looks like, as numbers (docs/user-designs-plan.md §7.1): every PrimeVue and PNMT variable with a value on <html>,
+ * the root's class and colour scheme, and the computed styles of a fixed list of elements. Default must give the same as the
+ * committed baseline (e2e/fixtures/default-appearance-*.json), whatever was previewed before.
+ */
+export interface AppearanceSnapshot {
+  root: { className: string; colorScheme: string }
+  variables: Record<string, string>
+  elements: Record<string, Record<string, string> | null>
+}
+
+const snapshotProperties = [
+  'color',
+  'background-color',
+  'background-image',
+  'border-top-color',
+  'border-top-style',
+  'border-top-width',
+  'border-right-color',
+  'border-right-width',
+  'border-bottom-color',
+  'border-bottom-width',
+  'border-left-width',
+  'border-top-left-radius',
+  'border-top-right-radius',
+  'border-bottom-left-radius',
+  'border-bottom-right-radius',
+  'box-shadow',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'line-height',
+  'letter-spacing',
+  'text-transform',
+  'text-decoration-line',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left',
+  '-webkit-font-smoothing',
+]
+
+/** The elements compared: the first match of each; true adds the height (rows and controls, never content-sized panels). */
+const snapshotElements: Record<string, boolean> = {
+  body: false,
+  '.app-bar': true,
+  '.app-bar .p-button': true,
+  '.app-bar .avatar': true,
+  '.drawer': false,
+  '.drawer-brand': true,
+  '.group-label': true,
+  '.nav-item.active': true,
+  '.nav-item:not(.active)': true,
+  '.page': false,
+  '.panel': false,
+  '.panel-header': true,
+  h1: false,
+  '.muted': false,
+  'main a[href]': false,
+  '.p-button:not(.p-button-text):not(.p-button-secondary):not(.p-button-outlined)': true,
+  '.p-button-secondary:not(.p-button-text)': true,
+  '.p-inputtext': true,
+  '.p-select': true,
+  '.p-tag': false,
+  '.p-datatable thead th': true,
+  '.p-datatable tbody td': true,
+  '.p-paginator': false,
+  '.p-menu': false,
+  '.p-menu-item-link': true,
+}
+
+export async function appearanceSnapshot(page: Page): Promise<AppearanceSnapshot> {
+  return page.evaluate(
+    ({ properties, elements }) => {
+      const names = new Set<string>()
+      const walk = (rules: CSSRuleList) => {
+        for (const rule of Array.from(rules)) {
+          const style = (rule as CSSStyleRule).style
+          if (style) {
+            for (const name of Array.from(style)) {
+              if (name.startsWith('--p-') || name.startsWith('--pnmt-')) names.add(name)
+            }
+          }
+          const inner = (rule as CSSGroupingRule).cssRules
+          if (inner) walk(inner)
+        }
+      }
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          walk(sheet.cssRules)
+        } catch {
+          // A sheet of another origin: none here.
+        }
+      }
+      const root = getComputedStyle(document.documentElement)
+      const variables: Record<string, string> = {}
+      for (const name of [...names].sort()) {
+        const value = root.getPropertyValue(name).trim()
+        if (value) variables[name] = value
+      }
+      const styles: Record<string, Record<string, string> | null> = {}
+      for (const [selector, withHeight] of Object.entries(elements)) {
+        const element = document.querySelector(selector)
+        if (!element) {
+          styles[selector] = null
+          continue
+        }
+        const computed = getComputedStyle(element)
+        const values: Record<string, string> = {}
+        for (const p of properties) values[p] = computed.getPropertyValue(p)
+        if (withHeight) values.height = `${Math.round(element.getBoundingClientRect().height * 10) / 10}px`
+        styles[selector] = values
+      }
+      return {
+        root: { className: document.documentElement.className, colorScheme: root.colorScheme },
+        variables,
+        elements: styles,
+      }
+    },
+    { properties: snapshotProperties, elements: snapshotElements },
+  )
+}
+
+/**
+ * The differences of a snapshot from the baseline: every variable and element of the baseline as it was, and no other PNMT variable
+ * with a value. PrimeVue's own variables may be more: a component's block comes when the component first mounts (a dialog).
+ */
+export function appearanceDifferences(actual: AppearanceSnapshot, baseline: AppearanceSnapshot): string[] {
+  const out: string[] = []
+  if (actual.root.className !== baseline.root.className)
+    out.push(`html class: ${actual.root.className} ≠ ${baseline.root.className}`)
+  if (actual.root.colorScheme !== baseline.root.colorScheme)
+    out.push(`color-scheme: ${actual.root.colorScheme} ≠ ${baseline.root.colorScheme}`)
+  for (const [name, value] of Object.entries(baseline.variables)) {
+    if (actual.variables[name] !== value) out.push(`${name}: ${actual.variables[name] ?? '(none)'} ≠ ${value}`)
+  }
+  for (const name of Object.keys(actual.variables)) {
+    if (!(name in baseline.variables) && name.startsWith('--pnmt-'))
+      out.push(`${name}: ${actual.variables[name]} (new)`)
+  }
+  for (const [selector, values] of Object.entries(baseline.elements)) {
+    const now = actual.elements[selector]
+    if (!values || !now) {
+      if (!values !== !now) out.push(`${selector}: ${now ? 'present' : 'missing'}`)
+      continue
+    }
+    for (const [p, v] of Object.entries(values)) {
+      if (now[p] !== v) out.push(`${selector} ${p}: ${now[p]} ≠ ${v}`)
+    }
+  }
+  return out
+}
