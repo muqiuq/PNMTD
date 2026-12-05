@@ -28,8 +28,8 @@
     {
       "rule": "metadata_mismatch",
       "package": "dompurify",
-      "version": "3.4.17",
-      "reason": "the registry's manifest lists @types/trusted-types as a dependency, the tarball's package.json as optional; types only"
+      "version": "3.5.0",
+      "reason": "the registry's manifest lists @types/trusted-types as a dependency, the tarball's package.json as optional; types only; as in 3.4.17, no install scripts"
     },
     {
       "rule": "metadata_mismatch",
