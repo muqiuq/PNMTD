@@ -15,6 +15,11 @@ namespace PNMTD.Tests
 
         public static readonly TestApp _factory = new TestApp();
 
+        // Its job runner and background tasks stop with it: left running, they work on the shared database through
+        // later classes, and claim their queued MikroTik commands with the real SSH connector.
+        [ClassCleanup]
+        public static void Cleanup() => _factory.Dispose();
+
         [TestInitialize]
         public void Init()
         {

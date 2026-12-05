@@ -182,10 +182,11 @@ public sealed class MikrotikCommandTests
             await FinishedAsync(user, job.Id);
         }
         var batch = await (await user.GetAsync($"/api/v1/mikrotik/commands/batches/{created.BatchId}")).ReadAsync<MikrotikCommandBatch>();
-        Assert.AreEqual(2, batch.Groups.Count);
-        Assert.AreEqual(2, batch.Groups[0].Jobs.Count, "the largest group first");
-        Assert.AreEqual("  name: alpha\n", batch.Groups[0].Output);
-        Assert.AreEqual("  name: gamma\n", batch.Groups[1].Output);
+        var jobs = string.Join(" | ", batch.Groups.SelectMany(g => g.Jobs).Select(j => $"{j.RouterName} {j.State} {j.Error}"));
+        Assert.AreEqual(2, batch.Groups.Count, jobs);
+        Assert.AreEqual(2, batch.Groups[0].Jobs.Count, $"the largest group first: {jobs}");
+        Assert.AreEqual("  name: alpha\n", batch.Groups[0].Output, jobs);
+        Assert.AreEqual("  name: gamma\n", batch.Groups[1].Output, jobs);
 
         // As an admin, one at a time by default: the canary's failure stops the rest.
         var stopped = await StartAsync(admin, AsAdmin([a.Id, b.Id, c.Id], "/nosuch thing"));

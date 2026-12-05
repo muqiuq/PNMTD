@@ -23,15 +23,21 @@
   with its own height never got it back. Fit to window now measures where each row ends.
 - **A list that changed twice in quick succession** could keep the row count of the earlier items. It now measures again.
 
+## 1.38.2
+
+- **No change for the app:** the tests' shared apps stop at the end of their class, so their job runner no longer takes
+  another class's MikroTik commands (a CI failure, not one of PNMTD's).
+- **Updating from 1.38.1** requires only `./update.sh --tag v1.38.2` in the `deploy/` folder.
+
 ## 1.38.1
 
 - **No change for the app:** a dependency update (cross-spawn 7.1.2, used only by the UI's build tools) and a sturdier
   wait for the WireGuard gateway in `start.sh`, for development.
-- **Updating from 1.38.0** requires only `./update.sh --tag v1.38.1` in the `deploy/` folder.
+- **Updating from 1.38.0** requires only `./update.sh --tag v1.38.2` in the `deploy/` folder.
 
 ## Updating from 1.37
 
-In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.38.1`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.38.2`. It takes a backup first.
 
 - **No migration.** The element's settings live in the board's layout, like every other element's.
 - **The agents are unchanged.**
