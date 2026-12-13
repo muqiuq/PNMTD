@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Audit;
 using PNMTD.Auth;
+using PNMTD.Auth.Passkeys;
 using PNMTD.Auth.Rights;
 using PNMTD.Data;
 using PNMTD.Lib.Helper;
@@ -18,12 +19,26 @@ namespace PNMTD.Api.V1;
 [Route("api/v1/auth")]
 [Authorize]
 public sealed class AuthController(AuthService auth, UserAccounts accounts, TotpSecrets secrets, PnmtdDbContext db,
-    IConfiguration configuration, Microsoft.Extensions.Options.IOptionsMonitor<AuthOptions> authOptions) : V1ControllerBase
+    IConfiguration configuration, Microsoft.Extensions.Options.IOptionsMonitor<AuthOptions> authOptions, PasskeyService passkeys,
+    PasskeySettings passkeySettings, PasskeyChallenges challenges) : V1ControllerBase
 {
     /// <summary>
-    /// Step 1. 200 <c>{ next: "done" }</c> with the session cookie, or <c>{ next: "totp" }</c> with the
-    /// pnmt.2fa cookie when the account has 2FA; 401 invalid_credentials (also for an unknown user, an
-    /// inactive one or an expired temporary password); 429 locked_out with Retry-After.
+    /// Anonymous: what the login page offers before anything is typed (docs/more-features-2-plan.md §3.7): whether passkeys work on this
+    /// address, and whether one may sign in first.
+    /// </summary>
+    [HttpGet("methods")]
+    [AllowAnonymous]
+    public AuthMethods Methods()
+    {
+        var available = passkeySettings.AvailableFor(Request);
+        return new AuthMethods(available, available && passkeySettings.PasskeyFirst);
+    }
+
+    /// <summary>
+    /// The password. 200 <c>{ next: "done" }</c> with the session cookie, or what comes next (<c>totp</c>, <c>passkey</c>, <c>choose</c>)
+    /// with the pnmt.2fa cookie (docs/more-features-2-plan.md §3.3); 401 invalid_credentials (also for an unknown user, an inactive one or
+    /// an expired temporary password); 401 passkey_required when the password alone signs this account in nowhere; 429 locked_out with
+    /// Retry-After. After a passkey (the pnmt.2fa cookie), it is the same sign-in's next step.
     /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
@@ -32,15 +47,32 @@ public sealed class AuthController(AuthService auth, UserAccounts accounts, Totp
     [NotAudited("logged by AuthService: LoginSucceeded, LoginFailed, LockedOut")]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
     {
-        var outcome = await auth.LoginAsync(request.Username, request.Password, AuditContext.From(HttpContext), ct);
+        var ticket = secrets.ReadTicket(Request.Cookies[AuthSetup.TwoFactorCookieName]);
+        var outcome = await auth.LoginAsync(request.Username, request.Password, AuditContext.From(HttpContext), ticket, ct);
+        return await AfterStepAsync(outcome, keepTicketOnFailure: true);
+    }
+
+    /// <summary>
+    /// A step's answer: signed in (the ticket goes), the next step (a new ticket with the factors so far), or refused. A wrong code or
+    /// passkey keeps the ticket, so the user can try again within the 5 minutes.
+    /// </summary>
+    private async Task<LoginResponse> AfterStepAsync(LoginOutcome outcome, bool keepTicketOnFailure)
+    {
         switch (outcome.Status)
         {
             case LoginStatus.Success:
-                return await SignInAsync(outcome.User!, withTotp: false);
-            case LoginStatus.TotpRequired:
-                Response.Cookies.Append(AuthSetup.TwoFactorCookieName, secrets.IssueTicket(outcome.User!), TwoFactorCookie(TwoFactorService.LoginStepLifetime));
-                return new LoginResponse("totp", null, null);
+                Response.Cookies.Delete(AuthSetup.TwoFactorCookieName, TwoFactorCookie(maxAge: null));
+                return await SignInAsync(outcome.User!, outcome.Factors);
+            case LoginStatus.NextFactor:
+                Response.Cookies.Append(AuthSetup.TwoFactorCookieName, secrets.IssueTicket(outcome.User!, outcome.Factors),
+                    TwoFactorCookie(TwoFactorService.LoginStepLifetime));
+                var step = outcome.Step!;
+                return new LoginResponse(step.NextName, null, null, step.NextName == "choose" ? step.Options : null);
             default:
+                if (!keepTicketOnFailure && outcome.Status is not (LoginStatus.InvalidCode or LoginStatus.InvalidPasskey))
+                {
+                    Response.Cookies.Delete(AuthSetup.TwoFactorCookieName, TwoFactorCookie(maxAge: null));
+                }
                 throw Refused(outcome);
         }
     }
@@ -58,14 +90,99 @@ public sealed class AuthController(AuthService auth, UserAccounts accounts, Totp
     public async Task<ActionResult<LoginResponse>> LoginTotp(TotpCodeRequest request, CancellationToken ct)
     {
         var outcome = secrets.ReadTicket(Request.Cookies[AuthSetup.TwoFactorCookieName]) is { } ticket
-            ? await auth.LoginTotpAsync(ticket.UserId, ticket.Stamp, request.Code, AuditContext.From(HttpContext), ct)
+            ? await auth.LoginTotpAsync(ticket, request.Code, AuditContext.From(HttpContext), ct)
             : new LoginOutcome(LoginStatus.LoginExpired);
-        if (outcome.Status is LoginStatus.InvalidCode)
+        return await AfterStepAsync(outcome, keepTicketOnFailure: false);
+    }
+
+    /// <summary>
+    /// A passkey's challenge (docs/more-features-2-plan.md §3.3), in the pnmt.webauthn cookie. After the password (the pnmt.2fa cookie):
+    /// the user's passkeys. First: those of <c>username</c> when given (security keys without a discoverable passkey), else none, so the
+    /// browser offers a discoverable one; a first passkey must verify the user. 409 passkeys_unavailable without an RP ID.
+    /// </summary>
+    [HttpPost("login/passkey/options")]
+    [AllowAnonymous]
+    [SkipCsrf]
+    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [NotAudited("a challenge; the sign-in's outcome is logged by AuthService")]
+    public async Task<ActionResult<PasskeyRequestOptions>> LoginPasskeyOptions(PasskeyLoginOptionsRequest request, CancellationToken ct)
+    {
+        var ticket = secrets.ReadTicket(Request.Cookies[AuthSetup.TwoFactorCookieName]);
+        var afterPassword = ticket?.Factors.HasFlag(SignInFactor.Password) == true;
+        var (options, cookie) = await passkeys.RequestOptionsAsync(PasskeyPurpose.Login, ticket?.UserId, ticket is null ? request.Username : null,
+            requireUserVerification: !afterPassword, Request, ct);
+        Response.Cookies.Append(PasskeyChallenges.CookieName, cookie, challenges.Cookie(Request));
+        return options;
+    }
+
+    /// <summary>
+    /// The passkey's answer: as <c>/auth/login</c>, done or what comes next. 401 invalid_passkey (counts towards the lockout for a known
+    /// passkey), 401 login_expired (no challenge, too late, or another user's ticket), 429 locked_out.
+    /// </summary>
+    [HttpPost("login/passkey")]
+    [AllowAnonymous]
+    [SkipCsrf]
+    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [NotAudited("logged by AuthService: LoginSucceeded, LoginFailed, PasskeyFailed, LockedOut")]
+    public async Task<ActionResult<LoginResponse>> LoginPasskey(PasskeyAssertionRequest request, CancellationToken ct)
+    {
+        var ticket = secrets.ReadTicket(Request.Cookies[AuthSetup.TwoFactorCookieName]);
+        var challenge = challenges.Take(Request.Cookies[PasskeyChallenges.CookieName], PasskeyPurpose.Login);
+        Response.Cookies.Delete(PasskeyChallenges.CookieName, challenges.Cookie(Request, expire: true));
+        if (challenge?.UserId is { } bound && bound != ticket?.UserId)
+        {
+            challenge = null;
+        }
+        var outcome = await auth.LoginPasskeyAsync(ticket, request.Credential, challenge, passkeys, Request, AuditContext.From(HttpContext), ct);
+        return await AfterStepAsync(outcome, keepTicketOnFailure: ticket is not null);
+    }
+
+    /// <summary>The day's confirmation with a passkey (§3.3): the challenge for the signed-in user's passkeys.</summary>
+    [HttpPost("passkey/daily/options")]
+    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [NotAudited("a challenge; the confirmation is logged by AuthService")]
+    public async Task<ActionResult<PasskeyRequestOptions>> DailyPasskeyOptions(CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw new ApiException(StatusCodes.Status401Unauthorized, ApiErrorCodes.Unauthorized, "Not signed in.");
+        var (options, cookie) = await passkeys.RequestOptionsAsync(PasskeyPurpose.Daily, id, null, requireUserVerification: false, Request, ct);
+        if (options.AllowCredentials.Count == 0)
+        {
+            throw ApiException.Conflict("passkey_none", "This account has no passkey.");
+        }
+        Response.Cookies.Append(PasskeyChallenges.CookieName, cookie, challenges.Cookie(Request));
+        return options;
+    }
+
+    /// <summary>The day's confirmation with a passkey: 204, and the session goes on; 401 invalid_passkey, which counts towards the lockout.</summary>
+    [HttpPost("passkey/daily")]
+    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [NotAudited("logged by AuthService: TotpDailyConfirmed, PasskeyFailed, LockedOut")]
+    public async Task<IActionResult> ConfirmDailyPasskey(PasskeyAssertionRequest request, CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw new ApiException(StatusCodes.Status401Unauthorized, ApiErrorCodes.Unauthorized, "Not signed in.");
+        var challenge = challenges.Take(Request.Cookies[PasskeyChallenges.CookieName], PasskeyPurpose.Daily);
+        Response.Cookies.Delete(PasskeyChallenges.CookieName, challenges.Cookie(Request, expire: true));
+        if (challenge is null)
+        {
+            throw ApiException.Conflict("passkey_expired", "The confirmation took too long, or was started elsewhere. Start again.");
+        }
+        var outcome = await auth.ConfirmDailyPasskeyAsync(id, request.Credential, challenge, passkeys, Request, AuditContext.From(HttpContext), ct);
+        if (outcome.Status != LoginStatus.Success)
         {
             throw Refused(outcome);
         }
-        Response.Cookies.Delete(AuthSetup.TwoFactorCookieName, TwoFactorCookie(maxAge: null));
-        return outcome.Status == LoginStatus.Success ? await SignInAsync(outcome.User!, withTotp: true) : throw Refused(outcome);
+        await RenewWithConfirmationAsync(outcome.User!);
+        return NoContent();
+    }
+
+    private async Task RenewWithConfirmationAsync(UserEntity user)
+    {
+        if (User.Identity?.AuthenticationType == CookieAuthenticationDefaults.AuthenticationScheme)
+        {
+            var principal = SessionClaims.Create(user, SessionRules.Time(User, SessionClaims.SignedIn), Clock.UtcNow);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
+                new AuthenticationProperties { IsPersistent = true, IssuedUtc = Clock.UtcNow });
+        }
     }
 
     /// <summary>
@@ -88,12 +205,7 @@ public sealed class AuthController(AuthService auth, UserAccounts accounts, Totp
         {
             throw Refused(outcome);
         }
-        if (User.Identity?.AuthenticationType == CookieAuthenticationDefaults.AuthenticationScheme)
-        {
-            var principal = SessionClaims.Create(outcome.User!, SessionRules.Time(User, SessionClaims.SignedIn), Clock.UtcNow);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
-                new AuthenticationProperties { IsPersistent = true, IssuedUtc = Clock.UtcNow });
-        }
+        await RenewWithConfirmationAsync(outcome.User!);
         return NoContent();
     }
 
@@ -106,6 +218,10 @@ public sealed class AuthController(AuthService auth, UserAccounts accounts, Totp
                 return new ApiException(StatusCodes.Status429TooManyRequests, "locked_out", "Too many failed sign-ins. Try again later.");
             case LoginStatus.InvalidCode:
                 return new ApiException(StatusCodes.Status401Unauthorized, "invalid_code", "Wrong code, or one that was used already.");
+            case LoginStatus.InvalidPasskey:
+                return new ApiException(StatusCodes.Status401Unauthorized, "invalid_passkey", "The passkey was not accepted.");
+            case LoginStatus.PasskeyRequired:
+                return new ApiException(StatusCodes.Status401Unauthorized, "passkey_required", "This account signs in with a passkey.");
             case LoginStatus.LoginExpired:
                 return new ApiException(StatusCodes.Status401Unauthorized, "login_expired", "The sign-in has expired. Enter your password again.");
             default:
@@ -149,28 +265,33 @@ public sealed class AuthController(AuthService auth, UserAccounts accounts, Totp
         }
         CsrfTokens.Issue(HttpContext);
         var until = SessionRules.Time(User, SessionClaims.SignedIn) is { } signedIn ? SessionRules.LoginEnds(signedIn, authOptions.CurrentValue) : null;
-        return new MeResponse(ToCurrentUser(user, User.Rights()), Flags(user), new SessionTimes(User.HasClaim(SessionClaims.TotpDue, "true"), until));
+        return new MeResponse(await CurrentAsync(user, User.Rights(), ct), await FlagsAsync(user, ct),
+            new SessionTimes(User.HasClaim(SessionClaims.TotpDue, "true"), until));
     }
 
-    /// <summary>A complete sign-in: the password now, and the code now when <paramref name="withTotp"/> (docs/mcp-plan.md §3.3).</summary>
-    private async Task<LoginResponse> SignInAsync(UserEntity user, bool withTotp)
+    /// <summary>
+    /// A complete sign-in, now; with the code or a passkey the day's confirmation starts now too (docs/mcp-plan.md §3.3,
+    /// docs/more-features-2-plan.md §3.3).
+    /// </summary>
+    private async Task<LoginResponse> SignInAsync(UserEntity user, SignInFactor factors)
     {
         var now = Clock.UtcNow;
-        var principal = SessionClaims.Create(user, now, withTotp ? now : null);
+        var withSecondFactor = (factors & (SignInFactor.Otp | SignInFactor.Passkey)) != 0;
+        var principal = SessionClaims.Create(user, now, withSecondFactor ? now : null);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
             new AuthenticationProperties { IsPersistent = true, IssuedUtc = now });
         // The request tokens are bound to the user: issued for the new session, not the anonymous one.
         HttpContext.User = principal;
         CsrfTokens.Issue(HttpContext);
         var rights = (await SessionCache.LoadAsync(db, user.Id))?.Rights ?? UserRights.None;
-        return new LoginResponse("done", ToCurrentUser(user, rights), Flags(user));
+        return new LoginResponse("done", await CurrentAsync(user, rights, HttpContext.RequestAborted), await FlagsAsync(user, HttpContext.RequestAborted));
     }
 
-    private SessionFlags Flags(UserEntity user)
-    {
-        var (mustChange, totpRequired, totpSuggested) = AuthService.Flags(user, AuthService.Policy(configuration));
-        return new SessionFlags(mustChange, totpRequired, totpSuggested);
-    }
+    private Task<SessionFlags> FlagsAsync(UserEntity user, CancellationToken ct) =>
+        AuthService.FlagsAsync(db, user, AuthService.Policy(configuration), passkeySettings, ct);
+
+    private async Task<CurrentUser> CurrentAsync(UserEntity user, UserRights rights, CancellationToken ct) =>
+        ToCurrentUser(user, rights) with { PasskeyCount = await db.UserPasskeys.CountAsync(p => p.UserId == user.Id, ct) };
 
     internal static CurrentUser ToCurrentUser(UserEntity user, UserRights rights) =>
         new(user.Id, user.Username, user.DisplayName, user.IsAdmin, rights.Levels, user.IsTotpEnabled, user.DesignId);
@@ -179,8 +300,126 @@ public sealed class AuthController(AuthService auth, UserAccounts accounts, Totp
 /// <summary>The signed-in user's own account (§4.9).</summary>
 [Route("api/v1/account")]
 [Authorize]
-public sealed class AccountController(UserAccounts accounts, TwoFactorService twoFactor) : V1ControllerBase
+public sealed class AccountController(UserAccounts accounts, TwoFactorService twoFactor, PasskeyService passkeys, PasskeySettings passkeySettings,
+    PasskeyChallenges challenges, TotpSecrets secrets) : V1ControllerBase
 {
+    /// <summary>How long after a sign-in or confirmation adding or removing a passkey needs no password (docs/more-features-2-plan.md §3.4).</summary>
+    public static readonly TimeSpan StepUpWindow = TimeSpan.FromMinutes(10);
+
+    /// <summary>One's own passkeys and the rules for them (§3.4): the limit, whether they work here, whether one is required.</summary>
+    [HttpGet("passkeys")]
+    public async Task<PasskeyList> Passkeys(CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw ApiException.NotFound("User");
+        var user = await accounts.GetAsync(id, ct);
+        var items = await passkeys.ListAsync(id, ct);
+        var factors = await passkeys.FactorsAsync(user, ct);
+        var required = passkeySettings.Available && (passkeySettings.Mode == SignInFactors.PasskeyAndOtp
+            || AuthService.TotpRequired(passkeySettings.Policy, user.IsAdmin));
+        return new PasskeyList(items, passkeySettings.MaxPasskeys, passkeySettings.AvailableFor(Request), passkeySettings.Mode.ToString(), required,
+            FreshUntil(), StepUpWith(user));
+    }
+
+    /// <summary>
+    /// The options for a new passkey (§3.4, §3.6) and its challenge (the pnmt.webauthn cookie). Within 10 minutes of the sign-in or the
+    /// day's confirmation, or with the password (or the code), so a stolen session can't add its own. 409 passkey_limit,
+    /// passkeys_unavailable.
+    /// </summary>
+    [HttpPost("passkeys/options")]
+    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [NotAudited("a challenge; adding the passkey is PasskeyAdded")]
+    public async Task<ActionResult<PasskeyCreationOptions>> PasskeyOptions(PasskeyStepUpRequest request, CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw ApiException.NotFound("User");
+        await StepUpAsync(id, request, ct);
+        var (options, cookie) = await passkeys.CreationOptionsAsync(id, Request, ct);
+        Response.Cookies.Append(PasskeyChallenges.CookieName, cookie, challenges.Cookie(Request));
+        return options;
+    }
+
+    /// <summary>
+    /// The new passkey, verified and stored. Every other session of the user ends (as when 2FA is turned on); this one continues with the
+    /// day's confirmation done. 400 credential, 409 passkey_expired, passkey_limit, passkey_known.
+    /// </summary>
+    [HttpPost("passkeys")]
+    [Audit(AuditEvents.PasskeyAdded, AuditEvents.PasskeyFailed)]
+    public async Task<ActionResult<PasskeyItem>> AddPasskey(PasskeyAddRequest request, CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw ApiException.NotFound("User");
+        var cookie = Request.Cookies[PasskeyChallenges.CookieName];
+        Response.Cookies.Delete(PasskeyChallenges.CookieName, challenges.Cookie(Request, expire: true));
+        var passkey = await passkeys.AddAsync(id, request, cookie, Request, AuditContext.From(HttpContext), ct);
+        await RenewSessionAsync(id, ct, totp: true);
+        return PasskeyService.Item(passkey);
+    }
+
+    [HttpPut("passkeys/{passkeyId:guid}")]
+    [Audit(AuditEvents.PasskeyRenamed)]
+    public async Task<PasskeyItem> RenamePasskey(Guid passkeyId, PasskeyRenameRequest request, CancellationToken ct) =>
+        await passkeys.RenameAsync(User.UserId() ?? throw ApiException.NotFound("User"), passkeyId, request.Name, AuditContext.From(HttpContext), ct);
+
+    /// <summary>
+    /// Removes one of one's passkeys, with the same check as adding one. Every other session ends. 409 passkey_required for the last one a
+    /// rule requires.
+    /// </summary>
+    [HttpPost("passkeys/{passkeyId:guid}/remove")]
+    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [Audit(AuditEvents.PasskeyRemoved)]
+    public async Task<IActionResult> RemovePasskey(Guid passkeyId, PasskeyStepUpRequest request, CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw ApiException.NotFound("User");
+        await StepUpAsync(id, request, ct);
+        await passkeys.RemoveAsync(id, passkeyId, AuditContext.From(HttpContext), ct);
+        await RenewSessionAsync(id, ct);
+        return NoContent();
+    }
+
+    /// <summary>Until when the session counts as just signed in: 10 minutes after the sign-in or the day's confirmation.</summary>
+    private DateTime? FreshUntil()
+    {
+        var signedIn = SessionRules.Time(User, SessionClaims.SignedIn);
+        var confirmed = SessionRules.Time(User, SessionClaims.TotpAt);
+        var latest = signedIn > confirmed || confirmed is null ? signedIn : confirmed;
+        return latest + StepUpWindow;
+    }
+
+    /// <summary>What the step-up asks for: the code where the password isn't a sign-in factor and the user has 2FA, else the password.</summary>
+    private string StepUpWith(UserEntity user) =>
+        passkeySettings.Mode == SignInFactors.PasskeyAndOtp && user.IsTotpEnabled ? "code" : "password";
+
+    /// <summary>
+    /// The check before a passkey is added or removed (§3.4): a fresh session, or the password, or a current code. A wrong one is logged
+    /// (PasskeyFailed) and answers 400 on the field it asked for.
+    /// </summary>
+    private async Task StepUpAsync(Guid id, PasskeyStepUpRequest? request, CancellationToken ct)
+    {
+        if (FreshUntil() is { } fresh && fresh > Clock.UtcNow)
+        {
+            return;
+        }
+        var user = await accounts.GetAsync(id, ct);
+        if (!string.IsNullOrEmpty(request?.Password) && PNMTD.Lib.Security.PasswordHasher.Verify(request.Password, user.PasswordHash))
+        {
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(request?.Code) && user.IsTotpEnabled && secrets.Unprotect(user.TotpSecretProtected) is { } secret
+            && PNMTD.Lib.Security.TotpService.Check(secret, request.Code, Clock.UtcNow, user.TotpLastUsedStep, out var step) == PNMTD.Lib.Security.TotpCheck.Valid)
+        {
+            user.TotpLastUsedStep = step;
+            await accounts.SaveAsync(ct);
+            return;
+        }
+        var field = StepUpWith(user);
+        if (!string.IsNullOrEmpty(request?.Password) || !string.IsNullOrWhiteSpace(request?.Code))
+        {
+            accounts.Log(AuditEvents.PasskeyFailed, user, AuditContext.From(HttpContext), "confirming who it is before a passkey change: wrong " + field);
+            await accounts.SaveAsync(ct);
+        }
+        throw ApiException.Invalid(field, field == "code"
+            ? "Enter a current code from your authenticator app to confirm it's you."
+            : "Enter your password to confirm it's you.");
+    }
+
     /// <summary>One's own groups and effective rights (docs/audit-redmine-zabbix-plan.md §5.5).</summary>
     [HttpGet("access")]
     public async Task<AccessItem> Access([FromServices] GroupService groups, CancellationToken ct) => await groups.AccessAsync(User.UserId()!.Value, ct);
@@ -356,7 +595,12 @@ public sealed class UsersController(UserAccounts accounts, PnmtdDbContext db) : 
         var ids = page.Items.Select(u => u.Id).ToList();
         var keys = await db.SshKeys.AsNoTracking().Where(k => k.UserId != null && ids.Contains(k.UserId.Value)).GroupBy(k => k.UserId!.Value)
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
-        return new Paged<UserItem>(page.Items.Select(u => ToItem(u) with { SshKeys = keys.GetValueOrDefault(u.Id) }).ToList(), page.Page, page.PageSize, page.TotalCount);
+        var passkeys = await db.UserPasskeys.AsNoTracking().Where(p => ids.Contains(p.UserId)).GroupBy(p => p.UserId)
+            .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+        return new Paged<UserItem>(page.Items.Select(u => ToItem(u) with
+        {
+            SshKeys = keys.GetValueOrDefault(u.Id), PasskeyCount = passkeys.GetValueOrDefault(u.Id),
+        }).ToList(), page.Page, page.PageSize, page.TotalCount);
     }
 
     [HttpGet("{id:guid}")]
@@ -371,7 +615,11 @@ public sealed class UsersController(UserAccounts accounts, PnmtdDbContext db) : 
     {
         var user = await db.Users.AsNoTracking().Include(u => u.Groups).ThenInclude(m => m.Group).SingleOrDefaultAsync(u => u.Id == id, ct)
             ?? throw ApiException.NotFound("User");
-        return ToItem(user) with { SshKeys = await db.SshKeys.CountAsync(k => k.UserId == user.Id, ct) };
+        return ToItem(user) with
+        {
+            SshKeys = await db.SshKeys.CountAsync(k => k.UserId == user.Id, ct),
+            PasskeyCount = await db.UserPasskeys.CountAsync(p => p.UserId == user.Id, ct),
+        };
     }
 
     [HttpPost]
@@ -406,6 +654,15 @@ public sealed class UsersController(UserAccounts accounts, PnmtdDbContext db) : 
         var password = await accounts.ResetPasswordAsync(id, null, AuditContext.From(HttpContext), ct);
         var user = await accounts.GetAsync(id, ct);
         return new TemporaryPassword(password!, user.TemporaryPasswordExpiresAt!.Value);
+    }
+
+    /// <summary>"Reset passkeys" (docs/more-features-2-plan.md §3.4): all of the user's passkeys removed, sessions ended, a lockout lifted.</summary>
+    [HttpPost("{id:guid}/reset-passkeys")]
+    [Audit(AuditEvents.PasskeysReset)]
+    public async Task<IActionResult> ResetPasskeys(Guid id, [FromServices] SessionCache sessions, CancellationToken ct)
+    {
+        await PasskeyService.ResetAsync(db, accounts, sessions, id, AuditContext.From(HttpContext), ct);
+        return NoContent();
     }
 
     /// <summary>"Reset 2FA" for a user who lost the authenticator: 2FA off, sessions ended, a lockout lifted.</summary>

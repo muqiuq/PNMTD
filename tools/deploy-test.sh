@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # deploy/ for real, in a scratch copy with a project name of its own: init.sh, docker compose up,
-# signing in as the first admin, add-user.sh, reset-password.sh, list-users.sh, reset-totp.sh, a sensor event,
+# signing in as the first admin, add-user.sh, reset-password.sh, list-users.sh, reset-totp.sh, reset-passkeys.sh, a sensor event,
 # an uploaded file, backup.sh (with files.tar, and --no-files without), another event and file, restore.sh
 # (refused into a full files folder, then --force), and the first event and file are what PNMT has again; a
 # backup without files.tar restores too. With the git service (init.sh --repositories, docs/git-repositories-plan.md
@@ -120,6 +120,17 @@ grep -Eq '^ops +groups Viewers +active +2FA' <<<"$users" || fail "list-users.sh 
 ./reset-totp.sh ops >"$dir/reset-totp.out" || fail "reset-totp.sh: $(cat "$dir/reset-totp.out")"
 grep -q 'Turned 2FA off for ops' "$dir/reset-totp.out" || fail "reset-totp.sh: $(cat "$dir/reset-totp.out")"
 [[ "$(login ops "$reset_password")" == "200" ]] && grep -q '"next":"done"' "$dir/body" || fail "2FA still asked after reset-totp.sh: $(cat "$dir/body")"
+# reset-passkeys.sh (docs/more-features-2-plan.md §3.4): a passkey row behind the app's back (adding one is in the integration tests).
+sql "INSERT INTO user_passkeys (\"Id\",\"UserId\",\"CredentialId\",\"PublicKey\",\"Algorithm\",\"SignCount\",\"Transports\",\"AaGuid\",\"Name\",
+       \"IsBackupEligible\",\"IsBackedUp\",\"IsUserVerifying\",\"CreatedAt\")
+     SELECT gen_random_uuid(), \"Id\", '\\x0102'::bytea, '\\x00'::bytea, -7, 0, '{usb}', gen_random_uuid(), 'YubiKey', false, false, true, now()
+     FROM users WHERE \"NormalizedUsername\" = 'ops'" >/dev/null
+users="$(./list-users.sh)" || fail "list-users.sh: $users"
+grep -Eq '^ops +groups Viewers +active +- +1 ' <<<"$users" || fail "list-users.sh shows no passkey: $users"
+./reset-passkeys.sh ops >"$dir/reset-passkeys.out" || fail "reset-passkeys.sh: $(cat "$dir/reset-passkeys.out")"
+grep -q 'Removed 1 passkey of ops' "$dir/reset-passkeys.out" || fail "reset-passkeys.sh: $(cat "$dir/reset-passkeys.out")"
+[[ "$(sql "SELECT count(*) FROM user_passkeys")" == "0" ]] || fail "reset-passkeys.sh left passkeys"
+
 info="$(./info.sh)" || fail "info.sh: $info"
 grep -q 'Admins without 2FA: admin\.' <<<"$info" || fail "info.sh does not warn about the admin without 2FA: $info"
 

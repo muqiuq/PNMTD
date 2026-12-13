@@ -69,6 +69,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/account/SetupTotpView.vue'),
     meta: { layout: 'auth', title: 'Two-factor authentication' },
   },
+  {
+    // A required passkey (docs/more-features-2-plan.md §3.7): added before anything else.
+    path: '/account/setup-passkey',
+    name: 'setup-passkey',
+    component: () => import('@/views/account/SetupPasskeyView.vue'),
+    meta: { layout: 'auth', title: 'Add a passkey' },
+  },
 
   // Everything else, in AppLayout.
   {

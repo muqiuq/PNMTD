@@ -76,7 +76,13 @@ public sealed class SystemService(PnmtdDbContext db, IConfiguration configuratio
         return new SystemInfo(ServerInfo.Identity, ServerInfo.Version, urls.Configured, Clock.TimeZone.Id,
             configuration["Auth:TotpPolicy"] ?? "Optional", configuration.GetValue("WireGuard:Enabled", false), Redmine.RedmineSetup.Configured(configuration),
             Zabbix.ZabbixSetup.Configured(configuration), HiddenMenus(configuration), Licenses.LicenseSetup.Enabled(configuration),
-            Repositories.RepositorySetup.Configured(configuration));
+            Repositories.RepositorySetup.Configured(configuration), SignIn());
+    }
+
+    private SignInInfo SignIn()
+    {
+        var passkeys = new Auth.Passkeys.PasskeySettings(configuration);
+        return new SignInInfo(passkeys.Mode.ToString(), passkeys.Policy.ToString(), passkeys.MaxPasskeys, passkeys.RpId);
     }
 
     /// <summary>The menus a deployment doesn't want in the drawer.</summary>

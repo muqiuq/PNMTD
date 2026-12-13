@@ -17,6 +17,7 @@ const flags = (f: Partial<SessionFlags> = {}): SessionFlags => ({
   mustChangePassword: false,
   totpSetupRequired: false,
   totpSetupSuggested: false,
+  passkeySetupRequired: false,
   ...f,
 })
 const as = (who: Who | null, f?: Partial<SessionFlags>) => ({
@@ -98,6 +99,27 @@ describe('the route guard', () => {
     })
     expect(decide(to('setup-2fa', '/account/setup-2fa'), as(operators, { totpSetupRequired: true }))).toBe(true)
     expect(decide(to('change-password', '/change-password'), as(operators))).toEqual({ name: 'account' })
+  })
+
+  it('holds everything until a required passkey is added (docs/more-features-2-plan.md §3.2)', () => {
+    expect(decide(to('hosts', '/hosts'), as(operators, { passkeySetupRequired: true }))).toEqual({
+      name: 'setup-passkey',
+      query: { returnUrl: '/hosts' },
+    })
+    expect(decide(to('setup-passkey', '/account/setup-passkey'), as(operators, { passkeySetupRequired: true }))).toBe(
+      true,
+    )
+    expect(
+      decide(to('setup-passkey', '/account/setup-passkey'), as(operators, { mustChangePassword: true })),
+    ).toMatchObject({
+      name: 'change-password',
+    })
+    expect(decide(to('setup-passkey', '/account/setup-passkey'), as(operators))).toEqual({ name: 'account-security' })
+    expect(safeReturnUrl('/account/setup-passkey')).toBeNull()
+    expect(nextAfterSignIn(flags({ passkeySetupRequired: true, totpSetupSuggested: true }), '/x')).toEqual({
+      name: 'setup-passkey',
+      query: { returnUrl: '/x' },
+    })
   })
 
   it('keeps a user away from pages they lack the right for', () => {

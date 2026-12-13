@@ -10,7 +10,7 @@ namespace PNMTD.Cli;
 
 /// <summary>
 /// `pnmtd users …` (docs/webui-migration-plan.md §4.10), behind deploy/add-user.sh, list-users.sh,
-/// reset-password.sh and reset-totp.sh. Changes are logged with the origin "cli". A running server notices ended
+/// reset-password.sh, reset-totp.sh and reset-passkeys.sh. Changes are logged with the origin "cli". A running server notices ended
 /// sessions within a minute (its session cache).
 /// </summary>
 internal static class UsersCommand
@@ -28,6 +28,7 @@ internal static class UsersCommand
                 ["add", var name, .. var rest] => Add(accounts, name, new CommandLine.Options(rest)),
                 ["reset-password", var name, .. var rest] => ResetPassword(accounts, name, new CommandLine.Options(rest)),
                 ["reset-totp", var name] => ResetTotp(accounts, name),
+                ["reset-passkeys", var name] => ResetPasskeys(accounts, db, name),
                 ["unlock", var name] => Unlock(accounts, name),
                 ["admin", var name, var onOff] => SetAdmin(accounts, name, onOff),
                 ["groups", var name, var groups] => SetGroups(accounts, db, name, groups),
@@ -48,6 +49,7 @@ internal static class UsersCommand
     private static int List(PnmtdDbContext db)
     {
         var users = db.Users.AsNoTracking().Include(u => u.Groups).ThenInclude(m => m.Group).OrderBy(u => u.NormalizedUsername).ToList();
+        var passkeys = db.UserPasskeys.AsNoTracking().GroupBy(p => p.UserId).Select(g => new { g.Key, Count = g.Count() }).ToDictionary(g => g.Key, g => g.Count);
         var now = Clock.UtcNow;
         var rows = users.Select(u => new[]
         {
@@ -55,11 +57,12 @@ internal static class UsersCommand
             UserAccounts.Access(u.IsAdmin, u.Groups.Select(m => m.Group.Name).Order(StringComparer.OrdinalIgnoreCase)),
             u.IsActive ? "active" : "inactive",
             u.IsTotpEnabled ? "2FA" : "-",
+            passkeys.GetValueOrDefault(u.Id) is var n and > 0 ? n.ToString(CultureInfo.InvariantCulture) : "-",
             u.LockoutEnd is { } end && end > now ? $"locked until {end:yyyy-MM-dd HH:mm} UTC" : u.MustChangePassword ? "must change password" : "-",
             u.LastLoginAt is { } last ? $"{last:yyyy-MM-dd HH:mm} UTC" : "never",
             u.DisplayName,
         }).ToList();
-        var header = new[] { "USERNAME", "ACCESS", "STATE", "2FA", "NOTE", "LAST SIGN-IN", "NAME" };
+        var header = new[] { "USERNAME", "ACCESS", "STATE", "2FA", "PASSKEYS", "NOTE", "LAST SIGN-IN", "NAME" };
         var widths = header.Select((h, i) => rows.Select(r => r[i].Length).Append(h.Length).Max()).ToArray();
         foreach (var row in rows.Prepend(header))
         {
@@ -106,6 +109,17 @@ internal static class UsersCommand
         Console.WriteLine(wasEnabled
             ? $"Turned 2FA off for {user.Username}: their sessions end, a lockout is lifted. The next sign-in offers the setup again."
             : $"{user.Username} had no 2FA. Their sessions end and a lockout is lifted all the same.");
+        return 0;
+    }
+
+    /// <summary>All of a user's passkeys go (docs/more-features-2-plan.md §3.4), for someone who lost their security key or phone.</summary>
+    private static int ResetPasskeys(UserAccounts accounts, PnmtdDbContext db, string name)
+    {
+        var user = Find(accounts, name);
+        var count = Auth.Passkeys.PasskeyService.ResetAsync(db, accounts, null, user.Id, AuditContext.Cli).GetAwaiter().GetResult();
+        Console.WriteLine(count > 0
+            ? $"Removed {count} passkey{(count == 1 ? "" : "s")} of {user.Username}: their sessions end, a lockout is lifted. They sign in with the password again and can add new ones."
+            : $"{user.Username} had no passkeys. Their sessions end and a lockout is lifted all the same.");
         return 0;
     }
 

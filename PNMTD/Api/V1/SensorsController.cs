@@ -44,6 +44,17 @@ public sealed class SensorsController(SensorService sensors, EventService events
     }
 
     /// <summary>
+    /// Moves the sensor to another host (docs/more-features-2-plan.md §1), its ENCAPSULADED children and a server's diagnostics sensors
+    /// with it. 400 <c>hostId</c> for an unknown host; 409 <c>sensor_not_movable</c> for a sensor something else places (a checklist's,
+    /// a licence's, a DNS zone's, PNMT's own, a diagnostics set's, an ENCAPSULADED child).
+    /// </summary>
+    [HttpPost("{id:guid}/host")]
+    [RequireRight(Area.Monitoring, Level.Edit)]
+    [Audit(AuditEvents.SensorMoved)]
+    public async Task<ActionResult<SensorDetail>> Move(Guid id, SensorHostRequest request, CancellationToken ct) =>
+        await sensors.MoveAsync(id, request.HostId, CanSeeSecrets, ct);
+
+    /// <summary>
     /// Acknowledges the sensor (docs/fix-run1-plan.md §4.2): writes its acknowledgement code with the person's name. 409
     /// <c>not_acknowledgeable</c>, or <c>nothing_to_acknowledge</c> when it is OK already; 400 <c>confirmation_required</c>.
     /// </summary>

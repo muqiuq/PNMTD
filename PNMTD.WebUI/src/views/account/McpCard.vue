@@ -107,7 +107,8 @@ const last = computed(() => lastUse.data.value?.items[0])
         </div>
         <p v-if="t.endedWhy === 'Admin' && t.endedNote && !t.on" class="muted small">{{ t.endedNote }}</p>
         <p v-if="t.kind === 'Write' && a.writeRequiresTotp && !a.totpEnabled" class="muted small">
-          The read &amp; write token needs 2FA: <RouterLink :to="{ name: 'account-security' }">turn it on</RouterLink>.
+          The read &amp; write token needs 2FA, the authenticator app or a passkey:
+          <RouterLink :to="{ name: 'account-security' }">set one up</RouterLink>.
         </p>
         <div class="actions">
           <Button

@@ -87,6 +87,15 @@ public sealed record SensorIntegration(string WriteToken, string? ReadToken, str
     string? ReportUrl = null);
 
 /// <summary>
+/// <c>POST /sensors/{id}/host</c> (docs/more-features-2-plan.md §1): the host the sensor moves to. Its ENCAPSULADED children, and a
+/// server's diagnostics sensors, move with it.
+/// </summary>
+public sealed class SensorHostRequest
+{
+    public Guid HostId { get; init; }
+}
+
+/// <summary>
 /// POST and PUT <c>/sensors</c>. The type cannot be DNS (DnsCheckTask creates those), and a DNS
 /// sensor takes only Enabled and Ignore. Parameters by type: PING the target, VALUECHECK and
 /// HEARTBEAT_VALUECHECK a regular expression, ONE/ALL_WITHIN_TIMESPAN a descriptor ("daily 8").

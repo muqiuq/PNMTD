@@ -143,6 +143,17 @@ const info = computed(() => session.info)
           <dd>{{ info.timeZone || 'UTC' }}</dd>
           <dt>2FA policy</dt>
           <dd>{{ info.totpPolicy }}</dd>
+          <template v-if="info.signIn">
+            <dt>Sign-in factors</dt>
+            <dd>{{ info.signIn.factors }}</dd>
+            <dt>Passkey policy</dt>
+            <dd>
+              {{ info.signIn.passkeyPolicy }} · at most {{ info.signIn.maxPasskeys }} per user ·
+              {{
+                info.signIn.passkeyRpId ? `bound to ${info.signIn.passkeyRpId}` : 'localhost only (no PublicBaseUrl)'
+              }}
+            </dd>
+          </template>
         </dl>
       </section>
     </div>

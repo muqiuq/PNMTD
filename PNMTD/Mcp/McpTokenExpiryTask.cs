@@ -43,7 +43,7 @@ public sealed class McpTokenExpiryTask(IDbContextFactory<PnmtdDbContext> dbs, IO
         var tokens = await db.McpTokens.Where(t => t.OnSince != null || t.DeleteUntil != null).ToListAsync(ct);
         var ids = tokens.Select(t => t.UserId).Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
-            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled, u.LastSeenAt))
+            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled || u.Passkeys.Any(), u.LastSeenAt))
             .ToDictionaryAsync(u => u.Id, ct);
         var ended = 0;
         foreach (var token in tokens)

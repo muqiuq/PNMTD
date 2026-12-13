@@ -1669,6 +1669,19 @@ namespace PNMTD.Data.Migrations
                     b.ToTable("audit_log");
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.AuthSettingsEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PasskeyStandInKeyProtected")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("auth_settings");
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.AvailabilityDayEntity", b =>
                 {
                     b.Property<DateOnly>("Date")
@@ -11632,6 +11645,70 @@ namespace PNMTD.Data.Migrations
                     b.ToTable("user_notification_preferences");
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.UserPasskeyEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AaGuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Algorithm")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("CredentialId")
+                        .IsRequired()
+                        .HasMaxLength(1023)
+                        .HasColumnType("bytea");
+
+                    b.Property<bool>("IsBackedUp")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsBackupEligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("IsDiscoverable")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUserVerifying")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("SignCount")
+                        .HasColumnType("bigint");
+
+                    b.PrimitiveCollection<string[]>("Transports")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("user_passkeys");
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.WgNetworkEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -13608,6 +13685,17 @@ namespace PNMTD.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PNMTD.Models.Db.UserPasskeyEntity", b =>
+                {
+                    b.HasOne("PNMTD.Models.Db.UserEntity", "User")
+                        .WithMany("Passkeys")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("PNMTD.Models.Db.WgPeerAccessEntity", b =>
                 {
                     b.HasOne("PNMTD.Models.Db.WgPeerEntity", null)
@@ -13731,6 +13819,8 @@ namespace PNMTD.Data.Migrations
             modelBuilder.Entity("PNMTD.Models.Db.UserEntity", b =>
                 {
                     b.Navigation("Groups");
+
+                    b.Navigation("Passkeys");
                 });
 #pragma warning restore 612, 618
         }

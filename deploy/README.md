@@ -63,10 +63,11 @@ Local changes to the stack go into `docker-compose.override.yml`. Git ignores th
 | `./restore.sh <folder>` | Restores a backup, here or into a fresh deployment |
 | `./restore.sh <folder> --force` | …and replaces what the files folder holds |
 | `./add-user.sh <name> [--groups <group,group>] [--admin]` | Adds a user, and shows a temporary password once. The rights come from the groups (*Operators* and *Viewers* to start with), or every right with `--admin` |
-| `./list-users.sh` | Lists the users: admin or their groups, state, 2FA, lockout, last sign-in |
+| `./list-users.sh` | Lists the users: admin or their groups, state, 2FA, passkeys, lockout, last sign-in |
 | `./reset-password.sh <name>` | Gives a user a new temporary password, ends their sessions and lifts a lockout |
 | `./reset-password.sh <name> --unlock-only` | Only lifts a lockout |
 | `./reset-totp.sh <name>` | Turns a user's 2FA off (a lost authenticator), ends their sessions and lifts a lockout |
+| `./reset-passkeys.sh <name>` | Removes all of a user's passkeys and security keys (a lost key or phone), ends their sessions and lifts a lockout |
 | `./upgrade-1.0.sh --legacy <dir>` | Moves a v0.12 installation here, once ([UPGRADING-1.0.md](UPGRADING-1.0.md)) |
 | `docker compose logs -f pnmtd` | Shows the app's log |
 | `docker compose exec pnmtd pnmtd help` | Shows the app's command line (database, import, users) |
@@ -81,8 +82,13 @@ Local changes to the stack go into `docker-compose.override.yml`. Git ignores th
   - `Auth__TotpPolicy=Optional` (the default) suggests it after each sign-in without it. `RequiredForAdmins` and `Required` allow nothing else until it is set up, from the next request on, sessions that are already open included.
   - `./info.sh` warns about admins without it.
   - There are no recovery codes. Someone who lost their authenticator asks an admin, who uses *Reset 2FA* in the user list or `./reset-totp.sh <name>` on the server.
-- **Lockout:** 5 failures in a row, wrong passwords and wrong 2FA codes alike, lock an account for 5 minutes, then 10, 20, 40 and at most 60. An admin unlocks it in the UI, or anyone on the server with `./reset-password.sh <name> --unlock-only`.
-- **A lost admin password or authenticator:** `./reset-password.sh <name>` or `./reset-totp.sh <name>` on the server.
+- **Passkeys and security keys** (YubiKeys and other FIDO2 keys, phones, Windows Hello, Touch ID): every user can add up to `Auth__MaxPasskeys` (5) under *Account → Security*. They need PNMT's address: `PublicBaseUrl` with https (or `Auth__Passkeys__RpId` and `Auth__Passkeys__Origins`). A passkey is bound to that host name, so changing it later makes the passkeys unusable (they must be added again). Without either, passkeys work only on `localhost`.
+  - `Auth__SignInFactors` says how the factors combine: `PasswordAndOtpOrPasskey` (the default: the password, then the code or a passkey), `PasswordAndOtpAndPasskey` (all three), `PasskeyAndOtp` (a passkey and the code; the password only until the first passkey is added), `PasswordAndOtpOrPasskeyOnly` (the password and the code, or a passkey alone). A factor a user hasn't set up isn't asked for, unless a policy requires it.
+  - `Auth__PasskeyPolicy` (`Optional`, `RequiredForAdmins`, `Required`) works like `Auth__TotpPolicy`: a required passkey must be added before anything else.
+  - A passkey alone (the first factor) must verify the user with a PIN or biometrics. A security key without a PIN (or an old U2F key) works as the step after the password only.
+  - Someone who lost their key asks an admin, who uses *Reset passkeys* in the user list or `./reset-passkeys.sh <name>` on the server.
+- **Lockout:** 5 failures in a row, wrong passwords, wrong 2FA codes and failed passkeys alike, lock an account for 5 minutes, then 10, 20, 40 and at most 60. An admin unlocks it in the UI, or anyone on the server with `./reset-password.sh <name> --unlock-only`.
+- **A lost admin password, authenticator or passkey:** `./reset-password.sh <name>`, `./reset-totp.sh <name>` or `./reset-passkeys.sh <name>` on the server.
 
 **Scheduled backups** (cron, daily at 03:30):
 

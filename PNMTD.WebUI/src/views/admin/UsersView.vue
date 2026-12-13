@@ -29,7 +29,7 @@ import type { RemovalSource } from './sshkeys/sshKeyFormat'
 import UserKeys from './sshkeys/UserKeys.vue'
 
 /**
- * Users (§4.9, §5.6): admin or their groups (docs/audit-redmine-zabbix-plan.md §5.5), 2FA, last sign-in, locked or
+ * Users (§4.9, §5.6): admin or their groups (docs/audit-redmine-zabbix-plan.md §5.5), 2FA, passkeys, last sign-in, locked or
  * not, their SSH keys. A user's drawer shows their contact details and place in the availability plan (docs/cookie-plan.md
  * §8.1), their effective rights and the group each comes from. A row opens its drawer: edit, reset
  * the password (a temporary one, shown once), reset 2FA, unlock, delete; their keys with where each is authorized, and
@@ -179,6 +179,26 @@ async function resetTotp() {
     await refresh(u.id)
 }
 
+/** For a lost security key or phone (docs/more-features-2-plan.md §3.4): all of the user's passkeys go. */
+async function resetPasskeys() {
+  const u = selected.value!
+  if (
+    !(await ask(
+      `Remove the passkeys of ${u.username}?`,
+      `All ${u.passkeyCount} of them stop working, and their sessions end. They sign in with the password again and can add new ones.`,
+      'Remove passkeys',
+    ))
+  )
+    return
+  if (
+    await done(() => api.users.resetPasskeys(u.id), {
+      success: `Passkeys of ${u.username} removed`,
+      invalidate: [keys.users],
+    })
+  )
+    await refresh(u.id)
+}
+
 async function unlock() {
   const u = selected.value!
   if (await done(() => api.users.unlock(u.id), { success: `${u.username} unlocked`, invalidate: [keys.users] }))
@@ -269,6 +289,12 @@ async function create() {
           <span v-else class="off">off</span>
         </template>
       </Column>
+      <Column header="Passkeys" style="width: 6rem">
+        <template #body="{ data }">
+          <span v-if="data.passkeyCount" class="on"><i class="pi pi-key" /> {{ data.passkeyCount }}</span>
+          <span v-else class="muted">–</span>
+        </template>
+      </Column>
       <Column header="State" style="width: 12rem">
         <template #body="{ data }">
           <Tag v-if="!data.isActive" value="inactive" severity="secondary" />
@@ -295,6 +321,7 @@ async function create() {
           <span class="mono strong">{{ item.username }}</span>
           <Tag :value="access(item)" :severity="item.isAdmin ? 'info' : 'secondary'" />
           <i v-if="item.isTotpEnabled" class="pi pi-shield on" aria-label="2FA on" />
+          <i v-if="item.passkeyCount" class="pi pi-key on" :aria-label="`${item.passkeyCount} passkeys`" />
           <RelativeTime :value="item.lastLoginAt" class="muted right" />
         </div>
       </template>
@@ -323,6 +350,8 @@ async function create() {
           </dd>
           <dt>2FA</dt>
           <dd>{{ selected.isTotpEnabled ? 'on' : 'off' }}</dd>
+          <dt>Passkeys</dt>
+          <dd>{{ selected.passkeyCount || 'none' }}</dd>
           <dt>Failed sign-ins</dt>
           <dd>
             {{ selected.failedLoginCount }}
@@ -381,6 +410,15 @@ async function create() {
             severity="secondary"
             outlined
             @click="resetTotp"
+          />
+          <Button
+            v-if="!isSelf && selected.passkeyCount"
+            label="Remove passkeys…"
+            icon="pi pi-key"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="resetPasskeys"
           />
           <Button
             v-if="locked(selected)"

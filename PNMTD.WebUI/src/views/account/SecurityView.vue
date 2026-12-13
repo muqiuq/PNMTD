@@ -12,6 +12,7 @@ import { api, keys } from '@/api/resources'
 import PageHeader from '@/components/PageHeader.vue'
 import RightsTable from '@/components/RightsTable.vue'
 import McpCard from './McpCard.vue'
+import PasskeysCard from './PasskeysCard.vue'
 import { useNotify } from '@/composables/useNotify'
 import { useSession } from '@/stores/session'
 
@@ -142,12 +143,14 @@ function revokeSessions() {
           </form>
         </div>
       </section>
+      <!-- Passkeys and security keys (docs/more-features-2-plan.md §3.7). -->
+      <PasskeysCard />
       <section class="panel" aria-labelledby="sessions-title">
         <div id="sessions-title" class="panel-header">Sessions</div>
         <div class="panel-body form narrow">
           <p class="text">
-            A session lasts 7 days from its last use. Changing your password or two-factor authentication also signs out
-            your other sessions.
+            A session lasts 7 days from its last use. Changing your password, two-factor authentication or your passkeys
+            also signs out your other sessions.
           </p>
           <div>
             <Button

@@ -76,6 +76,8 @@ import UdpNodePanel from './udp/UdpNodePanel.vue'
 import LogicUsedByPanel from '@/views/logic/LogicUsedByPanel.vue'
 import { usedByLine } from '@/views/logic/usedBy'
 import UdpSettingsDialog from './udp/UdpSettingsDialog.vue'
+import MoveSensorDialog from './move/MoveSensorDialog.vue'
+import { moveRefusal } from './move/moveRules'
 import UdpStatusStrip from './udp/UdpStatusStrip.vue'
 import { useNodeActions } from './udp/useNodeActions'
 import AgentChangesTab from './agent/AgentChangesTab.vue'
@@ -591,9 +593,25 @@ const rebootItems = computed(() =>
 
 /** PNMT's own conditions (docs/ai-operations-plan.md §4): renamed, moved or disabled, never deleted. */
 const isSystem = computed(() => sensor.value?.type === 'SYSTEM')
+// Move to another host (docs/more-features-2-plan.md §1): greyed out, saying why, for what something else places; an ENCAPSULADED
+// child goes with its parent and doesn't offer it.
+const moving = ref(false)
+const moveItems = computed(() => {
+  if (!canEditSensor.value || !sensor.value || sensor.value.parentSensorId) return []
+  const refusal = moveRefusal(sensor.value.type, false)
+  return [
+    {
+      label: 'Move to another host…',
+      icon: 'pi pi-arrow-right-arrow-left',
+      disabled: !!refusal,
+      hint: refusal ?? undefined,
+      command: () => (moving.value = true),
+    },
+  ]
+})
 const more = computed(() =>
   isSystem.value
-    ? []
+    ? moveItems.value
     : [
         ...udpItems.value,
         ...mikrotikItems.value,
@@ -601,6 +619,7 @@ const more = computed(() =>
         ...(sensor.value?.integration && !isAgent.value && !madeByOwner.value
           ? [{ label: 'New tokens…', icon: 'pi pi-key', command: () => (rotating.value = true) }]
           : []),
+        ...moveItems.value,
         ...(isLicense.value
           ? sensor.value?.license && session.can('Licenses', 'Edit')
             ? [{ label: 'Unassign…', icon: 'pi pi-times', command: unassign }]
@@ -1188,6 +1207,7 @@ const more = computed(() =>
       </template>
 
       <RebootDialog v-if="canReboot && agent.server.value" v-model:visible="rebooting" :server="agent.server.value" />
+      <MoveSensorDialog v-if="canEditSensor" v-model:visible="moving" :sensor="sensor" />
 
       <MikrotikSettingsDialog
         v-if="isMikrotik && canWrite"

@@ -11,6 +11,10 @@ export function signInMessage(error: unknown): string {
       return 'Wrong username or password.'
     case 'invalid_code':
       return 'Wrong code, or one that was used already. Wait for the next one and try again.'
+    case 'invalid_passkey':
+      return 'The passkey was not accepted. Try again, or use another one.'
+    case 'passkey_required':
+      return 'This account signs in with a passkey.'
     case 'locked_out':
       return `Too many failed sign-ins. Try again in ${minutes ?? 'a few'} minute${minutes === 1 ? '' : 's'}.`
     case 'rate_limited':

@@ -125,6 +125,7 @@ async function open(detail: S['DnsZoneDetail'], rights: Record<string, string> =
       rights: rights as never,
       isTotpEnabled: false,
       designId: null,
+      passkeyCount: 0,
     },
     null,
   )

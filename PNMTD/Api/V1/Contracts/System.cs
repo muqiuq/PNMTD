@@ -23,7 +23,14 @@ public sealed record SystemInfo(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Zabbix = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? HiddenMenus = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Licenses = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Repositories = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Repositories = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SignInInfo? SignIn = null);
+
+/// <summary>
+/// The sign-in's passkey settings (docs/more-features-2-plan.md §3.8), for Admin → System: the mode, the policy, the limit, and the RP ID
+/// passkeys are bound to (null: localhost only).
+/// </summary>
+public sealed record SignInInfo(string Factors, string PasskeyPolicy, int MaxPasskeys, string? PasskeyRpId);
 
 /// <summary>
 /// <c>GET /system/uplink</c>: UplinkCheckTask's view of the internet connection. Without the

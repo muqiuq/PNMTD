@@ -41,6 +41,10 @@ public sealed class EndpointAuditTests
         "GET /api/v1/system/info",
         "POST /api/v1/auth/login",
         "POST /api/v1/auth/login/totp",
+        // Passkeys (docs/more-features-2-plan.md §3.3): what the login page offers, a passkey's challenge and its answer.
+        "GET /api/v1/auth/methods",
+        "POST /api/v1/auth/login/passkey/options",
+        "POST /api/v1/auth/login/passkey",
         "GET /api/v1/auth/me",
         "GET /pnmt-admin/{**path:nonfile}",
         "HEAD /pnmt-admin/{**path:nonfile}",
@@ -109,6 +113,7 @@ public sealed class EndpointAuditTests
         ["PUT /api/v1/sensors/{id:guid}"] = ("Monitoring:Edit", Roles.User),
         ["DELETE /api/v1/sensors/{id:guid}"] = ("Monitoring:Edit", Roles.User),
         ["POST /api/v1/sensors/{id:guid}/tokens/rotate"] = ("Monitoring:Edit", Roles.User),
+        ["POST /api/v1/sensors/{id:guid}/host"] = ("Monitoring:Edit", Roles.User),
         ["POST /api/v1/sensors/{id:guid}/acknowledge"] = ("Monitoring:Acknowledge", Roles.User),
         ["POST /api/v1/sensors/lookup"] = ("Monitoring:Edit", Roles.User),
         ["GET /api/v1/sensors/{id:guid}/events"] = ("Monitoring:View", Roles.Viewer),
@@ -152,6 +157,14 @@ public sealed class EndpointAuditTests
         ["POST /api/v1/auth/logout"] = ("signed-in", Roles.Viewer),
         // The day's 2FA code (docs/mcp-plan.md §3.3).
         ["POST /api/v1/auth/totp/daily"] = ("signed-in", Roles.Viewer),
+        // … or with a passkey, and one's own passkeys (docs/more-features-2-plan.md §3.3, §3.4).
+        ["POST /api/v1/auth/passkey/daily/options"] = ("signed-in", Roles.Viewer),
+        ["POST /api/v1/auth/passkey/daily"] = ("signed-in", Roles.Viewer),
+        ["GET /api/v1/account/passkeys"] = ("signed-in", Roles.Viewer),
+        ["POST /api/v1/account/passkeys/options"] = ("signed-in", Roles.Viewer),
+        ["POST /api/v1/account/passkeys"] = ("signed-in", Roles.Viewer),
+        ["PUT /api/v1/account/passkeys/{passkeyId:guid}"] = ("signed-in", Roles.Viewer),
+        ["POST /api/v1/account/passkeys/{passkeyId:guid}/remove"] = ("signed-in", Roles.Viewer),
         // One's own MCP tokens (docs/mcp-plan.md §4.5): the dashboard's card.
         ["GET /api/v1/account/mcp"] = ("signed-in", Roles.Viewer),
         ["POST /api/v1/account/mcp/{kind:regex(^(read|write)$)}/on"] = ("signed-in", Roles.Viewer),
@@ -180,6 +193,7 @@ public sealed class EndpointAuditTests
         ["DELETE /api/v1/users/{id:guid}"] = ("admin", Roles.Admin),
         ["POST /api/v1/users/{id:guid}/reset-password"] = ("admin", Roles.Admin),
         ["POST /api/v1/users/{id:guid}/reset-totp"] = ("admin", Roles.Admin),
+        ["POST /api/v1/users/{id:guid}/reset-passkeys"] = ("admin", Roles.Admin),
         ["POST /api/v1/users/{id:guid}/unlock"] = ("admin", Roles.Admin),
         // Groups and rights (docs/audit-redmine-zabbix-plan.md §5): only admins; the catalog every signed-in user's.
         ["GET /api/v1/groups"] = ("admin", Roles.Admin),
@@ -1034,6 +1048,8 @@ public sealed class EndpointAuditTests
         var v1 = Endpoints()
             .Where(e => e.Pattern.StartsWith("/api/v1/", StringComparison.Ordinal) && !e.Pattern.Contains("{**rest}")
                 && e.Key is not ("GET /api/v1/system/info" or "POST /api/v1/auth/login" or "POST /api/v1/auth/login/totp"
+                    // Passkeys' sign-in (docs/more-features-2-plan.md §3.3): anonymous, in the allowlist.
+                    or "GET /api/v1/auth/methods" or "POST /api/v1/auth/login/passkey/options" or "POST /api/v1/auth/login/passkey"
                     // Was this you? (docs/cookie-access-plan.md §6.6): anonymous, in the allowlist.
                     or "GET /api/v1/access/was-this-you/{token}" or "POST /api/v1/access/was-this-you/{token}"))
             .Select(e => e.Key)

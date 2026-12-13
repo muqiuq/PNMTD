@@ -363,6 +363,12 @@ public static class SessionClaims
     public const string TotpSetupPending = "pnmt:totp_setup_pending";
 
     /// <summary>
+    /// A passkey must be added first (docs/more-features-2-plan.md §3.2): <c>Auth__PasskeyPolicy</c>, or the mode PasskeyAndOtp. Like
+    /// <see cref="TotpSetupPending"/> added on every request.
+    /// </summary>
+    public const string PasskeySetupPending = "pnmt:passkey_setup_pending";
+
+    /// <summary>
     /// The admin flag and the rights (docs/audit-redmine-zabbix-plan.md §5.4), like <see cref="TotpSetupPending"/> never in
     /// the cookie: added on every request from the user's groups, so a group's change applies to open sessions at once.
     /// </summary>
@@ -377,7 +383,10 @@ public static class SessionClaims
     /// </summary>
     public const string SignedIn = "pnmt:signed_in";
 
-    /// <summary>When the 2FA code was last entered for this session, Unix seconds. In the cookie.</summary>
+    /// <summary>
+    /// When the 2FA code or a passkey (docs/more-features-2-plan.md §3.3) was last used for this session, Unix seconds. In the cookie;
+    /// the name stays, so sessions from before passkeys go on.
+    /// </summary>
     public const string TotpAt = "pnmt:totp_at";
 
     /// <summary>The day's code is due (§3.3). Like <see cref="Admin"/> never in the cookie: added on every request.</summary>

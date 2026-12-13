@@ -32,6 +32,9 @@ public class UserEntity
 
     public List<UserGroupEntity> Groups { get; set; } = [];
 
+    /// <summary>Passkeys and security keys (docs/more-features-2-plan.md §3.5).</summary>
+    public List<UserPasskeyEntity> Passkeys { get; set; } = [];
+
     public bool IsActive { get; set; } = true;
 
     [AuditPlain("a flag")]

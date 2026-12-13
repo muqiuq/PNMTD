@@ -31,6 +31,8 @@ namespace PNMTD.Cli
                                                     a new password; ends the user's sessions, lifts a lockout
               users reset-totp <name>               turns 2FA off (a lost authenticator); ends the sessions,
                                                     lifts a lockout; the next sign-in offers the setup again
+              users reset-passkeys <name>           removes all of the user's passkeys and security keys (a lost
+                                                    key or phone); ends the sessions, lifts a lockout
               users unlock <name>                   lifts a lockout
               users admin <name> <on|off>           the admin flag; ends the user's sessions
               users groups <name> <group,group|none>

@@ -112,6 +112,16 @@ public static class AuthSetup
         services.AddSingleton<TotpSecrets>();
         services.AddScoped<TwoFactorService>();
 
+        // Passkeys (docs/more-features-2-plan.md §3): the settings are read and checked now, so a wrong value stops the start.
+        var passkeys = new Passkeys.PasskeySettings(configuration);
+        if (passkeys.StartProblem() is { } problem)
+        {
+            throw new InvalidOperationException(problem);
+        }
+        services.AddSingleton(passkeys);
+        services.AddSingleton<Passkeys.PasskeyChallenges>();
+        services.AddScoped<Passkeys.PasskeyService>();
+
         // The double-submit pattern for the SPA: a cookie token, and a request token the SPA echoes
         // in a header on every unsafe call (CsrfProtectionAttribute). Issued by /auth/me and login.
         services.AddAntiforgery(options =>
@@ -171,7 +181,8 @@ public static class AuthSetup
 ///   sign out and read who it is. The claim goes when the password changes and the cookie is issued anew.</item>
 /// <item>totp_setup_required (Auth:TotpPolicy, and no 2FA yet): it may also set 2FA up. The password
 ///   comes first, so this one allows changing it.</item>
-/// <item>totp_due (docs/mcp-plan.md §3.3): the day's code. Only who it is, signing out, and the code itself.</item>
+/// <item>passkey_setup_required (docs/more-features-2-plan.md §3.2): a passkey to add, like the 2FA setup.</item>
+/// <item>totp_due (docs/mcp-plan.md §3.3): the day's code or passkey. Only who it is, signing out, and the confirmation itself.</item>
 /// </list>
 /// A request that passes them is the person being online (§3.4): <see cref="LastSeen"/>.
 /// </summary>
@@ -182,7 +193,9 @@ public static class SessionGates
         (SessionClaims.MustChangePassword, "must_change_password", "Change your password first.",
             ["/api/v1/auth", "/api/v1/account/password", "/api/v1/system/info"]),
         (SessionClaims.TotpSetupPending, "totp_setup_required", "Set up two-factor authentication first.",
-            ["/api/v1/auth", "/api/v1/account/password", "/api/v1/account/totp", "/api/v1/system/info"]),
+            ["/api/v1/auth", "/api/v1/account/password", "/api/v1/account/totp", "/api/v1/account/passkeys", "/api/v1/system/info"]),
+        (SessionClaims.PasskeySetupPending, "passkey_setup_required", "Add a passkey first.",
+            ["/api/v1/auth", "/api/v1/account/password", "/api/v1/account/totp", "/api/v1/account/passkeys", "/api/v1/system/info"]),
         (SessionClaims.TotpDue, SessionRules.TotpDueCode, "Enter your 2FA code for today.",
             ["/api/v1/auth", "/api/v1/system/info"]),
     ];

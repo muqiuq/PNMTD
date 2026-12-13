@@ -18,11 +18,16 @@ import LocationPicker from '@/views/locations/LocationPicker.vue'
 const hostId = defineModel<string | null>('hostId', { required: true })
 /** Whether the choice is complete: a host chosen, or a name for the new one. */
 const ready = defineModel<boolean>('ready', { default: false })
-const props = withDefaults(defineProps<{ active?: boolean; allowNew?: boolean; hint?: string }>(), {
-  active: true,
-  allowNew: true,
-  hint: '',
-})
+/** `exclude`: a host not to offer, the one a sensor moves away from (docs/more-features-2-plan.md §1). */
+const props = withDefaults(
+  defineProps<{ active?: boolean; allowNew?: boolean; hint?: string; exclude?: string | null }>(),
+  {
+    active: true,
+    allowNew: true,
+    hint: '',
+    exclude: null,
+  },
+)
 const uid = useId()
 const session = useSession()
 const { invalidate } = useActions()
@@ -43,6 +48,8 @@ const hosts = useQuery({
   queryFn: () => api.hosts.list({ pageSize: 500, sort: 'name' }),
   enabled: computed(() => props.active),
 })
+
+const options = computed(() => (hosts.data.value?.items ?? []).filter((h) => h.id !== props.exclude))
 
 watch(
   () => props.active,
@@ -114,7 +121,7 @@ defineExpose({ resolve })
       v-if="mode === 'existing'"
       v-model="hostId"
       :input-id="`${uid}-host`"
-      :options="hosts.data.value?.items ?? []"
+      :options="options"
       option-label="name"
       option-value="id"
       filter

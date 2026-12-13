@@ -136,7 +136,7 @@ public sealed class McpLogController(PnmtdDbContext db, IOptionsMonitor<McpOptio
         var now = Clock.UtcNow;
         var tokens = await db.McpTokens.AsNoTracking().ToListAsync(ct);
         var users = await db.Users.AsNoTracking()
-            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled, u.LastSeenAt)).ToDictionaryAsync(u => u.Id, ct);
+            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled || u.Passkeys.Any(), u.LastSeenAt)).ToDictionaryAsync(u => u.Id, ct);
         var states = tokens.Where(t => users.ContainsKey(t.UserId)).Select(t => (Token: t, State: McpTokenState.Of(t, users[t.UserId], o, now))).ToList();
         var day = now.AddDays(-1);
         var week = now.AddDays(-7);
@@ -184,7 +184,7 @@ public sealed class McpLogController(PnmtdDbContext db, IOptionsMonitor<McpOptio
     {
         var tokens = await db.McpTokens.AsNoTracking().ToListAsync(ct);
         var users = await db.Users.AsNoTracking()
-            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled, u.LastSeenAt)).ToDictionaryAsync(u => u.Id, ct);
+            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled || u.Passkeys.Any(), u.LastSeenAt)).ToDictionaryAsync(u => u.Id, ct);
         var o = options.CurrentValue;
         return [.. tokens.Where(t => users.ContainsKey(t.UserId)).Select(t => new McpAdminTokenItem(t.Id, t.UserId, users[t.UserId].Username,
                 users[t.UserId].DisplayName, AccountMcpController.Item(t, users[t.UserId], o, new Dictionary<Area, Level>())))

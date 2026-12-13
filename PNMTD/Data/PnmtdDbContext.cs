@@ -91,6 +91,10 @@ namespace PNMTD.Data
         public DbSet<GroupRightEntity> GroupRights { get; set; }
         public DbSet<UserGroupEntity> UserGroups { get; set; }
 
+        // Passkeys and security keys (docs/more-features-2-plan.md §3.5).
+        public DbSet<UserPasskeyEntity> UserPasskeys { get; set; }
+        public DbSet<AuthSettingsEntity> AuthSettings { get; set; }
+
         public DbSet<AuditLogEntity> AuditLog { get; set; }
 
         // UDP nodes (docs/udp-iot-plan.md §4.3).
@@ -339,6 +343,14 @@ namespace PNMTD.Data
             modelBuilder.Entity<EventEntity>().HasIndex(e => e.Created);
 
             modelBuilder.Entity<UserEntity>().HasIndex(u => u.NormalizedUsername).IsUnique();
+            // A user's passkeys go with the user; a credential ID is registered once (WebAuthn §7.1 step 22).
+            modelBuilder.Entity<UserPasskeyEntity>(e =>
+            {
+                e.HasOne(p => p.User).WithMany(u => u.Passkeys).HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(p => p.CredentialId).IsUnique();
+                e.HasIndex(p => p.UserId);
+            });
+            modelBuilder.Entity<AuthSettingsEntity>().Property(s => s.Id).ValueGeneratedNever();
             modelBuilder.Entity<UserEntity>().HasIndex(u => u.ShortCode).IsUnique();
             // One person per Redmine user (docs/cookie-redmine-tab-plan.md §4.1); unlinked ones are null, which PostgreSQL never counts as equal.
             modelBuilder.Entity<UserEntity>().HasIndex(u => u.RedmineUserId).IsUnique();

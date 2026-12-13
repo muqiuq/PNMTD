@@ -135,6 +135,9 @@ export const api = {
     remove: (id: Id) => call(client.DELETE('/api/v1/sensors/{id}', { params: { path: { id } } })),
     rotate: (id: Id, body: S['RotateTokensRequest']) =>
       call(client.POST('/api/v1/sensors/{id}/tokens/rotate', { params: { path: { id } }, body })),
+    /** docs/more-features-2-plan.md §1: to another host, its ENCAPSULADED children and a server's diagnostics with it. */
+    move: (id: Id, hostId: Id) =>
+      call(client.POST('/api/v1/sensors/{id}/host', { params: { path: { id } }, body: { hostId } })),
     lookup: (token: string) => call(client.POST('/api/v1/sensors/lookup', { body: { token } })),
     /** docs/fix-run1-plan.md §4.2: writes the acknowledgement code with the person's name; Monitoring: Acknowledge. */
     acknowledge: (id: Id, body: S['SensorAcknowledgeRequest']) =>
@@ -226,6 +229,8 @@ export const api = {
     remove: (id: Id) => call(client.DELETE('/api/v1/users/{id}', { params: { path: { id } } })),
     resetPassword: (id: Id) => call(client.POST('/api/v1/users/{id}/reset-password', { params: { path: { id } } })),
     resetTotp: (id: Id) => call(client.POST('/api/v1/users/{id}/reset-totp', { params: { path: { id } } })),
+    /** All of the user's passkeys removed (docs/more-features-2-plan.md §3.4). */
+    resetPasskeys: (id: Id) => call(client.POST('/api/v1/users/{id}/reset-passkeys', { params: { path: { id } } })),
     unlock: (id: Id) => call(client.POST('/api/v1/users/{id}/unlock', { params: { path: { id } } })),
     access: (id: Id) => call(client.GET('/api/v1/users/{id}/access', { params: { path: { id } } })),
     /** The person's contact details and their place in the availability plan (docs/cookie-plan.md §8.1). Admin. */
@@ -1559,6 +1564,8 @@ export const keys = {
   users: ['users'] as const,
   groups: ['groups'] as const,
   rights: ['rights'] as const,
+  /** One's own passkeys (docs/more-features-2-plan.md §3.4). */
+  passkeys: ['passkeys'] as const,
   redmine: ['redmine'] as const,
   zabbix: ['zabbix'] as const,
   audit: ['audit'] as const,

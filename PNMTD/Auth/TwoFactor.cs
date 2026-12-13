@@ -41,13 +41,13 @@ public sealed class TotpSecrets(IDataProtectionProvider provider)
     }
 
     /// <summary>
-    /// The pnmt.2fa cookie: who passed the password, with which security stamp, and when. A password
-    /// reset or a role change in between (a new stamp) makes it worthless, as does the time limit.
+    /// The pnmt.2fa cookie: who has passed which factors of the sign-in (docs/more-features-2-plan.md §3.3), with which security stamp,
+    /// and when. A password reset or a role change in between (a new stamp) makes it worthless, as does the time limit.
     /// </summary>
-    public string IssueTicket(UserEntity user) =>
-        tickets.Protect($"{user.Id:N}|{user.SecurityStamp}|{Clock.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture)}");
+    public string IssueTicket(UserEntity user, Passkeys.SignInFactor factors = Passkeys.SignInFactor.Password) =>
+        tickets.Protect($"{user.Id:N}|{user.SecurityStamp}|{Clock.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture)}|{((int)factors).ToString(CultureInfo.InvariantCulture)}");
 
-    public (Guid UserId, string Stamp)? ReadTicket(string? ticket)
+    public SignInTicket? ReadTicket(string? ticket)
     {
         if (string.IsNullOrEmpty(ticket))
         {
@@ -64,15 +64,28 @@ public sealed class TotpSecrets(IDataProtectionProvider provider)
             return null;
         }
         var parts = payload.Split('|');
-        if (parts.Length != 3 || !Guid.TryParseExact(parts[0], "N", out var id)
+        if (parts.Length is not (3 or 4) || !Guid.TryParseExact(parts[0], "N", out var id)
             || !long.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks))
         {
             return null;
         }
+        // A ticket from before 1.39 is the password's.
+        var factors = Passkeys.SignInFactor.Password;
+        if (parts.Length == 4)
+        {
+            if (!int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var f) || f is <= 0 or > 7)
+            {
+                return null;
+            }
+            factors = (Passkeys.SignInFactor)f;
+        }
         var age = Clock.UtcNow - new DateTime(ticks, DateTimeKind.Utc);
-        return age < TimeSpan.Zero || age > TwoFactorService.LoginStepLifetime ? null : (id, parts[1]);
+        return age < TimeSpan.Zero || age > TwoFactorService.LoginStepLifetime ? null : new SignInTicket(id, parts[1], factors);
     }
 }
+
+/// <summary>A sign-in under way (the pnmt.2fa cookie): the user, their stamp then, and the factors passed so far.</summary>
+public sealed record SignInTicket(Guid UserId, string Stamp, Passkeys.SignInFactor Factors);
 
 /// <summary>
 /// 2FA for the signed-in user (§4.6): setting it up, and turning it off again.

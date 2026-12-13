@@ -47,6 +47,7 @@ import {
   type PlanNote,
   type PlanType,
 } from './plan'
+import { columnWidth, PLAN_WIDTHS, planColumns, tableWidth, type PlanColumn } from './planColumns'
 import { planKey } from './useAvailability'
 
 /**
@@ -210,6 +211,7 @@ watch(
     scrollTop.value += shift
     if (picker.value) picker.value = { ...picker.value, top: picker.value.top + shift }
     if (notesAt.value) notesAt.value = { ...notesAt.value, top: notesAt.value.top + shift }
+    if (commentAt.value) commentAt.value = { ...commentAt.value, top: commentAt.value.top + shift }
     void nextTick(() => {
       if (scroller.value) scroller.value.scrollTop = scrollTop.value
     })
@@ -280,6 +282,7 @@ watch(
 // Another day's query: the table is drawn anew, so what was open on the old one closes.
 watch(planQueryKey, () => {
   closeNotes()
+  closeComment()
   clearSelection()
 })
 // Back and forward between days in the URL.
@@ -408,6 +411,12 @@ function pressedOutside(e: PointerEvent) {
     clearSelection()
   }
   if (notesAt.value && !notesEl.value?.contains(target)) closeNotes()
+  if (
+    commentAt.value &&
+    !commentEl.value?.contains(target) &&
+    !target.closest(`[data-comment="${commentAt.value.date}"]`)
+  )
+    closeComment()
 }
 
 onMounted(() => {
@@ -635,6 +644,66 @@ function cancelComment() {
   scroller.value?.focus({ preventScroll: true })
 }
 
+// --- the whole text (docs/more-features-2-plan.md §4) ----------------------------------------------------------------------
+/** A tooltip with the whole text, on hover; none while the cell is edited or the day's notes are open. */
+const tip = (value: string | null | undefined) =>
+  value ? { value, showDelay: 300, class: 'plan-tip' } : { value: '', disabled: true }
+const commentTip = (d: PlanDay) => tip(editingComment.value === d.date ? null : d.comment)
+function notesTip(d: PlanDay) {
+  const s = summaryOf(d)
+  if (!s || notesAt.value?.date === d.date) return tip(null)
+  return tip(`${s.newest.author}: ${s.newest.text}` + (s.more ? `\n… and ${s.more} more: click to see them all` : ''))
+}
+/** A click on a comment: Edit writes it; anyone else reads it whole, which a phone can't by hovering. */
+function clickComment(d: PlanDay) {
+  if (canEditAll.value) editComment(d)
+  else if (d.comment) void showComment(d.date)
+}
+const commentAt = ref<{ date: string; top: number; left: number } | null>(null)
+const commentEl = ref<HTMLElement | null>(null)
+const shownComment = computed(() =>
+  commentAt.value ? days.value[index.value.get(commentAt.value.date) ?? -1] : undefined,
+)
+async function showComment(date: string) {
+  clearSelection()
+  closeNotes()
+  const at = placeBelow(`[data-comment="${date}"]`)
+  if (!at) return
+  commentAt.value = { date, ...at }
+  await nextTick()
+  const top = keepInView(commentEl.value, commentAt.value.top)
+  if (top !== commentAt.value.top) commentAt.value = { ...commentAt.value, top }
+  commentEl.value?.focus()
+}
+function closeComment() {
+  commentAt.value = null
+}
+function closeCommentToGrid() {
+  closeComment()
+  scroller.value?.focus({ preventScroll: true })
+}
+
+/** Where a popup 320px wide goes: under its cell, inside the plan's scrolled box. */
+function placeBelow(selector: string, width = 320): { top: number; left: number } | null {
+  const el = scroller.value
+  const cell = el?.querySelector<HTMLElement>(selector)
+  if (!el || !cell) return null
+  const box = el.getBoundingClientRect()
+  const c = cell.getBoundingClientRect()
+  const left = Math.max(
+    el.scrollLeft,
+    Math.min(c.left - box.left + el.scrollLeft, el.scrollLeft + el.clientWidth - width - 4),
+  )
+  return { top: c.bottom - box.top + el.scrollTop + 2, left }
+}
+/** A popup that would end below the visible rows moves up, but never under the header. */
+function keepInView(pop: HTMLElement | null, top: number): number {
+  const el = scroller.value
+  if (!pop || !el) return top
+  const bottom = el.scrollTop + el.clientHeight - 4
+  return top + pop.offsetHeight > bottom ? Math.max(el.scrollTop + headHeight.value, bottom - pop.offsetHeight) : top
+}
+
 // --- the notes (§6) -------------------------------------------------------------------------------------------------
 /** The open list of a day's notes, placed under its cell like the picker. */
 const notesAt = ref<{ date: string; top: number; left: number } | null>(null)
@@ -651,25 +720,17 @@ const mayDelete = (n: PlanNote) => n.mine || canEditAll.value
 async function openNotes(date: string) {
   commitComment()
   clearSelection()
-  const el = scroller.value
-  const cell = el?.querySelector<HTMLElement>(`[data-notes="${date}"]`)
-  if (!el || !cell) return
-  const box = el.getBoundingClientRect()
-  const c = cell.getBoundingClientRect()
-  const width = 320
-  const left = Math.max(
-    el.scrollLeft,
-    Math.min(c.left - box.left + el.scrollLeft, el.scrollLeft + el.clientWidth - width - 4),
-  )
-  notesAt.value = { date, top: c.bottom - box.top + el.scrollTop + 2, left }
+  closeComment()
+  const at = placeBelow(`[data-notes="${date}"]`)
+  if (!at) return
+  notesAt.value = { date, ...at }
   noteDraft.value = ''
   editingNote.value = null
   await nextTick()
   const pop = notesEl.value
   if (pop && notesAt.value) {
-    const bottom = el.scrollTop + el.clientHeight - 4
-    if (notesAt.value.top + pop.offsetHeight > bottom)
-      notesAt.value = { ...notesAt.value, top: Math.max(el.scrollTop + headHeight.value, bottom - pop.offsetHeight) }
+    const top = keepInView(pop, notesAt.value.top)
+    if (top !== notesAt.value.top) notesAt.value = { ...notesAt.value, top }
     pop.querySelector<HTMLInputElement>('input.note-new')?.focus()
   }
 }
@@ -786,11 +847,19 @@ const rowClass = (d: PlanDay) => ({
 
 // --- the columns' widths --------------------------------------------------------------------------------------------
 const widths = useColumnWidths('availability-plan')
-const colStyle = (key: string) => ({ width: widths.width(key) })
+// docs/more-features-2-plan.md §4: the table exactly as wide as its columns, so a long comment or note is cut off, not a wider column.
+const planCols = computed(() =>
+  planColumns(
+    columns.value.map((c) => c.id),
+    people.value.map((p) => p.id),
+  ),
+)
+const colStyle = (c: PlanColumn) => ({ width: columnWidth(c, widths.width) })
+const gridStyle = computed(() => ({ width: tableWidth(planCols.value, widths.width) }))
 /** The date column sticks right of the day's, however wide that is. */
 const dateLeft = computed(() => ({ left: widths.width('day') }))
 const scrollPad = computed(() => ({
-  scrollPaddingLeft: `calc(${widths.width('day') ?? '2.6rem'} + ${widths.width('date') ?? '7.6rem'})`,
+  scrollPaddingLeft: `calc(${widths.width('day') ?? PLAN_WIDTHS.day} + ${widths.width('date') ?? PLAN_WIDTHS.date})`,
 }))
 </script>
 
@@ -870,16 +939,9 @@ const scrollPad = computed(() => ({
       @scroll.passive="onScroll"
       @keydown="key"
     >
-      <table class="grid">
+      <table class="grid" :style="gridStyle">
         <colgroup>
-          <col class="w-day" :style="colStyle('day')" />
-          <col class="w-date" :style="colStyle('date')" />
-          <col class="w-staff" :style="colStyle('responsible')" />
-          <col class="w-staff" :style="colStyle('fallback')" />
-          <col class="w-comment" :style="colStyle('comment')" />
-          <col class="w-notes" :style="colStyle('notes')" />
-          <col v-for="c in columns" :key="c.id" class="w-count" :style="colStyle(`count:${c.id}`)" />
-          <col v-for="p in people" :key="p.id" class="w-person" :style="colStyle(`person:${p.id}`)" />
+          <col v-for="c in planCols" :key="c.key" :style="colStyle(c)" />
         </colgroup>
         <thead>
           <tr>
@@ -960,10 +1022,11 @@ const scrollPad = computed(() => ({
                 <span v-else-if="staffWarning(d, col)" class="nobody">–</span>
               </td>
               <td
+                v-tooltip.top="commentTip(d)"
                 class="c-comment"
-                :class="{ editable: canEditAll }"
-                :title="d.comment ?? undefined"
-                @click="editComment(d)"
+                :class="{ editable: canEditAll, readable: !canEditAll && !!d.comment }"
+                :data-comment="d.date"
+                @click="clickComment(d)"
               >
                 <InputText
                   v-if="editingComment === d.date"
@@ -979,10 +1042,10 @@ const scrollPad = computed(() => ({
                 <span v-else class="ellipsis comment">{{ d.comment }}</span>
               </td>
               <td
+                v-tooltip.top="notesTip(d)"
                 class="c-notes"
                 :class="{ open: notesAt?.date === d.date, clickable: canWriteNotes || !!d.notes?.length }"
                 :data-notes="d.date"
-                :title="summaryOf(d) ? `${d.notes.length} ${d.notes.length === 1 ? 'note' : 'notes'}` : undefined"
                 @click="(canWriteNotes || d.notes?.length) && openNotes(d.date)"
               >
                 <span v-if="summaryOf(d)" class="note-line">
@@ -1076,6 +1139,31 @@ const scrollPad = computed(() => ({
             <span>Nobody</span>
           </button>
         </template>
+      </div>
+
+      <div
+        v-if="commentAt"
+        ref="commentEl"
+        class="notes-pop comment-pop"
+        role="dialog"
+        tabindex="-1"
+        :aria-label="`Comment on ${formatPlanDate(commentAt.date)}`"
+        :style="{ top: `${commentAt.top}px`, left: `${commentAt.left}px` }"
+        @mousedown.stop
+        @keydown.esc.stop.prevent="closeCommentToGrid"
+      >
+        <div class="notes-head">
+          <span>Comment on {{ shownComment?.weekday }} {{ formatPlanDate(commentAt.date) }}</span>
+          <Button
+            icon="pi pi-times"
+            size="small"
+            severity="secondary"
+            text
+            aria-label="Close the comment"
+            @click="closeCommentToGrid"
+          />
+        </div>
+        <p class="note-text comment-full">{{ shownComment?.comment }}</p>
       </div>
 
       <div
@@ -1242,31 +1330,12 @@ const scrollPad = computed(() => ({
   user-select: none;
 }
 
+/* Its width is its columns' sum (gridStyle), never its content's: docs/more-features-2-plan.md §4. */
 .grid {
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  width: max-content;
   font-size: 0.929rem;
-}
-
-.w-day {
-  width: 2.6rem;
-}
-.w-date {
-  width: 7.6rem;
-}
-.w-staff {
-  width: 5.6rem;
-}
-.w-comment {
-  width: 12rem;
-}
-.w-count {
-  width: 5.4rem;
-}
-.w-person {
-  width: 4.2rem;
 }
 
 th,
@@ -1393,19 +1462,21 @@ tr.pad td {
 }
 
 .c-comment {
+  overflow: hidden;
   font-size: 0.857rem;
+}
+
+.c-comment.readable {
+  cursor: pointer;
 }
 
 .c-comment.editable {
   cursor: text;
 }
 
-.w-notes {
-  width: 12rem;
-}
-
 .c-notes {
   position: relative;
+  overflow: hidden;
   font-size: 0.857rem;
 }
 
@@ -1423,6 +1494,10 @@ tr.pad td {
   gap: var(--pnmt-space-1);
   min-width: 0;
   padding-right: 1.4rem;
+}
+
+.note-line > .ellipsis {
+  flex: 1 1 auto;
 }
 
 .note-more {
@@ -1557,6 +1632,21 @@ tr.flash td {
 
 .comment {
   display: block;
+}
+
+.comment-full {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* The tooltips with the whole text are on <body>. */
+:global(.p-tooltip.plan-tip) {
+  max-width: 28rem;
+}
+
+:global(.p-tooltip.plan-tip .p-tooltip-text) {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .comment-input {

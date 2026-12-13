@@ -10,7 +10,10 @@ using PNMTD.Models.Db;
 
 namespace PNMTD.Mcp;
 
-/// <summary>What the user behind a token is, as far as the token's state needs it.</summary>
+/// <summary>
+/// What the user behind a token is, as far as the token's state needs it. <see cref="IsTotpEnabled"/>: a second factor, the authenticator
+/// app or a passkey (docs/more-features-2-plan.md §3.8), for <c>Mcp__WriteRequiresTotp</c>.
+/// </summary>
 public sealed record McpTokenUser(Guid Id, string Username, string DisplayName, bool IsActive, string SecurityStamp, bool IsTotpEnabled,
     DateTime? LastSeenAt);
 
@@ -108,7 +111,7 @@ public sealed class McpTokenService(PnmtdDbContext db, IOptionsMonitor<McpOption
 
     public async Task<McpTokenUser> UserAsync(Guid userId, CancellationToken ct) =>
         await db.Users.AsNoTracking().Where(u => u.Id == userId)
-            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled, u.LastSeenAt))
+            .Select(u => new McpTokenUser(u.Id, u.Username, u.DisplayName, u.IsActive, u.SecurityStamp, u.IsTotpEnabled || u.Passkeys.Any(), u.LastSeenAt))
             .SingleOrDefaultAsync(ct) ?? throw ApiException.NotFound("User");
 
     private async Task<(McpTokenEntity Token, McpTokenUser User)> MineAsync(Guid userId, McpTokenKind kind, CancellationToken ct)
@@ -130,7 +133,7 @@ public sealed class McpTokenService(PnmtdDbContext db, IOptionsMonitor<McpOption
         var (token, user) = await MineAsync(userId, kind, ct);
         if (kind == McpTokenKind.Write && Options.WriteRequiresTotp && !user.IsTotpEnabled)
         {
-            throw new ApiException(StatusCodes.Status409Conflict, "totp_required", "The read & write token needs two-factor authentication on your account.");
+            throw new ApiException(StatusCodes.Status409Conflict, "totp_required", "The read & write token needs two-factor authentication on your account: the authenticator app or a passkey.");
         }
         var now = Clock.UtcNow;
         string? value = null;

@@ -232,7 +232,7 @@ public sealed class AccountsTests
         Assert.AreEqual(0, Cli(null, "users", "admin", name, "on").Exit);
         await db.Users.Where(u => u.Username == name).ExecuteUpdateAsync(u => u.SetProperty(x => x.LockoutEnd, DateTime.UtcNow.AddHours(1)));
         var (_, list) = Cli(null, "users", "list");
-        StringAssert.Matches(list, new System.Text.RegularExpressions.Regex($@"{name}\s+admin, groups Viewers\s+active\s+-\s+locked until"));
+        StringAssert.Matches(list, new System.Text.RegularExpressions.Regex($@"{name}\s+admin, groups Viewers\s+active\s+-\s+-\s+locked until"));
         Assert.AreEqual(0, Cli(null, "users", "unlock", name).Exit);
         db.ChangeTracker.Clear();
         Assert.IsNull(await db.Users.Where(u => u.Username == name).Select(u => u.LockoutEnd).SingleAsync());

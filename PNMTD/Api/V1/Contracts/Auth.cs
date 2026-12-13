@@ -16,17 +16,18 @@ public sealed class TotpCodeRequest
 }
 
 /// <summary>
-/// After a login step: <c>next</c> is <c>done</c> (signed in, <see cref="User"/> and <see cref="Flags"/>
-/// set) or <c>totp</c> (the code is next, within 5 minutes, at <c>/auth/login/totp</c>).
+/// After a login step: <c>next</c> is <c>done</c> (signed in, <see cref="User"/> and <see cref="Flags"/> set), <c>totp</c> (the code is
+/// next, within 5 minutes, at <c>/auth/login/totp</c>), <c>passkey</c> (a passkey, at <c>/auth/login/passkey</c>), <c>password</c>, or
+/// <c>choose</c>: one of <see cref="Options"/> (docs/more-features-2-plan.md §3.3). <see cref="Options"/> is set for <c>choose</c> only.
 /// </summary>
-public sealed record LoginResponse(string Next, CurrentUser? User, SessionFlags? Flags);
+public sealed record LoginResponse(string Next, CurrentUser? User, SessionFlags? Flags, IReadOnlyList<string>? Options = null);
 
 /// <summary>
 /// <c>GET /auth/me</c>: who is signed in, and what they may do: the admin flag, or the level per area their groups give
 /// (docs/audit-redmine-zabbix-plan.md §5.4). It also issues the XSRF-TOKEN cookie for unsafe calls.
 /// </summary>
 public sealed record CurrentUser(Guid Id, string Username, string DisplayName, bool IsAdmin, IReadOnlyDictionary<Area, Level> Rights,
-    bool IsTotpEnabled, string? DesignId);
+    bool IsTotpEnabled, string? DesignId, int PasskeyCount = 0);
 
 /// <summary><c>PUT /account/design</c> (docs/user-designs-plan.md §5): a design's id, or <c>default</c> or null for Default.</summary>
 public sealed record AccountDesignRequest(string? DesignId);
@@ -36,9 +37,10 @@ public sealed record AccountDesignItem(string? DesignId);
 
 /// <summary>
 /// What the SPA must do before anything else: change the password (every other call is 403
-/// must_change_password until then), set up 2FA because the policy requires it, or offer to.
+/// must_change_password until then), set up 2FA because the policy requires it, or offer to, or add a passkey
+/// (403 passkey_setup_required, docs/more-features-2-plan.md §3.2).
 /// </summary>
-public sealed record SessionFlags(bool MustChangePassword, bool TotpSetupRequired, bool TotpSetupSuggested);
+public sealed record SessionFlags(bool MustChangePassword, bool TotpSetupRequired, bool TotpSetupSuggested, bool PasskeySetupRequired = false);
 
 /// <summary>
 /// The session's own clock (docs/mcp-plan.md §3.3). <see cref="TotpDue"/>: the day's code is due, every other call is
@@ -92,7 +94,8 @@ public sealed record UserItem(
     DateTime? LastLoginAt,
     DateTime? PasswordChangedAt,
     int SshKeys = 0,
-    DateTime? LastSeenAt = null);
+    DateTime? LastSeenAt = null,
+    int PasskeyCount = 0);
 
 /// <summary><c>POST /users</c>: the new user gets a temporary password, which the response shows once.</summary>
 public sealed class CreateUserRequest

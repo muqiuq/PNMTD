@@ -132,6 +132,7 @@ async function open(rights: Record<string, string> = { Logic: 'Edit' }, path = `
       rights: rights as never,
       isTotpEnabled: false,
       designId: null,
+      passkeyCount: 0,
     },
     null,
   )

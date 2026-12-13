@@ -323,6 +323,66 @@ public sealed class SensorService(PnmtdDbContext db, MonitoringReader reader, Pu
         return await GetAsync(id, withSecrets, ct);
     }
 
+    /// <summary>
+    /// Why a sensor can't move to another host (docs/more-features-2-plan.md §1), or null when it can: something else places these, and
+    /// would move them back or make a new one.
+    /// </summary>
+    public static string? MoveRefusal(SensorType type, bool isChild) => isChild
+        ? "It belongs to its ENCAPSULADED sensor and moves with it."
+        : type switch
+        {
+            SensorType.CHECKLIST => "It follows its checklist assignment: change the assignment's host.",
+            SensorType.LICENSE => "It follows its licence or service assignment: assign the item to the other host.",
+            SensorType.DNS => "It follows its DNS zone: change the zone's host.",
+            SensorType.SYSTEM => "PNMT's own sensors stay together on PNMT's host.",
+            SensorType.DIAGNOSTICS => "It follows its server: move the server's sensor.",
+            _ => null,
+        };
+
+    /// <summary>
+    /// Moves a sensor to another host (docs/more-features-2-plan.md §1), in one save: its ENCAPSULADED children, created on its host, and a
+    /// server's diagnostics sensors, created on the server's host, go with it. Its events, notes and rule links stay its own; the entry is in
+    /// both hosts' History. The same host: nothing changes.
+    /// </summary>
+    public async Task<SensorDetail> MoveAsync(Guid id, Guid hostId, bool withSecrets, CancellationToken ct)
+    {
+        var sensor = await db.Sensors.Include(s => s.Parent).SingleOrDefaultAsync(s => s.Id == id, ct) ?? throw ApiException.NotFound("Sensor");
+        if (MoveRefusal(sensor.Type, sensor.OlderSiblingId is not null) is { } reason)
+        {
+            throw ApiException.Conflict("sensor_not_movable", reason);
+        }
+        var target = await db.Hosts.AsNoTracking().Where(h => h.Id == hostId).Select(h => new { h.Id, h.Name, h.LocationId })
+            .SingleOrDefaultAsync(ct) ?? throw ApiException.Invalid("hostId", "No such host.");
+        var from = sensor.Parent;
+        Guid?[] subjects = [from.Id, target.Id, from.LocationId, target.LocationId];
+        AuditLog.Target(new AuditTarget(AuditTargets.Sensor, id.ToString(), $"{from.Name} / {sensor.Name}",
+            [id, .. subjects.Where(g => g is not null).Select(g => g!.Value).Distinct()]));
+        if (sensor.ParentId == hostId)
+        {
+            AuditLog.Summary($"{sensor.Name}: already on {target.Name}");
+            return await GetAsync(id, withSecrets, ct);
+        }
+        var moving = new List<SensorEntity> { sensor };
+        moving.AddRange(await db.Sensors.Where(s => s.OlderSiblingId == id).ToListAsync(ct));
+        if (sensor.Type is SensorType.WINDOWS or SensorType.LINUX)
+        {
+            var diagnostics = db.DiagnosticAssignments.Where(a => a.TargetSensorId == id).Select(a => a.SensorId);
+            moving.AddRange(await db.Sensors.Where(s => diagnostics.Contains(s.Id) && s.ParentId == sensor.ParentId).ToListAsync(ct));
+        }
+        foreach (var s in moving)
+        {
+            s.ParentId = hostId;
+        }
+        var along = moving.Count - 1;
+        AuditLog.Summary($"{sensor.Name}: moved from {from.Name} to {target.Name}"
+            + (along > 0 ? $", with {along} sensor{(along == 1 ? "" : "s")} of its own" : ""));
+        await db.SaveChangesAsync(ct);
+        udp.Changed();
+        // A router's tunnel and the network map follow its host.
+        await mikrotik.NotifyGatewayAsync(ct, always: sensor.Type == SensorType.MIKROTIK);
+        return await GetAsync(id, withSecrets, ct);
+    }
+
     /// <summary>The sensor, its ENCAPSULADED children, and their events and rule links.</summary>
     public async Task DeleteAsync(Guid id, CancellationToken ct)
     {

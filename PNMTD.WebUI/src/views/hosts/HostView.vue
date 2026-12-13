@@ -181,154 +181,191 @@ const more = computed(() => [
           </div>
         </section>
 
-        <div class="two-columns">
-          <section class="panel" aria-labelledby="props-title">
-            <div id="props-title" class="panel-header">Properties</div>
-            <dl class="panel-body facts">
-              <dt>Name</dt>
-              <dd>
-                <InlineField
-                  :value="host.name"
-                  label="Name"
-                  field="name"
-                  :readonly="!canWrite"
-                  :save="(v) => save({ name: String(v) })"
-                />
-              </dd>
-              <dt>Location</dt>
-              <dd>
-                <HostLocationField :host="host" :readonly="!canWrite" :save="save" />
-              </dd>
-              <dt>Importance</dt>
-              <dd>
-                <InlineField
-                  :value="host.importance ?? 'Normal'"
-                  type="enum"
-                  :options="importanceOptions"
-                  label="Importance"
-                  :readonly="!canWrite"
-                  :save="(v) => save({ importance: v as S['Importance'] })"
-                />
-              </dd>
-              <dt>Enabled</dt>
-              <dd>
-                <InlineField
-                  :value="host.enabled"
-                  type="bool"
-                  label="Enabled"
-                  :readonly="!canWrite"
-                  :save="(v) => save({ enabled: Boolean(v) })"
-                />
-              </dd>
-              <dt>Notes</dt>
-              <dd>
-                <InlineField
-                  :value="host.notes"
-                  type="textarea"
-                  label="Notes"
-                  field="notes"
-                  placeholder="No notes"
-                  :readonly="!canWrite"
-                  :save="(v) => save({ notes: v ? String(v) : null })"
-                />
-              </dd>
-              <dt>Created</dt>
-              <dd>{{ formatAbsolute(host.created) }}</dd>
-              <dt>Events</dt>
-              <dd>
-                <RouterLink :to="{ name: 'events', query: { hostId: host.id } }">{{
-                  host.eventCount.toLocaleString()
-                }}</RouterLink>
-              </dd>
-            </dl>
-          </section>
-          <!-- Responsibilities that link this host, only when one does (docs/responsibilities-plan.md §8). -->
-          <ResponsibilitiesPanel :host-id="host.id" />
-          <!-- docs/checklists-plan.md §4.4: the checklists for this host, started from here (§5.1). -->
-          <ChecklistsPanel :host-id="host.id" />
-          <!-- The logics that name it, and their open runs on its sensors (docs/logic-plan.md §8.5), only with Logic: View. -->
-          <LogicUsedByPanel :id="host.id" kind="Host" />
-          <!-- Its licences & services, only when it has any and the feature is on (docs/licences-plan.md §8.8). -->
-          <LicencesPanel :host-id="host.id" />
-          <CookieNotesPanel
-            :notes="cookieNotes.notes.value"
-            :can-remove="cookieNotes.canRemove.value"
-            :can-link-case="cookieNotes.canLinkCase.value"
-            @remove="cookieNotes.remove"
-          />
-
-          <section class="panel" aria-labelledby="sensors-title">
-            <div id="sensors-title" class="panel-header">
-              Sensors
-              <span class="muted counts">
-                {{ host.sensorCounts.ok }} ok · {{ host.sensorCounts.failing }} failing ·
-                <template v-if="host.sensorCounts.warning">{{ host.sensorCounts.warning }} warning · </template>
-                {{ host.sensorCounts.total }} in all
-              </span>
-            </div>
-            <EmptyState v-if="!sensors.length" title="No sensors yet." text="Add one to start monitoring this host." />
-            <ul v-else-if="phone" class="mobile-sensors">
-              <li
-                v-for="s in sensors"
-                :key="s.id"
-                :class="{ 'row-muted': s.state === 'Disabled' || s.state === 'Ignored' }"
-              >
-                <RouterLink :to="{ name: 'sensor', params: { id: s.id } }" class="line">
-                  <StatusBadge :status="s.state" icon-only />
-                  <span class="strong">{{ s.name }}</span>
-                  <CodeTag :code="s.lastCode" compact :name="codes.nameOf(s.lastCode)" />
-                  <RelativeTime :value="s.lastEventAt" class="muted right" />
-                </RouterLink>
-                <div v-if="s.lastMessage" class="message muted ellipsis">{{ s.lastMessage }}</div>
-              </li>
-            </ul>
-            <DataTable
-              v-else
-              :value="sensors"
-              size="small"
-              data-key="id"
-              :row-class="
-                (s: S['SensorSummary']) => (s.state === 'Disabled' || s.state === 'Ignored' ? 'row-muted' : undefined)
-              "
-            >
-              <Column header="" style="width: 2.25rem">
-                <template #body="{ data }"><StatusBadge :status="data.state" icon-only /></template>
-              </Column>
-              <Column header="Sensor">
-                <template #body="{ data }">
-                  <span class="name-cell">
-                    <i :class="typeIcon(data.type)" class="muted" :title="typeLabel(data.type)" aria-hidden="true" />
-                    <RouterLink :to="{ name: 'sensor', params: { id: data.id } }" class="strong">{{
-                      data.name
+        <!--
+          Two columns of their own (docs/more-features-2-plan.md §2): each stacks its boxes one after another, so a tall box in one never
+          moves the other's. Below 1200px they are one column, in the order of the o-* classes: the properties, the sensors, Cookie's
+          notes, the knowledge base, then the rest.
+        -->
+        <div class="two-columns host-columns">
+          <div class="host-col">
+            <div class="box o-1">
+              <section class="panel" aria-labelledby="props-title">
+                <div id="props-title" class="panel-header">Properties</div>
+                <dl class="panel-body facts">
+                  <dt>Name</dt>
+                  <dd>
+                    <InlineField
+                      :value="host.name"
+                      label="Name"
+                      field="name"
+                      :readonly="!canWrite"
+                      :save="(v) => save({ name: String(v) })"
+                    />
+                  </dd>
+                  <dt>Location</dt>
+                  <dd>
+                    <HostLocationField :host="host" :readonly="!canWrite" :save="save" />
+                  </dd>
+                  <dt>Importance</dt>
+                  <dd>
+                    <InlineField
+                      :value="host.importance ?? 'Normal'"
+                      type="enum"
+                      :options="importanceOptions"
+                      label="Importance"
+                      :readonly="!canWrite"
+                      :save="(v) => save({ importance: v as S['Importance'] })"
+                    />
+                  </dd>
+                  <dt>Enabled</dt>
+                  <dd>
+                    <InlineField
+                      :value="host.enabled"
+                      type="bool"
+                      label="Enabled"
+                      :readonly="!canWrite"
+                      :save="(v) => save({ enabled: Boolean(v) })"
+                    />
+                  </dd>
+                  <dt>Notes</dt>
+                  <dd>
+                    <InlineField
+                      :value="host.notes"
+                      type="textarea"
+                      label="Notes"
+                      field="notes"
+                      placeholder="No notes"
+                      :readonly="!canWrite"
+                      :save="(v) => save({ notes: v ? String(v) : null })"
+                    />
+                  </dd>
+                  <dt>Created</dt>
+                  <dd>{{ formatAbsolute(host.created) }}</dd>
+                  <dt>Events</dt>
+                  <dd>
+                    <RouterLink :to="{ name: 'events', query: { hostId: host.id } }">{{
+                      host.eventCount.toLocaleString()
                     }}</RouterLink>
-                    <span v-if="data.childCount" class="muted">({{ data.childCount }})</span>
+                  </dd>
+                </dl>
+              </section>
+            </div>
+            <div class="box o-3">
+              <CookieNotesPanel
+                collapsible
+                :notes="cookieNotes.notes.value"
+                :can-remove="cookieNotes.canRemove.value"
+                :can-link-case="cookieNotes.canLinkCase.value"
+                @remove="cookieNotes.remove"
+              />
+            </div>
+            <div class="box o-5">
+              <!-- Responsibilities that link this host, only when one does (docs/responsibilities-plan.md §8). -->
+              <ResponsibilitiesPanel :host-id="host.id" />
+            </div>
+            <div class="box o-6">
+              <!-- docs/checklists-plan.md §4.4: the checklists for this host, started from here (§5.1). -->
+              <ChecklistsPanel :host-id="host.id" />
+            </div>
+            <div class="box o-7">
+              <!-- Its licences & services, only when it has any and the feature is on (docs/licences-plan.md §8.8). -->
+              <LicencesPanel :host-id="host.id" />
+            </div>
+            <div class="box o-8">
+              <!-- The logics that name it, and their open runs on its sensors (docs/logic-plan.md §8.5), only with Logic: View. -->
+              <LogicUsedByPanel :id="host.id" kind="Host" />
+            </div>
+          </div>
+          <div class="host-col">
+            <div class="box o-2">
+              <section class="panel" aria-labelledby="sensors-title">
+                <div id="sensors-title" class="panel-header">
+                  Sensors
+                  <span class="muted counts">
+                    {{ host.sensorCounts.ok }} ok · {{ host.sensorCounts.failing }} failing ·
+                    <template v-if="host.sensorCounts.warning">{{ host.sensorCounts.warning }} warning · </template>
+                    {{ host.sensorCounts.total }} in all
                   </span>
-                </template>
-              </Column>
-              <Column header="Code">
-                <template #body="{ data }"
-                  ><CodeTag :code="data.lastCode" :name="codes.nameOf(data.lastCode)"
-                /></template>
-              </Column>
-              <Column header="Message" style="max-width: 16rem">
-                <template #body="{ data }">
-                  <span class="ellipsis message-cell" :title="data.lastMessage ?? ''">{{ data.lastMessage }}</span>
-                </template>
-              </Column>
-              <Column header="Last event" style="width: 7rem">
-                <template #body="{ data }"><RelativeTime :value="data.lastEventAt" /></template>
-              </Column>
-              <Column header="Not OK" style="width: 6rem">
-                <template #body="{ data }">
-                  <SinceText v-if="isProblem(data.state)" :since="data.failingSince" />
-                </template>
-              </Column>
-            </DataTable>
-          </section>
-          <!-- Its pages, then its location's and that one's parents' (docs/locations-knowledge-plan.md §6.5). -->
-          <KbPanel :host-id="host.id" :name="host.name" />
-          <!-- Its tickets, then those via its location (docs/audit-redmine-zabbix-plan.md §6.6). -->
-          <RedminePanel :host-id="host.id" :name="host.name" :path="`/hosts/${host.id}`" />
+                </div>
+                <EmptyState
+                  v-if="!sensors.length"
+                  title="No sensors yet."
+                  text="Add one to start monitoring this host."
+                />
+                <ul v-else-if="phone" class="mobile-sensors">
+                  <li
+                    v-for="s in sensors"
+                    :key="s.id"
+                    :class="{ 'row-muted': s.state === 'Disabled' || s.state === 'Ignored' }"
+                  >
+                    <RouterLink :to="{ name: 'sensor', params: { id: s.id } }" class="line">
+                      <StatusBadge :status="s.state" icon-only />
+                      <span class="strong">{{ s.name }}</span>
+                      <CodeTag :code="s.lastCode" compact :name="codes.nameOf(s.lastCode)" />
+                      <RelativeTime :value="s.lastEventAt" class="muted right" />
+                    </RouterLink>
+                    <div v-if="s.lastMessage" class="message muted ellipsis">{{ s.lastMessage }}</div>
+                  </li>
+                </ul>
+                <DataTable
+                  v-else
+                  :value="sensors"
+                  size="small"
+                  data-key="id"
+                  :row-class="
+                    (s: S['SensorSummary']) =>
+                      s.state === 'Disabled' || s.state === 'Ignored' ? 'row-muted' : undefined
+                  "
+                >
+                  <Column header="" style="width: 2.25rem">
+                    <template #body="{ data }"><StatusBadge :status="data.state" icon-only /></template>
+                  </Column>
+                  <Column header="Sensor">
+                    <template #body="{ data }">
+                      <span class="name-cell">
+                        <i
+                          :class="typeIcon(data.type)"
+                          class="muted"
+                          :title="typeLabel(data.type)"
+                          aria-hidden="true"
+                        />
+                        <RouterLink :to="{ name: 'sensor', params: { id: data.id } }" class="strong">{{
+                          data.name
+                        }}</RouterLink>
+                        <span v-if="data.childCount" class="muted">({{ data.childCount }})</span>
+                      </span>
+                    </template>
+                  </Column>
+                  <Column header="Code">
+                    <template #body="{ data }"
+                      ><CodeTag :code="data.lastCode" :name="codes.nameOf(data.lastCode)"
+                    /></template>
+                  </Column>
+                  <Column header="Message" style="max-width: 16rem">
+                    <template #body="{ data }">
+                      <span class="ellipsis message-cell" :title="data.lastMessage ?? ''">{{ data.lastMessage }}</span>
+                    </template>
+                  </Column>
+                  <Column header="Last event" style="width: 7rem">
+                    <template #body="{ data }"><RelativeTime :value="data.lastEventAt" /></template>
+                  </Column>
+                  <Column header="Not OK" style="width: 6rem">
+                    <template #body="{ data }">
+                      <SinceText v-if="isProblem(data.state)" :since="data.failingSince" />
+                    </template>
+                  </Column>
+                </DataTable>
+              </section>
+            </div>
+            <div class="box o-4">
+              <!-- Its pages, then its location's and that one's parents' (docs/locations-knowledge-plan.md §6.5). -->
+              <KbPanel :host-id="host.id" :name="host.name" />
+            </div>
+            <div class="box o-9">
+              <!-- Its tickets, then those via its location (docs/audit-redmine-zabbix-plan.md §6.6). -->
+              <RedminePanel :host-id="host.id" :name="host.name" :path="`/hosts/${host.id}`" />
+            </div>
+          </div>
         </div>
       </template>
     </template>
@@ -338,6 +375,57 @@ const more = computed(() => [
 </template>
 
 <style scoped>
+.host-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pnmt-space-3);
+  min-width: 0;
+}
+
+/* A panel that has nothing to show renders nothing: its box takes no gap. */
+.box:empty {
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  .host-columns {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .host-col {
+    display: contents;
+  }
+
+  .o-1 {
+    order: 1;
+  }
+  .o-2 {
+    order: 2;
+  }
+  .o-3 {
+    order: 3;
+  }
+  .o-4 {
+    order: 4;
+  }
+  .o-5 {
+    order: 5;
+  }
+  .o-6 {
+    order: 6;
+  }
+  .o-7 {
+    order: 7;
+  }
+  .o-8 {
+    order: 8;
+  }
+  .o-9 {
+    order: 9;
+  }
+}
+
 .center {
   display: flex;
   justify-content: center;

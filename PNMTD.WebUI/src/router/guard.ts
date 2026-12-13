@@ -37,7 +37,7 @@ export function safeReturnUrl(value: unknown): string | null {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
     return null
   }
-  if (/^\/(login|change-password|account\/setup-2fa)(\/|\?|$)/.test(value)) {
+  if (/^\/(login|change-password|account\/setup-2fa|account\/setup-passkey)(\/|\?|$)/.test(value)) {
     return null
   }
   return value
@@ -67,6 +67,15 @@ export function decide(to: GuardTarget, state: GuardState): GuardResult {
   if (state.flags?.totpSetupRequired) {
     return to.name === 'setup-2fa' ? true : { name: 'setup-2fa', query: safeReturnUrl(to.fullPath) ? returnUrl : {} }
   }
+  // A passkey required first (docs/more-features-2-plan.md §3.2): Auth__PasskeyPolicy, or the mode PasskeyAndOtp.
+  if (state.flags?.passkeySetupRequired) {
+    return to.name === 'setup-passkey'
+      ? true
+      : { name: 'setup-passkey', query: safeReturnUrl(to.fullPath) ? returnUrl : {} }
+  }
+  if (to.name === 'setup-passkey') {
+    return { name: 'account-security' }
+  }
   // A feature that is off (docs/licences-plan.md §13.2): its pages are as unknown paths are, not found.
   if (to.feature && state.has && !state.has(to.feature)) {
     return { name: 'not-found', params: { pathMatch: to.fullPath.split('?')[0].split('/').filter(Boolean) } }
@@ -92,6 +101,9 @@ export function nextAfterSignIn(
   }
   if (flags.totpSetupRequired) {
     return { name: 'setup-2fa', query }
+  }
+  if (flags.passkeySetupRequired) {
+    return { name: 'setup-passkey', query }
   }
   if (flags.totpSetupSuggested && prompt) {
     return { name: 'setup-2fa', query: { ...query, prompt: '1' } }

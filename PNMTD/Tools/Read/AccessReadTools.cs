@@ -119,7 +119,7 @@ public static class AccessReadTools
         };
     }
 
-    private static readonly string[] SignInEvents = [AuditEvents.LoginSucceeded, AuditEvents.LoginFailed, AuditEvents.LockedOut, AuditEvents.TotpFailed, AuditEvents.McpTokenOn];
+    private static readonly string[] SignInEvents = [AuditEvents.LoginSucceeded, AuditEvents.LoginFailed, AuditEvents.LockedOut, AuditEvents.TotpFailed, AuditEvents.PasskeyFailed, AuditEvents.McpTokenOn];
 
     private static async Task<object> SignInsAsync(JsonElement args, ToolContext ctx, PnmtdDbContext db, CancellationToken ct)
     {
@@ -149,6 +149,7 @@ public static class AccessReadTools
                     AuditEvents.LoginFailed => "failed",
                     AuditEvents.LockedOut => "locked out",
                     AuditEvents.TotpFailed => "2FA code failed",
+                    AuditEvents.PasskeyFailed => "passkey failed",
                     _ => "MCP token switched on",
                 },
                 User = ctx.Privacy.Mask(a.Username),

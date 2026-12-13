@@ -25,7 +25,7 @@ if (( QUIET )); then
 fi
 
 image="$(env_value PNMTD_IMAGE)"; image="${image:-uisach/pnmtd}"
-tag="$(env_value PNMTD_IMAGE_TAG)"; tag="${tag:-v1.38.3}"
+tag="$(env_value PNMTD_IMAGE_TAG)"; tag="${tag:-v1.39.0}"
 url="$(env_value PublicBaseUrl)"
 echo "PNMTD"
 echo "  Image:      ${image}:${tag}"
@@ -98,7 +98,7 @@ if is_running "$SERVICE" && ! curl -fsS -o /dev/null "http://127.0.0.1:${port}/h
   warnings+=("The app runs but does not answer /healthz: is the database up? docker compose logs --tail 50 pnmtd db")
 fi
 [[ -n "$url" ]] || warnings+=("PublicBaseUrl is empty: the UI shows sensor URLs with whatever address the browser used.")
-[[ "$url" == https://* || -z "$url" ]] || warnings+=("PublicBaseUrl is plain HTTP: passwords and session cookies travel unencrypted.")
+[[ "$url" == https://* || -z "$url" ]] || warnings+=("PublicBaseUrl is plain HTTP: passwords and session cookies travel unencrypted, and browsers refuse passkeys.")
 [[ -n "$(env_value Proxy)" || "$(env_value PNMTD_BIND_ADDRESS)" != "127.0.0.1" ]] || warnings+=("Bound to 127.0.0.1 (a reverse proxy?) but Proxy is empty: lockout and the audit log see the proxy's address.")
 ls -1d "$(env_value PNMTD_BACKUP_DIR || echo backups)"/pnmtd-* >/dev/null 2>&1 || warnings+=("No backup yet: ./backup.sh, and a cron line (README.md).")
 # The uploaded files' folder (docs/locations-knowledge-plan.md §8.5): there, and writable by the app's user, as PNMTD sees it.
@@ -110,14 +110,15 @@ elif is_running "$SERVICE" && ! compose exec -T "$SERVICE" sh -c "test -w ${FILE
   warnings+=("PNMTD (uid ${APP_UID}) cannot write the files folder ${files}: sudo chown ${APP_UID}:${APP_UID} ${files} && sudo chmod 0750 ${files} (rootless Podman: podman unshare chown ${APP_UID}:${APP_UID} ${files}; SELinux: README.md).")
 fi
 if is_running "$DB_SERVICE"; then
-  # Who could manage users with a password alone (§4.6).
+  # Who could manage users with a password alone (§4.6): neither 2FA nor a passkey (docs/more-features-2-plan.md §3.8).
   admins="$(compose exec -T "$DB_SERVICE" psql -U pnmtd -d pnmtd -tAc \
-    "SELECT string_agg(\"Username\", ', ' ORDER BY \"NormalizedUsername\") FROM users WHERE \"IsAdmin\" AND \"IsActive\" AND NOT \"IsTotpEnabled\"" \
+    "SELECT string_agg(\"Username\", ', ' ORDER BY \"NormalizedUsername\") FROM users u WHERE \"IsAdmin\" AND \"IsActive\" AND NOT \"IsTotpEnabled\"
+       AND NOT EXISTS (SELECT 1 FROM user_passkeys p WHERE p.\"UserId\" = u.\"Id\")" \
     2>/dev/null || true)"
   if [[ -n "$admins" ]]; then
     case "$(env_value Auth__TotpPolicy | tr '[:upper:]' '[:lower:]')" in
       required|requiredforadmins) warnings+=("Admins without 2FA yet: ${admins}. Auth__TotpPolicy makes them set it up before anything else.") ;;
-      *) warnings+=("Admins without 2FA: ${admins}. They can set it up under their account; Auth__TotpPolicy=RequiredForAdmins makes them.") ;;
+      *) warnings+=("Admins without 2FA: ${admins}. They can set it up under their account (the authenticator app or a passkey); Auth__TotpPolicy=RequiredForAdmins makes them.") ;;
     esac
   fi
 fi

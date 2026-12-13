@@ -34,4 +34,19 @@ describe("Cookie's notes panel", () => {
     await editor.findAll('button')[1]!.trigger('click')
     expect(editor.emitted('remove')?.[0]).toEqual([notes[1]])
   })
+
+  it('starts folded when collapsible, with the count, and unfolds from its header (docs/more-features-2-plan.md §2)', async () => {
+    const panel = mountWithUi(CookieNotesPanel, {
+      props: { notes, canRemove: false, canLinkCase: false, collapsible: true },
+    })
+    const header = panel.find('button.fold')
+    expect(header.attributes('aria-expanded')).toBe('false')
+    expect(header.text()).toContain('2')
+    expect(panel.findAll('li')).toHaveLength(0)
+    await header.trigger('click')
+    expect(header.attributes('aria-expanded')).toBe('true')
+    expect(panel.findAll('li')).toHaveLength(2)
+    await header.trigger('click')
+    expect(panel.findAll('li')).toHaveLength(0)
+  })
 })

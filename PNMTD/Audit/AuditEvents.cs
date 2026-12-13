@@ -17,6 +17,13 @@ public static class AuditEvents
     public const string TotpEnabled = "TotpEnabled";
     public const string TotpDisabled = "TotpDisabled";
     public const string TotpReset = "TotpReset";
+
+    // Passkeys and security keys (docs/more-features-2-plan.md §3.4).
+    public const string PasskeyAdded = "PasskeyAdded";
+    public const string PasskeyRenamed = "PasskeyRenamed";
+    public const string PasskeyRemoved = "PasskeyRemoved";
+    public const string PasskeysReset = "PasskeysReset";
+    public const string PasskeyFailed = "PasskeyFailed";
     public const string PasswordChanged = "PasswordChanged";
     public const string PasswordReset = "PasswordReset";
     public const string SessionsRevoked = "SessionsRevoked";
@@ -255,6 +262,9 @@ public static class AuditEvents
     public const string SensorUpdated = "SensorUpdated";
     public const string SensorDeleted = "SensorDeleted";
     public const string SensorTokensRotated = "SensorTokensRotated";
+
+    /// <summary>A sensor moved to another host (docs/more-features-2-plan.md §1): in both hosts' History.</summary>
+    public const string SensorMoved = "SensorMoved";
     public const string SensorsImportanceChanged = "SensorsImportanceChanged";
 
     /// <summary>A person acknowledged a sensor (docs/fix-run1-plan.md §4.2): Monitoring: Acknowledge.</summary>
@@ -561,7 +571,7 @@ public static class AuditCatalog
     /// <summary>The types that always describe a failure (the log's rows from before 1.4 have no outcome of their own).</summary>
     public static readonly IReadOnlySet<string> Failures = new HashSet<string>(StringComparer.Ordinal)
     {
-        AuditEvents.LoginFailed, AuditEvents.TotpFailed, AuditEvents.LockedOut, AuditEvents.AgentJoinFailed,
+        AuditEvents.LoginFailed, AuditEvents.TotpFailed, AuditEvents.LockedOut, AuditEvents.AgentJoinFailed, AuditEvents.PasskeyFailed,
     };
 
     static AuditCatalog()
@@ -577,10 +587,11 @@ public static class AuditCatalog
         }
 
         Add(AuditCategory.Auth, null, AuditEvents.LoginSucceeded, AuditEvents.LoginFailed, AuditEvents.LockedOut, AuditEvents.TotpFailed,
-            AuditEvents.Logout);
+            AuditEvents.Logout, AuditEvents.PasskeyFailed);
+        Add(AuditCategory.Auth, AuditTargets.User, AuditEvents.PasskeyAdded, AuditEvents.PasskeyRenamed, AuditEvents.PasskeyRemoved);
         Add(AuditCategory.Auth, AuditTargets.User, AuditEvents.TotpEnabled, AuditEvents.TotpDisabled, AuditEvents.PasswordChanged,
             AuditEvents.SessionsRevoked);
-        Add(AuditCategory.Users, AuditTargets.User, AuditEvents.TotpReset, AuditEvents.PasswordReset, AuditEvents.UserCreated,
+        Add(AuditCategory.Users, AuditTargets.User, AuditEvents.TotpReset, AuditEvents.PasskeysReset, AuditEvents.PasswordReset, AuditEvents.UserCreated,
             AuditEvents.UserUpdated, AuditEvents.UserUnlocked, AuditEvents.RoleChanged, AuditEvents.UserDeleted, AuditEvents.UserAdminChanged,
             AuditEvents.UserGroupsChanged);
         Add(AuditCategory.Users, AuditTargets.Group, AuditEvents.GroupCreated, AuditEvents.GroupUpdated, AuditEvents.GroupRightsChanged,
@@ -652,6 +663,7 @@ public static class AuditCatalog
             AuditEvents.AvailabilitySettingsChanged);
         Add(AuditCategory.Hosts, AuditTargets.Host, AuditEvents.HostsImportanceChanged, AuditEvents.HostsLocationChanged);
         Add(AuditCategory.Sensors, AuditTargets.Sensor, AuditEvents.SensorCreated, AuditEvents.SensorUpdated, AuditEvents.SensorDeleted, AuditEvents.SensorTokensRotated, AuditEvents.SensorsImportanceChanged);
+        Add(AuditCategory.Sensors, AuditTargets.Sensor, AuditEvents.SensorMoved);
         Add(AuditCategory.Sensors, AuditTargets.Sensor, AuditEvents.SensorAcknowledged);
         Add(AuditCategory.Notifications, AuditTargets.NotificationRule, AuditEvents.NotificationRuleCreated, AuditEvents.NotificationRuleUpdated, AuditEvents.NotificationRuleDeleted, AuditEvents.NotificationRuleSensorLinked, AuditEvents.NotificationRuleSensorUnlinked, AuditEvents.NotificationRuleScopesChanged, AuditEvents.NotificationRuleExclusionAdded, AuditEvents.NotificationRuleExclusionRemoved);
         Add(AuditCategory.Notifications, null, AuditEvents.NotificationsAssigned, AuditEvents.NotificationSettingsChanged);

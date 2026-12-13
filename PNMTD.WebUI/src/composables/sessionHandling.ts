@@ -30,7 +30,9 @@ export function installSessionHandling(router: Router) {
       useDailyTotp().ask()
     } else if (
       error.status === 403 &&
-      (error.code === 'must_change_password' || error.code === 'totp_setup_required')
+      (error.code === 'must_change_password' ||
+        error.code === 'totp_setup_required' ||
+        error.code === 'passkey_setup_required')
     ) {
       await session.load(true)
       await router.replace(current.fullPath)

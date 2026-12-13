@@ -238,4 +238,119 @@ public sealed class SensorsApiTests
         Assert.AreEqual("example.com", updated.Name);
         Assert.IsTrue(updated.Ignore);
     }
+
+    /// <summary>
+    /// docs/more-features-2-plan.md §1: a sensor moves to another host with its ENCAPSULADED children, in one entry that both hosts'
+    /// History shows; Monitoring: Edit only, an unknown host is a field error, and its own host changes nothing.
+    /// </summary>
+    [TestMethod]
+    public async Task MoveTakesTheSensorAndItsChildrenToAnotherHost()
+    {
+        var other = await V1.CreateHostAsync(user);
+        var parent = await V1.CreateSensorAsync(user, host.Id, SensorType.ENCAPSULADED);
+        var body = new StringContent("""[{"Name":"disk","Code":200,"Message":"ok"}]""", Encoding.UTF8);
+        Assert.AreEqual(HttpStatusCode.OK, (await app.Client().PostAsync($"/event/{parent.Integration!.WriteToken}/200", body)).StatusCode);
+
+        using (var denied = await viewer.PostJsonAsync($"/api/v1/sensors/{parent.Id}/host", new { hostId = other.Id }))
+        {
+            Assert.AreEqual(HttpStatusCode.Forbidden, denied.StatusCode);
+        }
+        using (var unknown = await user.PostJsonAsync($"/api/v1/sensors/{parent.Id}/host", new { hostId = Guid.NewGuid() }))
+        {
+            Assert.AreEqual(HttpStatusCode.BadRequest, unknown.StatusCode);
+            StringAssert.Contains(await unknown.Content.ReadAsStringAsync(), "hostId");
+        }
+
+        var moved = await (await user.PostJsonAsync($"/api/v1/sensors/{parent.Id}/host", new { hostId = other.Id })).ReadAsync<SensorDetail>();
+        Assert.AreEqual(other.Id, moved.Host.Id);
+        Assert.AreEqual(other.Name, moved.Host.Name);
+        var child = moved.Children.Single();
+        using (var child409 = await user.PostJsonAsync($"/api/v1/sensors/{child.Id}/host", new { hostId = host.Id }))
+        {
+            Assert.AreEqual(HttpStatusCode.Conflict, child409.StatusCode);
+            StringAssert.Contains(await child409.Content.ReadAsStringAsync(), "sensor_not_movable");
+        }
+        using (var db = app.NewDb())
+        {
+            Assert.IsTrue(await db.Sensors.Where(s => s.Id == parent.Id || s.OlderSiblingId == parent.Id).AllAsync(s => s.ParentId == other.Id));
+            var entry = await db.AuditLog.AsNoTracking().SingleAsync(a => a.EventType == PNMTD.Audit.AuditEvents.SensorMoved && a.TargetId == parent.Id.ToString()
+                && a.Outcome == PNMTD.Audit.AuditOutcome.Succeeded);
+            CollectionAssert.IsSubsetOf(new[] { parent.Id, host.Id, other.Id }, entry.Subjects.ToArray());
+            StringAssert.Contains(entry.Detail!, $"moved from {host.Name} to {other.Name}");
+        }
+        var otherDetail = await (await user.GetAsync($"/api/v1/hosts/{other.Id}")).ReadAsync<HostDetail>();
+        Assert.IsTrue(otherDetail.Sensors.Any(s => s.Id == parent.Id));
+
+        var again = await (await user.PostJsonAsync($"/api/v1/sensors/{parent.Id}/host", new { hostId = other.Id })).ReadAsync<SensorDetail>();
+        Assert.AreEqual(other.Id, again.Host.Id);
+        await user.DeleteAsync($"/api/v1/hosts/{other.Id}");
+    }
+
+    /// <summary>A server's diagnostics sensors, made on its host, go with it (docs/more-features-2-plan.md §1).</summary>
+    [TestMethod]
+    public async Task AServerTakesItsDiagnosticsSensorsAlong()
+    {
+        var other = await V1.CreateHostAsync(user);
+        Guid server, diagnostics;
+        using (var db = app.NewDb())
+        {
+            var set = new Models.Db.DiagnosticSetEntity { Id = Guid.NewGuid(), Name = V1.Unique("set"), CreatedAt = Clock.UtcNow, UpdatedAt = Clock.UtcNow };
+            var windows = NewSensor(SensorType.WINDOWS, "Windows");
+            var diag = NewSensor(SensorType.DIAGNOSTICS, "Diagnostics: basics");
+            db.DiagnosticSets.Add(set);
+            db.Sensors.AddRange(windows, diag);
+            db.DiagnosticAssignments.Add(new Models.Db.DiagnosticAssignmentEntity
+            {
+                Id = Guid.NewGuid(), SetId = set.Id, TargetSensorId = windows.Id, SensorId = diag.Id, CreatedAt = Clock.UtcNow,
+            });
+            await db.SaveChangesAsync();
+            (server, diagnostics) = (windows.Id, diag.Id);
+        }
+
+        using (var refused = await user.PostJsonAsync($"/api/v1/sensors/{diagnostics}/host", new { hostId = other.Id }))
+        {
+            Assert.AreEqual(HttpStatusCode.Conflict, refused.StatusCode);
+        }
+        using (var moved = await user.PostJsonAsync($"/api/v1/sensors/{server}/host", new { hostId = other.Id }))
+        {
+            Assert.AreEqual(HttpStatusCode.OK, moved.StatusCode, await moved.Content.ReadAsStringAsync());
+        }
+        using (var db = app.NewDb())
+        {
+            Assert.AreEqual(2, await db.Sensors.CountAsync(s => (s.Id == server || s.Id == diagnostics) && s.ParentId == other.Id));
+        }
+        await user.DeleteAsync($"/api/v1/hosts/{other.Id}");
+    }
+
+    /// <summary>What something else places stays where it is: a checklist's, a licence's and a DNS zone's sensor (§1).</summary>
+    [TestMethod]
+    [DataRow(SensorType.DNS)]
+    [DataRow(SensorType.CHECKLIST)]
+    [DataRow(SensorType.LICENSE)]
+    public async Task SensorsPlacedByOthersDontMove(SensorType type)
+    {
+        var other = await V1.CreateHostAsync(user);
+        var sensor = NewSensor(type, V1.Unique("placed"));
+        using (var db = app.NewDb())
+        {
+            db.Sensors.Add(sensor);
+            await db.SaveChangesAsync();
+        }
+        using var refused = await user.PostJsonAsync($"/api/v1/sensors/{sensor.Id}/host", new { hostId = other.Id });
+        Assert.AreEqual(HttpStatusCode.Conflict, refused.StatusCode);
+        StringAssert.Contains(await refused.Content.ReadAsStringAsync(), "sensor_not_movable");
+        using (var db = app.NewDb())
+        {
+            Assert.AreEqual(host.Id, (await db.Sensors.SingleAsync(s => s.Id == sensor.Id)).ParentId);
+            db.Sensors.Remove(await db.Sensors.SingleAsync(s => s.Id == sensor.Id));
+            await db.SaveChangesAsync();
+        }
+        await user.DeleteAsync($"/api/v1/hosts/{other.Id}");
+    }
+
+    private static Models.Db.SensorEntity NewSensor(SensorType type, string name) => new()
+    {
+        Id = Guid.NewGuid(), ParentId = host.Id, Type = type, Name = name, Enabled = true, Created = Clock.UtcNow,
+        SecretWriteToken = Guid.NewGuid().ToString(), SecretReadToken = Guid.NewGuid().ToString(),
+    };
 }

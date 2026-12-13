@@ -378,3 +378,96 @@ test('Settings: the overlap message goes once the periods are fixed, and the res
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
   expect(problems).toEqual([])
 })
+
+test('a long comment or note is cut off, the column keeps its width, and the whole text shows on hover and click', async ({
+  page,
+  browser,
+}) => {
+  const problems = collectProblems(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page)
+  interface Day {
+    date: string
+    closed: boolean
+    responsibleId?: string | null
+    fallbackId?: string | null
+  }
+  const plan = (await json(page, '/api/v1/availability/plan')) as { today: string; days: Day[] }
+  const day = plan.days.find((d) => d.date >= plan.today && !d.closed)!
+  const url = `https://example.com/${'very-long-path-without-a-break-'.repeat(12)}end`
+  // 487 characters, under the comment's 500.
+  const comment = `${'Call the vendor first. '.repeat(4)}${url}`
+  // 266 characters, under a note's 300, with no place to break.
+  const note = `Read https://example.com/${'x'.repeat(224)} before you start`
+
+  await page.goto('/pnmt-admin/operations/availability')
+  const grid = page.getByRole('region', { name: 'The plan' })
+  await expect(grid.locator('tr[aria-current="date"]')).toBeVisible()
+  const header = (name: string) => grid.getByRole('columnheader', { name, exact: true })
+  const widthOf = async (name: string) => (await header(name).boundingBox())!.width
+  const before = { comment: await widthOf('Comment'), notes: await widthOf('Notes') }
+
+  await api(page, 'PUT', '/api/v1/availability/days', {
+    days: [{ date: day.date, responsibleId: day.responsibleId ?? null, fallbackId: day.fallbackId ?? null, comment }],
+  })
+  const added = await api<{ id: string }>(page, 'POST', '/api/v1/availability/notes', { date: day.date, text: note })
+  const users = await api<{ items: { id: string; username: string }[] }>(
+    page,
+    'GET',
+    '/api/v1/users?search=e2e-viewer&pageSize=5',
+  )
+  const group = await api<{ id: string }>(page, 'POST', '/api/v1/groups', {
+    name: `e2e-plan-readers-${Date.now()}`,
+    rights: { Availability: 'View' },
+  })
+  await api(page, 'PUT', `/api/v1/groups/${group.id}/members`, {
+    userIds: [users.items.find((u) => u.username === 'e2e-viewer')!.id],
+  })
+  const viewer = await browser.newPage()
+  try {
+    await page.reload()
+    const commentCell = grid.locator(`td[data-comment="${day.date}"]`)
+    const notesCell = grid.locator(`td[data-notes="${day.date}"]`)
+    await expect(commentCell).toContainText('Call the vendor first.')
+    await expect(notesCell).toContainText('Read https://example.com/')
+    // The columns kept their width (docs/more-features-2-plan.md §4); the text is cut off with an ellipsis.
+    expect(Math.abs((await widthOf('Comment')) - before.comment)).toBeLessThan(1.5)
+    expect(Math.abs((await widthOf('Notes')) - before.notes)).toBeLessThan(1.5)
+    expect(await commentCell.locator('.comment').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+    // Hover: the whole comment, and the newest note with its author.
+    await commentCell.hover()
+    const tip = page.locator('.plan-tip')
+    await expect(tip).toBeVisible()
+    await expect(tip).toContainText('end')
+    await shot(page, 'availability-comment-tooltip')
+    await notesCell.hover()
+    await expect(tip).toContainText('Ada Admin: Read https://example.com/')
+    await expect(tip).toContainText('before you start')
+
+    // A reader without Availability: Edit reads the whole comment with a click.
+    const viewerProblems = collectProblems(viewer)
+    await viewer.setViewportSize({ width: 1440, height: 900 })
+    await signIn(viewer, 'viewer')
+    await viewer.goto(`/pnmt-admin/operations/availability?day=${day.date}`)
+    const readerGrid = viewer.getByRole('region', { name: 'The plan' })
+    await readerGrid.locator(`td[data-comment="${day.date}"]`).click()
+    const full = viewer.getByRole('dialog', { name: /^Comment on / })
+    await expect(full).toBeVisible()
+    await expect(full).toContainText(url)
+    await expect(viewer.locator('input.comment-input')).toHaveCount(0)
+    await shot(viewer, 'availability-comment-read')
+    await viewer.keyboard.press('Escape')
+    await expect(full).toHaveCount(0)
+    expect(viewerProblems).toEqual([])
+  } finally {
+    await viewer.close()
+    await api(page, 'DELETE', `/api/v1/groups/${group.id}`)
+    await api(page, 'DELETE', `/api/v1/availability/notes/${added.id}`)
+    await api(page, 'PUT', '/api/v1/availability/days', {
+      days: [
+        { date: day.date, responsibleId: day.responsibleId ?? null, fallbackId: day.fallbackId ?? null, comment: null },
+      ],
+    })
+  }
+  expect(problems).toEqual([])
+})

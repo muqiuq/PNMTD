@@ -3712,6 +3712,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthMethods"];
+                        "text/json": components["schemas"]["AuthMethods"];
+                        "text/plain": components["schemas"]["AuthMethods"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -3789,6 +3826,168 @@ export interface paths {
                         "text/json": components["schemas"]["LoginResponse"];
                         "text/plain": components["schemas"]["LoginResponse"];
                     };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyLoginOptionsRequest"];
+                    "text/json": components["schemas"]["PasskeyLoginOptionsRequest"];
+                    "application/*+json": components["schemas"]["PasskeyLoginOptionsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyRequestOptions"];
+                        "text/json": components["schemas"]["PasskeyRequestOptions"];
+                        "text/plain": components["schemas"]["PasskeyRequestOptions"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyAssertionRequest"];
+                    "text/json": components["schemas"]["PasskeyAssertionRequest"];
+                    "application/*+json": components["schemas"]["PasskeyAssertionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoginResponse"];
+                        "text/json": components["schemas"]["LoginResponse"];
+                        "text/plain": components["schemas"]["LoginResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkey/daily/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyRequestOptions"];
+                        "text/json": components["schemas"]["PasskeyRequestOptions"];
+                        "text/plain": components["schemas"]["PasskeyRequestOptions"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkey/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyAssertionRequest"];
+                    "text/json": components["schemas"]["PasskeyAssertionRequest"];
+                    "application/*+json": components["schemas"]["PasskeyAssertionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -3901,6 +4100,199 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyList"];
+                        "text/json": components["schemas"]["PasskeyList"];
+                        "text/plain": components["schemas"]["PasskeyList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyAddRequest"];
+                    "text/json": components["schemas"]["PasskeyAddRequest"];
+                    "application/*+json": components["schemas"]["PasskeyAddRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyItem"];
+                        "text/json": components["schemas"]["PasskeyItem"];
+                        "text/plain": components["schemas"]["PasskeyItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyStepUpRequest"];
+                    "text/json": components["schemas"]["PasskeyStepUpRequest"];
+                    "application/*+json": components["schemas"]["PasskeyStepUpRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyCreationOptions"];
+                        "text/json": components["schemas"]["PasskeyCreationOptions"];
+                        "text/plain": components["schemas"]["PasskeyCreationOptions"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/passkeys/{passkeyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    passkeyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyRenameRequest"];
+                    "text/json": components["schemas"]["PasskeyRenameRequest"];
+                    "application/*+json": components["schemas"]["PasskeyRenameRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyItem"];
+                        "text/json": components["schemas"]["PasskeyItem"];
+                        "text/plain": components["schemas"]["PasskeyItem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/passkeys/{passkeyId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    passkeyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyStepUpRequest"];
+                    "text/json": components["schemas"]["PasskeyStepUpRequest"];
+                    "application/*+json": components["schemas"]["PasskeyStepUpRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4507,6 +4899,41 @@ export interface paths {
                         "text/json": components["schemas"]["TemporaryPassword"];
                         "text/plain": components["schemas"]["TemporaryPassword"];
                     };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/reset-passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -26988,6 +27415,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sensors/{id}/host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SensorHostRequest"];
+                    "text/json": components["schemas"]["SensorHostRequest"];
+                    "application/*+json": components["schemas"]["SensorHostRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SensorDetail"];
+                        "text/json": components["schemas"]["SensorDetail"];
+                        "text/plain": components["schemas"]["SensorDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sensors/{id}/acknowledge": {
         parameters: {
             query?: never;
@@ -32126,6 +32598,10 @@ export interface components {
         };
         /** @enum {unknown} */
         AuditTone: "Neutral" | "Success" | "Warn" | "Danger";
+        AuthMethods: {
+            passkeysAvailable: boolean;
+            passkeyFirst: boolean;
+        };
         AuthorizedKey: {
             /** Format: int32 */
             line: number;
@@ -35458,6 +35934,11 @@ export interface components {
             };
             isTotpEnabled: boolean;
             designId: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            passkeyCount: number;
         };
         CustomWmiQuery: {
             /** Format: uuid */
@@ -38670,6 +39151,7 @@ export interface components {
             next: string;
             user: null | components["schemas"]["CurrentUser"];
             flags: null | components["schemas"]["SessionFlags"];
+            options?: null | string[];
         };
         /** @enum {unknown} */
         LogonKind: "Console" | "Rdp" | "RdpConnection" | "Ssh" | "WinRm" | "Network" | "Cached" | "Unlock" | "Explicit" | "Batch" | "Lockout" | "Sudo" | "Su" | "Sftp" | "Winbox" | "Web" | "Api" | "Telnet" | "Ftp";
@@ -41850,6 +42332,117 @@ export interface components {
             findings: components["schemas"]["ScriptFinding"][];
             functions?: null | components["schemas"]["ScriptFunction"][];
         };
+        PasskeyAddRequest: {
+            name?: null | string;
+            credential?: null | components["schemas"]["PasskeyCredential"];
+        };
+        PasskeyAssertionRequest: {
+            credential?: null | components["schemas"]["PasskeyCredential"];
+        };
+        PasskeyClientExtensionResults: {
+            credProps?: null | components["schemas"]["PasskeyCredProps"];
+        };
+        PasskeyCreationOptions: {
+            rp: components["schemas"]["PasskeyRp"];
+            user: components["schemas"]["PasskeyUser"];
+            challenge: string;
+            pubKeyCredParams: components["schemas"]["PasskeyParam"][];
+            /** Format: int32 */
+            timeout: number;
+            excludeCredentials: components["schemas"]["PasskeyDescriptor"][];
+            authenticatorSelection: components["schemas"]["PasskeySelection"];
+            attestation: string;
+            extensions: components["schemas"]["PasskeyExtensions"];
+        };
+        PasskeyCredential: {
+            id?: null | string;
+            rawId?: null | string;
+            type?: null | string;
+            response?: null | components["schemas"]["PasskeyCredentialResponse"];
+            clientExtensionResults?: null | components["schemas"]["PasskeyClientExtensionResults"];
+            authenticatorAttachment?: null | string;
+        };
+        PasskeyCredentialResponse: {
+            clientDataJSON?: null | string;
+            attestationObject?: null | string;
+            transports?: null | string[];
+            authenticatorData?: null | string;
+            signature?: null | string;
+            userHandle?: null | string;
+        };
+        PasskeyCredProps: {
+            rk?: null | boolean;
+        };
+        PasskeyDescriptor: {
+            type: string;
+            id: string;
+            transports: string[];
+        };
+        PasskeyExtensions: {
+            credProps: boolean;
+        };
+        PasskeyItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: null | string;
+            isBackupEligible: boolean;
+            isBackedUp: boolean;
+            isDiscoverable: null | boolean;
+            isUserVerifying: boolean;
+            transports: string[];
+        };
+        PasskeyList: {
+            items: components["schemas"]["PasskeyItem"][];
+            /** Format: int32 */
+            max: number;
+            available: boolean;
+            mode: string;
+            required: boolean;
+            /** Format: date-time */
+            freshUntil: null | string;
+            stepUpWith: string;
+        };
+        PasskeyLoginOptionsRequest: {
+            username?: null | string;
+        };
+        PasskeyParam: {
+            type: string;
+            /** Format: int32 */
+            alg: number;
+        };
+        PasskeyRenameRequest: {
+            name?: null | string;
+        };
+        PasskeyRequestOptions: {
+            challenge: string;
+            /** Format: int32 */
+            timeout: number;
+            rpId: string;
+            allowCredentials: components["schemas"]["PasskeyDescriptor"][];
+            userVerification: string;
+        };
+        PasskeyRp: {
+            id: string;
+            name: string;
+        };
+        PasskeySelection: {
+            residentKey: string;
+            requireResidentKey: boolean;
+            userVerification: string;
+        };
+        PasskeyStepUpRequest: {
+            password?: null | string;
+            code?: null | string;
+        };
+        PasskeyUser: {
+            id: string;
+            name: string;
+            displayName: string;
+        };
         PendingReboot: {
             /** Format: uuid */
             requestId: string;
@@ -43659,6 +44252,10 @@ export interface components {
             /** @default Acknowledged */
             acknowledgeMessage: string;
         };
+        SensorHostRequest: {
+            /** Format: uuid */
+            hostId?: string;
+        };
         SensorIntegration: {
             writeToken: string;
             readToken: null | string;
@@ -43798,6 +44395,8 @@ export interface components {
             mustChangePassword: boolean;
             totpSetupRequired: boolean;
             totpSetupSuggested: boolean;
+            /** @default false */
+            passkeySetupRequired: boolean;
         };
         SessionInfo: {
             user: string;
@@ -43821,6 +44420,13 @@ export interface components {
         };
         /** @enum {unknown} */
         SignalStrength: "Medium" | "Strong";
+        SignInInfo: {
+            factors: string;
+            passkeyPolicy: string;
+            /** Format: int32 */
+            maxPasskeys: number;
+            passkeyRpId: null | string;
+        };
         SshdKeySettings: {
             authorizedKeysFiles: string[];
             authorizedKeysCommand: null | string;
@@ -44337,6 +44943,7 @@ export interface components {
             hiddenMenus?: null | string[];
             licenses?: null | boolean;
             repositories?: null | boolean;
+            signIn?: null | components["schemas"]["SignInInfo"];
         };
         SystemSection: {
             hostname: string;
@@ -45087,6 +45694,11 @@ export interface components {
             sshKeys: number;
             /** Format: date-time */
             lastSeenAt?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            passkeyCount: number;
         };
         /** @enum {unknown} */
         UserNotificationChannel: "Email";
