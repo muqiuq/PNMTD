@@ -62,6 +62,8 @@ public static class TestDefaults
 
     public const string BoardIndexHtml = "<!doctype html><html><head><meta name=\"robots\" content=\"noindex\"><script type=\"module\" src=\"/pnmt-board/assets/board-7c1e.js\"></script></head><body><div id=\"board\"></div></body></html>";
 
+    public const string RoadIndexHtml = "<!doctype html><html><head><meta name=\"robots\" content=\"noindex\"><link rel=\"manifest\" href=\"/pnmt-road/manifest.webmanifest\"></head><body><div id=\"road\"></div></body></html>";
+
     public const string IndexHtml = "<!doctype html><html><head><script type=\"module\" src=\"/pnmt-admin/assets/app-3f9a.js\"></script></head><body><div id=\"app\"></div></body></html>";
 
     private static string CreateWebRoot(string scratch)
@@ -74,6 +76,12 @@ public static class TestDefaults
         Directory.CreateDirectory(Path.Combine(root, "pnmt-board", "assets"));
         File.WriteAllText(Path.Combine(root, "pnmt-board", "index.html"), BoardIndexHtml);
         File.WriteAllText(Path.Combine(root, "pnmt-board", "assets", "board-7c1e.js"), "console.log('board');");
+        // The roadboard (docs/roadboard-plan.md §4.2): its shell, an asset, the service worker and the manifest.
+        Directory.CreateDirectory(Path.Combine(root, "pnmt-road", "assets"));
+        File.WriteAllText(Path.Combine(root, "pnmt-road", "index.html"), RoadIndexHtml);
+        File.WriteAllText(Path.Combine(root, "pnmt-road", "assets", "road-1a2b.js"), "console.log('road');");
+        File.WriteAllText(Path.Combine(root, "pnmt-road", "sw.js"), "self.addEventListener('fetch', () => {});");
+        File.WriteAllText(Path.Combine(root, "pnmt-road", "manifest.webmanifest"), "{\"name\":\"PNMT Roadboard\"}");
         return root;
     }
 

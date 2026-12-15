@@ -3,7 +3,7 @@ using System.Security.Claims;
 namespace PNMTD.Auth.Rights;
 
 /// <summary>
-/// What a group gives rights in (docs/audit-redmine-zabbix-plan.md §5.2): 26 areas, fixed in code (Cookie since
+/// What a group gives rights in (docs/audit-redmine-zabbix-plan.md §5.2): 30 areas, fixed in code (Cookie since
 /// docs/cookie-plan.md §10.1, Licences &amp; services since docs/licences-plan.md §9). Users and groups
 /// themselves are no area: only the admin flag manages them (§5.1).
 /// </summary>
@@ -11,7 +11,7 @@ public enum Area
 {
     Monitoring, Commands, Mail, Decisions, Locations, KnowledgeBase, Redmine, Zabbix, UdpNodes, Mikrotik, Servers, SshKeys,
     Diagnostics, Ai, System, AuditLog, Cookie, Availability, Mcp, Certificates, Connectors, NetworkMap, Lounge, Responsibilities, Boards,
-    Licenses, Checklists, Logic, Repositories,
+    Licenses, Checklists, Logic, Repositories, Roadboard,
 }
 
 /// <summary>
@@ -130,6 +130,11 @@ public static class RightsCatalog
         new(Area.Repositories, "Git repositories", [
             (Level.View, "Admin → Git repositories: the repositories, their storage and fetch log, every file of every repository (scripts and configurations included), Fetch now. With Knowledge base: Edit, linking pages to Markdown files."),
             (Level.Manage, "View, plus adding, changing and removing repositories, their SSH keys, passwords, host keys and certificate verification.")]),
+        // docs/roadboard-plan.md §15.1: PNMT on the phone. No migration grants it; the roadboard is off until an admin switches it on.
+        new(Area.Roadboard, "Roadboard", [
+            (Level.Use, "Connect devices to the roadboard (up to Roadboard__MaxDevices) and use it: its numbers within one's other rights, and the plan as the roadboard's settings allow."),
+            (Level.Message, "Use, plus setting and clearing the roadboard's status line."),
+            (Level.Manage, "Message, plus Admin → Roadboard: switching it on, its elements and plan page, its limits, and removing anyone's devices.")]),
     ];
 
     private static readonly Dictionary<Area, AreaInfo> ByArea = Areas.ToDictionary(a => a.Area);

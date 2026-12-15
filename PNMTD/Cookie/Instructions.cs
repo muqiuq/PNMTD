@@ -45,6 +45,8 @@ public sealed class Instructions(IDbContextFactory<PnmtdDbContext> dbs)
         CookieActionKind.AwayNotice => "away",
         // A message box on a wall's board (docs/board-messages-plan.md §8.3).
         CookieActionKind.BoardMessage => "board-message",
+        // The roadboard's status line (docs/roadboard-plan.md §8.3).
+        CookieActionKind.RoadStatus => "road-status",
         _ => null,
     };
 

@@ -68,8 +68,22 @@ public sealed class CookieBrain(CookieSettings settings, Instructions instructio
     private static readonly CookieActionKind[] Proposable =
     [
         CookieActionKind.Pushover, CookieActionKind.Email, CookieActionKind.Ticket, CookieActionKind.PrivateNote, CookieActionKind.PublicAnswer,
-        CookieActionKind.ObjectNote, CookieActionKind.BoardMessage,
+        CookieActionKind.ObjectNote, CookieActionKind.BoardMessage, CookieActionKind.RoadStatus,
     ];
+
+    /// <summary>
+    /// What the roadboard's status line is for (docs/roadboard-plan.md §8.3), fixed in code: colleagues on the road, now; never a single
+    /// sensor's failure; nothing a phone on a train shouldn't show.
+    /// </summary>
+    public const string RoadStatusRules =
+        "A road-status sets the roadboard's one status line (RoadStatusNow), read by every colleague on the road on their phone: for what they " +
+        "should know now, such as an outage or incident that affects many, planned maintenance as it starts, and the all-clear afterwards (success). " +
+        "Never for one sensor's routine failure. Name no person, no customer, no address and no secret: it is read on phones in trains. Never " +
+        "propose one while a person's line is up. Put the line (at most 300 characters, one paragraph) in Text, a short title in Subject, and " +
+        "BoardKind: alert, warning, maintenance, information, or success when it is resolved.";
+
+    /// <summary>The gate of Cookie's status line (docs/roadboard-plan.md §8.3): Roadboard: Message for Cookie's group; the executor checks the rest.</summary>
+    public static bool RoadOpen(UserRights? rights) => rights?.Has(Area.Roadboard, Level.Message) == true;
 
     /// <summary>
     /// What a board message is for (docs/board-messages-plan.md §8.2), fixed in code: the room, not a person; once per incident and board;
@@ -125,7 +139,8 @@ public sealed class CookieBrain(CookieSettings settings, Instructions instructio
             "needs now; most rounds need none, and a note is enough when someone is already on it. Name people only by the user ids in " +
             "PeopleYouMayAddress, tickets by their number, hosts and sensors by their ids. Write each text as it is to be sent, in the " +
             "requester's language for a public answer, and never with secrets." + fallback +
-            (kinds.Contains(CookieActionKind.BoardMessage) ? " " + BoardMessageRules : "");
+            (kinds.Contains(CookieActionKind.BoardMessage) ? " " + BoardMessageRules : "") +
+            (kinds.Contains(CookieActionKind.RoadStatus) ? " " + RoadStatusRules : "");
     }
 
     /// <summary>
@@ -171,7 +186,7 @@ public sealed class CookieBrain(CookieSettings settings, Instructions instructio
         var actions = await settings.GetAsync<ActionSettings>(ct);
         var boards = BoardsOpen(actions, rights);
         return [.. Proposable.Where(k => actions.Levels.Of(k).Level != ActionLevel.Off
-            && (k == CookieActionKind.BoardMessage ? boards : Possible(k, reading)))];
+            && (k == CookieActionKind.BoardMessage ? boards : k == CookieActionKind.RoadStatus ? RoadOpen(rights) : Possible(k, reading)))];
     }
 
     /// <summary>Whether what is available allows the action at all (docs/cookie-fallback-plan.md §4.1).</summary>
@@ -180,7 +195,7 @@ public sealed class CookieBrain(CookieSettings settings, Instructions instructio
         CookieActionKind.Ticket => reading.CanTicket,
         CookieActionKind.PrivateNote or CookieActionKind.PublicAnswer => reading.RedmineWritable,
         // Its gates are the boards chosen and Cookie's right (BoardsOpen); an order from the chat never sends one.
-        CookieActionKind.BoardMessage => false,
+        CookieActionKind.BoardMessage or CookieActionKind.RoadStatus => false,
         _ => true,
     };
 
@@ -192,6 +207,7 @@ public sealed class CookieBrain(CookieSettings settings, Instructions instructio
         CookieActionKind.PrivateNote => "on the case's ticket, to staff",
         CookieActionKind.PublicAnswer => "on a support ticket, to its requester",
         CookieActionKind.BoardMessage => "a message box on a wall's board, for what a room should know now: an outage, maintenance, the all-clear",
+        CookieActionKind.RoadStatus => "the roadboard's status line, for what colleagues on the road should know now: an outage, maintenance, the all-clear",
         _ => "on a host or sensor, shown on its page to the people who look after it; read your notes there first (host_get, sensor_get) and don't repeat one",
     };
 

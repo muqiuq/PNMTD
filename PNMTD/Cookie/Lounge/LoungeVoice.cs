@@ -38,7 +38,8 @@ public sealed record VoiceCall(
     LoungeLength Length = LoungeLength.Short,
     int ImportantLeft = 0,
     IReadOnlyList<object>? MayBoard = null,
-    string? Asker = null);
+    string? Asker = null,
+    string? RoadNow = null);
 
 /// <summary>How long a message may be (docs/lounge-plan.md §4.3): chosen by code for each, short most of the time.</summary>
 public enum LoungeLength { Short, Medium, Long }
@@ -192,6 +193,11 @@ public sealed partial class LoungeVoice(IDbContextFactory<PnmtdDbContext> dbs, I
         {
             turnText += $"\n\nBoardsYouMayMessage (only if {c.Asker ?? "the person"} asks you to put something on a board):\n{CookieBrain.Json(boards)}\n\n";
         }
+        // docs/roadboard-plan.md §8.3: only when the person this voice answers may set the roadboard's status line.
+        if (c.RoadNow is { } road)
+        {
+            turnText += $"\n\nRoadStatusNow (set_road_status only if {c.Asker ?? "the person"} asks you to put a line on the roadboard):\n{road}\n\n";
+        }
         // The length last, where it weighs most (§4.3), and how to say more when it really matters.
         turnText += LengthLine(c.Length, c.ImportantLeft);
         messages.Add(Message("user", c.People.Hide(turnText)));
@@ -200,6 +206,7 @@ public sealed partial class LoungeVoice(IDbContextFactory<PnmtdDbContext> dbs, I
         {
             Voice = c.Voice, SceneId = c.Scene.Id, Rights = c.Rights, Privacy = p, People = c.People.ByToken, MayEmail = c.MayEmail, OfferCase = c.OfferCase,
             OfferRemember = true, MayBoard = c.MayBoard is { Count: > 0 } && c.Asker is not null, Asker = c.Asker,
+            MayRoad = c.RoadNow is not null && c.Asker is not null,
         };
         turn.Areas.UnionWith(c.Ground.Areas);
         var readTools = c.Settings.ToolCallsPerMessage > 0 ? CookieTools.Definitions(LoungeTools.ReadTools(c.Rights, services)) : new JsonArray();

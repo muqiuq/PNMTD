@@ -36,7 +36,7 @@ public static class LoungeAccess
 public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSignals signals, CookieSettings settings, IOptionsMonitor<CookieOptions> options,
     IOptionsMonitor<AiOptions> ai, CookieModel model, Seraph seraph, CookieRound round, LoungeVoice voice, LoungeNight night, LoungeGround ground,
     PrivacyFilter privacy, DecisionClient guard, PNMTD.Availability.AvailabilityPlan plan, IOptionsMonitor<PNMTD.Logics.LogicOptions> logic,
-    ILogger<LoungeLoop> logger) : BackgroundService
+    IServiceProvider services, ILogger<LoungeLoop> logger) : BackgroundService
 {
     public const int MaxFailures = 3;
     public static readonly TimeSpan FailurePause = TimeSpan.FromMinutes(30);
@@ -487,6 +487,19 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
             // docs/board-messages-plan.md §8.6: send_board_message only for a person who holds Boards: Message and whom this voice answers.
             IReadOnlyList<object>? mayBoard = null;
             string? asker = null;
+            string? roadNow = null;
+            // docs/roadboard-plan.md §8.3: set_road_status only for a person who holds Roadboard: Message and whom this voice answers.
+            if (replyTo is { From: "person", UserId: { } roadAsker } && await SessionCache.LoadAsync(db, roadAsker) is { IsActive: true } roadEntry
+                && roadEntry.Rights.Has(Area.Roadboard, Level.Message))
+            {
+                var actions = await settings.GetAsync<ActionSettings>(ct);
+                if (actions.Levels.RoadStatus.Level != ActionLevel.Off && CookieBrain.RoadOpen(await round.RightsAsync(ct))
+                    && await Roadboard.RoadboardCookie.NowAsync(services, p, ct) is { } line)
+                {
+                    roadNow = line;
+                    asker = people.As(roadAsker, p);
+                }
+            }
             if (replyTo is { From: "person", UserId: { } askerId } && await SessionCache.LoadAsync(db, askerId) is { IsActive: true } entry
                 && entry.Rights.Has(Area.Boards, Level.Message))
             {
@@ -500,7 +513,7 @@ public sealed class LoungeLoop(IDbContextFactory<PnmtdDbContext> dbs, LoungeSign
             }
             var result = await voice.SpeakAsync(new VoiceCall(who, scene, g, scene.Seed is null ? null : people.Hide(p.Mask(scene.Seed)), directions,
                 last || replyTo is not null || comments.Count > 0 || notices.Count > 0, replyTo, [.. comments, .. notices], rights, p, people, lounge, positions, awake,
-                await MayEmailAsync(db, lounge, people, p, ct), offerCase, yesterday, length, importantLeft, mayBoard, asker), ct);
+                await MayEmailAsync(db, lounge, people, p, ct), offerCase, yesterday, length, importantLeft, mayBoard, asker, roadNow), ct);
 
             scene.Messages += result.Message is null ? 0 : 1;
             scene.ToolCalls += result.ToolCalls;

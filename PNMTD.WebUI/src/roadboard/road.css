@@ -1,0 +1,395 @@
+/* The roadboard's look (docs/roadboard-plan.md §11): mobile first, light and dark from the system, its own variables. */
+/* Default (§11.1): the admin UI's (slate, PNMT blue), with stronger lines: a phone is read outside, in the sun, at a glance. */
+.road {
+  --road-bg: #f1f5f9;
+  --road-surface: #ffffff;
+  --road-text: #0f172a;
+  --road-muted: #334155;
+  --road-line: #94a3b8;
+  --road-accent: #3b59a5;
+  --road-on-accent: #ffffff;
+  --road-ok: #15803d;
+  --road-warn: #a16207;
+  --road-warn-bg: #fef3c7;
+  --road-fail: #b91c1c;
+  --road-fail-bg: #fee2e2;
+  --road-info-bg: #e0e7f6;
+  --road-maint-bg: #ede9fe;
+  --road-ok-bg: #dcfce7;
+  --road-sev-5: #e45959;
+  --road-sev-4: #e97659;
+  --road-sev-3: #ffa059;
+  --road-sev-2: #ffc859;
+  --road-sev-1: #7499ff;
+  --road-sev-0: #97aab3;
+  --road-radius: 6px;
+  --road-control-radius: 6px;
+  color-scheme: light;
+  font-family: var(--road-font, 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif);
+  font-size: 1rem;
+  color: var(--road-text);
+  background: var(--road-bg);
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  .road {
+    --road-bg: #09090b;
+    --road-surface: #18181b;
+    --road-text: #fafafa;
+    --road-muted: #d4d4d8;
+    --road-line: #52525b;
+    --road-accent: #8aa6ee;
+    --road-on-accent: #09090b;
+    --road-ok: #4ade80;
+    --road-warn: #facc15;
+    --road-warn-bg: #3a2f08;
+    --road-fail: #f87171;
+    --road-fail-bg: #3f1414;
+    --road-info-bg: #1e2a4a;
+    --road-maint-bg: #2e2350;
+    --road-ok-bg: #0f2e1a;
+    color-scheme: dark;
+  }
+}
+.road *,
+.road *::before,
+.road *::after {
+  box-sizing: border-box;
+}
+/* The page sizes itself by its own width, not the window's: the admin's phone-sized preview stays a phone (§11.1). */
+.road-page {
+  container: road / inline-size;
+}
+.road-elements {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.road-card {
+  grid-column: span 2;
+  background: var(--road-surface);
+  border: 1px solid var(--road-line);
+  border-radius: var(--road-radius);
+  padding: 0 0 12px;
+  min-width: 0;
+}
+.road-card.half {
+  grid-column: span 1;
+}
+.road-card.dim {
+  opacity: 0.55;
+}
+/* A panel's header row, as the admin UI's: its title, a line below, the content 12 px in. */
+.road-card > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--road-line);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--road-text);
+}
+.road-card > :not(h2) {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+.road-big {
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.road-big.fail {
+  color: var(--road-fail);
+}
+.road-big.warn {
+  color: var(--road-warn);
+}
+.road-big.ok {
+  color: var(--road-ok);
+}
+.road-sub {
+  margin-top: 0.25rem;
+  color: var(--road-muted);
+  font-size: 0.9rem;
+}
+.road-note {
+  margin-top: 0.35rem;
+  color: var(--road-muted);
+  font-size: 0.85rem;
+}
+.road-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+}
+.road-tile .n {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.road-tile .l {
+  font-size: 0.85rem;
+  color: var(--road-muted);
+}
+.road-tile.fail .n {
+  color: var(--road-fail);
+}
+.road-tile.warn .n {
+  color: var(--road-warn);
+}
+.road-sevs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+.road-sev {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: var(--road-bg);
+  border: 1px solid var(--road-line);
+}
+.road-sev .dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+.road-status {
+  grid-column: span 2;
+  border-radius: var(--road-radius);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--road-line);
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+.road-status .sym {
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+.road-status .text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.road-status .by {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--road-muted);
+}
+.road-status.Alert {
+  background: var(--road-fail-bg);
+}
+.road-status.Warning {
+  background: var(--road-warn-bg);
+}
+.road-status.Maintenance {
+  background: var(--road-maint-bg);
+}
+.road-status.Information {
+  background: var(--road-info-bg);
+}
+.road-status.Success {
+  background: var(--road-ok-bg);
+}
+@container road (min-width: 720px) {
+  .road-elements {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .road-card.t-Errors,
+  .road-card.t-Warnings,
+  .road-card.t-OnDuty,
+  .road-card.t-Uplink {
+    grid-column: span 1;
+  }
+  .road-big {
+    font-size: 3.25rem;
+  }
+  .road-empty {
+    grid-column: 1 / -1;
+  }
+}
+@container road (min-width: 1200px) {
+  .road-elements {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .road-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.road-status {
+  grid-column: 1 / -1;
+}
+.road-empty {
+  grid-column: span 2;
+  text-align: center;
+  color: var(--road-muted);
+  padding: 2rem 1rem;
+}
+/* Across the whole width (§7.1): the hosts with errors, Cookie and Seraph, and texts. */
+.road-card.t-Problems,
+.road-card.t-Cookie,
+.road-card.t-Text {
+  grid-column: 1 / -1;
+}
+.road-card.t-Text:not(:has(> h2)) {
+  padding-top: 12px;
+}
+.road-problems,
+.road-problems ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.road-problems > li + li {
+  margin-top: 0.6rem;
+}
+.road-problems .host {
+  font-weight: 700;
+}
+.road-problems ul li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  padding: 0.3rem 0 0.3rem 0.4rem;
+  border-left: 3px solid var(--road-line);
+}
+.road-problems li.Failing {
+  border-left-color: var(--road-fail);
+}
+.road-problems li.Warning {
+  border-left-color: var(--road-warn);
+}
+.road-problems li.Failing .state {
+  color: var(--road-fail);
+}
+.road-problems li.Warning .state {
+  color: var(--road-warn);
+}
+.road-problems .since {
+  color: var(--road-muted);
+  font-size: 0.85rem;
+}
+.road-problems .message {
+  flex-basis: 100%;
+  color: var(--road-muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.road-says {
+  margin: 0 0 0.5rem;
+  line-height: 1.45;
+}
+.road-says .who {
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+.road-says q {
+  font-style: italic;
+}
+.ok-text {
+  color: var(--road-ok);
+}
+/* A text's Markdown (§7.1): readable on a phone, tables scroll. */
+.road-md {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.road-md > :first-child {
+  margin-top: 0;
+}
+.road-md > :last-child {
+  margin-bottom: 0;
+}
+.road-md h1,
+.road-md h2,
+.road-md h3 {
+  margin: 0.8em 0 0.4em;
+  line-height: 1.25;
+}
+.road-md h1 {
+  font-size: 1.35rem;
+}
+.road-md h2 {
+  font-size: 1.2rem;
+}
+.road-md h3 {
+  font-size: 1.05rem;
+}
+.road-md a {
+  color: var(--road-accent);
+}
+.road-md code {
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--road-text) 8%, var(--road-surface));
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.9em;
+}
+.road-md pre {
+  overflow-x: auto;
+  padding: 0.6rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--road-text) 8%, var(--road-surface));
+}
+.road-md pre code {
+  padding: 0;
+  background: none;
+}
+.road-md table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.road-md th,
+.road-md td {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--road-line);
+}
+.road-md blockquote {
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--road-line);
+  color: var(--road-muted);
+}
+.road-overall {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0;
+}
+.road-pill {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--road-text) 10%, var(--road-surface));
+}
+.road-pill.ok {
+  background: var(--road-ok-bg);
+  color: var(--road-ok);
+}
+.road-pill.info {
+  background: var(--road-info-bg);
+  color: var(--road-accent);
+}
+.road-pill.warn {
+  background: var(--road-warn-bg);
+  color: var(--road-warn);
+}
+.road-pill.fail {
+  background: var(--road-fail-bg);
+  color: var(--road-fail);
+}

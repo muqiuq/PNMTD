@@ -529,6 +529,26 @@ Monitoring dashboards for a wall.
 More: [deploy/README.md](../deploy/README.md#boards) · [docs/boards-plan.md](boards-plan.md) ·
 [docs/board-messages-plan.md](board-messages-plan.md) · [docs/zabbix-open-problems-plan.md](zabbix-open-problems-plan.md)
 
+### Roadboard
+
+PNMT on the phone, for people on the road.
+
+- **Its own path,** `/pnmt-road/`, which a reverse proxy can expose alone, with the admin UI internal.
+- **An installable app** (PWA): it opens at once with the last data, never waits for a connection (a bar says *No connection*), and
+  updates itself.
+- **Page 1:** errors, warnings, Zabbix's open problems, Redmine's counts, who is on duty, the uplink, the hosts with errors, Cookie's
+  and Seraph's summary line, and up to five Markdown texts; each switched on or off and sorted under *Admin → Roadboard*, each shown
+  only with its area's right.
+- **One status line** for everyone on the road, set by a person or by Cookie, and shown only while it is set.
+- **A message to a board** from the phone, to the boards and of the kinds the admin allows, for people with *Boards: Message*.
+- **Page 2, the availability plan:** the whole team read-only; one's own days (and the near past) and one's own notes editable, if
+  allowed.
+- **Connected by a one-time link** with a QR code; mail scanners and previews can't use it up. Up to five devices per person, each
+  removable; a removed phone logs out and deletes its data.
+- **An app lock:** a 4-digit PIN, or the phone's fingerprint or face; the admin can require it.
+
+More: [deploy/README.md](../deploy/README.md#roadboard) · [docs/roadboard-plan.md](roadboard-plan.md)
+
 ---
 
 ## AI, optional

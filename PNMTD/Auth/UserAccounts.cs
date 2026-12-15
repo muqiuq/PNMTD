@@ -126,6 +126,11 @@ public sealed class UserAccounts(PnmtdDbContext db, SessionCache? sessions = nul
             Log(AuditEvents.UserUpdated, user, audit, isActive ? "activated" : "deactivated");
             user.IsActive = isActive;
             user.SecurityStamp = NewStamp();
+            if (!isActive)
+            {
+                // docs/roadboard-plan.md §5.5: a deactivated person's phones log out and delete their data.
+                await Roadboard.RoadboardDevices.RemoveAllOfAsync(db, user.Id, Roadboard.RoadRemoval.PersonDeactivated, ct);
+            }
         }
         if (groups is not null)
         {
@@ -181,6 +186,8 @@ public sealed class UserAccounts(PnmtdDbContext db, SessionCache? sessions = nul
             key.Owner = SshKeyManager.SshKeyRegistry.FormerUser(user.Username);
             key.UpdatedAt = Clock.UtcNow;
         }
+        // docs/roadboard-plan.md §5.5: the devices go with their person (the foreign key would too, but unaudited).
+        await Roadboard.RoadboardDevices.RemoveAllOfAsync(db, user.Id, Roadboard.RoadRemoval.PersonDeleted, ct);
         db.Users.Remove(user);
         Log(AuditEvents.UserDeleted, user, audit,
             keys.Count == 0 ? null : $"{keys.Count} SSH {(keys.Count == 1 ? "key" : "keys")} now owned by \"{SshKeyManager.SshKeyRegistry.FormerUser(user.Username)}\"");
@@ -208,6 +215,8 @@ public sealed class UserAccounts(PnmtdDbContext db, SessionCache? sessions = nul
         user.SecurityStamp = NewStamp();
         Unlock(user);
         Log(AuditEvents.PasswordReset, user, audit, temporary is not null ? "temporary password" : "password set");
+        // docs/roadboard-plan.md §5.5: an admin's reset ends the person's roadboard devices too (their own password change doesn't).
+        await Roadboard.RoadboardDevices.RemoveAllOfAsync(db, user.Id, Roadboard.RoadRemoval.PasswordReset, ct);
         await SaveAsync(ct);
         sessions?.Forget(user.Id);
         return temporary;

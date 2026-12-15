@@ -66,6 +66,7 @@ Each feature in detail: **[docs/features.md](docs/features.md)**.
 - **[Licences & services](docs/features.md#licences--services)** (off by default): what IT pays for, with keys, renewals and
   costs.
 - **[Boards](docs/features.md#boards):** dashboards for a wall in fifteen themes, shown without sign-in on networks you choose.
+- **[Roadboard](docs/features.md#roadboard):** PNMT on the phone as an installable app: the numbers, a status line and the plan, with an app lock.
 
 ### 🤖 AI, optional
 
@@ -159,7 +160,7 @@ lists every status code and sensor type.
 ./start.sh                  # build and run on http://localhost:7327/pnmt-admin/ (dev.env holds the admin password)
 SEED=1 ./start.sh           # …with demo data: 50 hosts, 300 sensors, routers, servers, locations and pages
 WIREGUARD=1 ./start.sh      # …with the WireGuard gateway, for the CHR routers to join
-WEB=dev ./start.sh          # …plus Vite with live reload on http://localhost:5173/pnmt-admin/ (boards: :5174/pnmt-board/<token>)
+WEB=dev ./start.sh          # …plus Vite with live reload on http://localhost:5173/pnmt-admin/ (boards: :5174/pnmt-board/<token>, the roadboard: :5175/pnmt-road/)
 ./run-tests.sh              # everything: .NET, web, the sensor contract, deploy/, the v0.12 upgrade, browser tests
 ./stop.sh                   # stop it all (--data also offers to delete the volumes)
 ```

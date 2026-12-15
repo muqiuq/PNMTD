@@ -13,6 +13,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import RightsTable from '@/components/RightsTable.vue'
 import McpCard from './McpCard.vue'
 import PasskeysCard from './PasskeysCard.vue'
+import RoadboardDevicesCard from './RoadboardDevicesCard.vue'
 import { useNotify } from '@/composables/useNotify'
 import { useSession } from '@/stores/session'
 
@@ -145,6 +146,7 @@ function revokeSessions() {
       </section>
       <!-- Passkeys and security keys (docs/more-features-2-plan.md §3.7). -->
       <PasskeysCard />
+      <RoadboardDevicesCard />
       <section class="panel" aria-labelledby="sessions-title">
         <div id="sessions-title" class="panel-header">Sessions</div>
         <div class="panel-body form narrow">

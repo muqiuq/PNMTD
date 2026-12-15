@@ -111,7 +111,7 @@ A **new PostgreSQL major version** means `./backup.sh`, the new image in `docker
 
 ## Behind a reverse proxy
 
-- **Path prefixes:** forward every path unchanged, with no prefix stripped or added. The app needs `/event/`, `/read/`, `/api/` and `/pnmt-admin/` at the root of its host, and `/pnmt-board/` for boards.
+- **Path prefixes:** forward every path unchanged, with no prefix stripped or added. The app needs `/event/`, `/read/`, `/api/` and `/pnmt-admin/` at the root of its host, `/pnmt-board/` for boards, and `/pnmt-road/` for the roadboard.
 - **Settings:**
   - Set `Proxy=docker` in `.env` if the proxy runs in a Docker network, or else set it to the proxy's address. Without it, lockout, the audit log and the connectors' networks see the proxy's address instead of the client's.
   - `Proxy` takes a list too, comma-separated, of `docker`, addresses and networks (`Proxy=docker,10.0.0.5`). Each entry is checked at the start, and a bad one stops it with a message naming the entry.
@@ -420,6 +420,40 @@ A board is a monitoring dashboard for a wall, at a URL of its own: `https://pnmt
   | `Boards__MessageMaxMinutes` | `60` | The longest a message shows, at most 1440. Cookie's show at most 10 minutes. |
   | `Boards__MessageHistoryDays` | `30` | How long ended messages are kept for *Admin → Debug*'s list. |
   | `Boards__MaxImageBytes` | `10485760` | The largest image an image element takes (10 MB); a page's images keep `KnowledgeBase__MaxImageBytes` (2 MB). |
+
+## Roadboard
+
+The roadboard is PNMT on the phone, at `https://pnmt.example.com/pnmt-road/` (docs/roadboard-plan.md): the numbers (errors, warnings, Zabbix,
+Redmine), one status line, and the availability plan. It is an installable app (PWA) that keeps its last data on the phone.
+
+- **Its own path:** everything a connected phone needs is under `/pnmt-road/`: the app, its manifest and service worker, and its data
+  (`/pnmt-road/api/`). **From outside, the proxy needs to pass `/pnmt-road/` only** (all of it, unchanged), not `/pnmt-admin/` or `/api/`.
+  Connecting a phone needs the admin UI once (in the office or over the VPN), unless *Admin → Roadboard → Settings* lets devices connect
+  further devices.
+- **HTTPS is required** for installing the app, its offline start and the fingerprint lock (localhost excepted).
+- **Switched off after the update:** an admin switches it on under *Admin → Roadboard → Settings*, and gives a group the rights area
+  *Roadboard*: *Use* connects devices and uses it, *Message* also sets the status line, *Manage* configures it and removes anyone's
+  devices. No group has it after the update.
+- **Connecting a phone:** *Your account → Security → Roadboard devices → Connect a device* makes a one-time link with a QR code. Opening
+  the link connects nothing (mail scanners such as Microsoft's Safe Links and messenger previews may open it as often as they like); the
+  phone asks, and only the tap on *Connect this device* connects it. From then on the phone keeps an `HttpOnly` cookie for
+  `/pnmt-road`, and `/pnmt-road/` is all it needs.
+- **Removing a phone:** on the person's account page, on another of their phones, or by an admin under *Admin → Roadboard → Devices*. At
+  its next contact the app logs out and deletes all its data. Unused devices go after 90 days (a setting); a deactivated person's,
+  and those of a person whose password an admin reset, go at once.
+- **The app lock:** each phone can have a 4-digit PIN, or the PIN and its fingerprint or face (WebAuthn, the phone's own authenticator; not
+  a passkey for signing in). The admin can require it. PNMT checks the unlock too; ten wrong PINs disconnect the device.
+- **Board messages from a phone** are off until allowed under *Admin → Roadboard → Settings*, for chosen boards and kinds; the sender needs
+  *Boards: Message*, and `Boards__MessageMaxMinutes` stays the upper limit.
+- **The settings,** all optional:
+
+  | Setting | Default | |
+  |---|---|---|
+  | `Roadboard__Enabled` | `true` | `false`: all of `/pnmt-road` answers 404. The everyday switch is the admin's, on the roadboard's page. |
+  | `Roadboard__BaseUrl` | empty | The address phones open the roadboard at, when it isn't `PublicBaseUrl`. The fingerprint lock uses its host too. |
+  | `Roadboard__MaxDevices` | `5` | Devices per person, 1 to 20. |
+  | `Roadboard__RequestsPerMinute` | `60` | Requests per device a minute, and per address without a known device; ten unknown links or cookies within 10 minutes block an address for 10 minutes. |
+  | `Cookie__Ceilings__RoadStatusPerDay` | `50` | The most status lines Cookie may set in a day (its own limit is 10 by default). |
 
 ## Licences & services (optional, off by default)
 

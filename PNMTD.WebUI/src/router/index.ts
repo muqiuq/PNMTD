@@ -98,6 +98,13 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Board', right: ['Boards', 'View'] },
   },
   {
+    // The roadboard (docs/roadboard-plan.md §12.1): its configuration, the status line and everyone's devices; under Admin.
+    path: '/admin/roadboard/:tab(status|plan|line|devices|settings)?',
+    name: 'roadboard',
+    component: () => import('@/views/roadboard/RoadboardView.vue'),
+    meta: { title: 'Roadboard', right: ['Roadboard', 'Message'] },
+  },
+  {
     path: '/hosts',
     name: 'hosts',
     component: () => import('@/views/hosts/HostsView.vue'),
@@ -407,6 +414,7 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Caller', right: ['Connectors', 'View'] },
   },
   // It was the auth log until 1.4 (docs/audit-redmine-zabbix-plan.md §4.2): old links keep working, with their filters.
+  { path: '/roadboard/:tab?', redirect: (to) => ({ name: 'roadboard', params: to.params }) },
   { path: '/admin/auth-log', redirect: (to) => ({ name: 'audit-log', query: to.query }) },
   {
     path: '/admin/udp-nodes',

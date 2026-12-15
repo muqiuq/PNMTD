@@ -2,7 +2,7 @@ namespace PNMTD.Auth;
 
 /// <summary>
 /// The designs a person may choose for the admin UI (docs/user-designs-plan.md §4, §5), in the picker's order, without Default (stored
-/// as null). <c>PNMTD.WebUI/src/design/designs.ts</c> holds the same, and a test compares them.
+/// as null). <c>PNMTD.WebUI/src/design/catalogue.ts</c> holds the same, and a test compares them.
 /// </summary>
 public static class UserDesigns
 {

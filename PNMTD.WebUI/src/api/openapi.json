@@ -172,6 +172,650 @@
         }
       }
     },
+    "/pnmt-road/api/link/{code}": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadLink",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLinkPreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/connect": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadConnect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadConnected"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/view": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadView",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/lock": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadLock",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLockInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadSetLock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadLockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLockInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/unlock": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadUnlock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadUnlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLockInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/lock/biometrics/options": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadBiometricOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyCreationOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/lock/now": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadLockNow",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/lock/off": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadLockOff",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadLockOffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLockInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/plan": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadPlan",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/plan/cells": {
+      "put": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadPlanCells",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadCellsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/plan/notes": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadPlanAddNote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityNoteItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/plan/notes/{id}": {
+      "put": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadPlanChangeNote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityNoteChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityNoteItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadPlanDeleteNote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/devices": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadDevices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoadDeviceItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/devices/{id}": {
+      "put": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadRenameDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadRenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadDeviceItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadRemoveDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/messages": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadMessages",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BoardMessageItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadSendMessage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardMessageItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/messages/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadWithdrawMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/pnmt-road/api/devices/link": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "operationId": "RoadDeviceLink",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLinkCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cookie/access/cases/{id}": {
       "get": {
         "tags": [
@@ -5726,6 +6370,175 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/account/roadboard": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadAccount"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadAccount"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/roadboard/link": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyStepUpRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyStepUpRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyStepUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLinkCreated"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLinkCreated"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadLinkCreated"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/account/roadboard/devices/{deviceId}": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadRenameRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadRenameRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadRenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadDeviceItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadDeviceItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadDeviceItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -34478,6 +35291,287 @@
         }
       }
     },
+    "/api/v1/roadboard/config": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadConfigDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadConfigDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadConfigDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Roadboard"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadConfigRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadConfigRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadConfigDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadConfigDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadConfigDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roadboard/preview": {
+      "post": {
+        "tags": [
+          "Roadboard"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadPreviewRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadPreviewRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoadElementData"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoadElementData"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoadElementData"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roadboard/devices": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoadDeviceAdminItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoadDeviceAdminItem"
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoadDeviceAdminItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roadboard/devices/{id}": {
+      "delete": {
+        "tags": [
+          "Roadboard"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/roadboard/status": {
+      "get": {
+        "tags": [
+          "Roadboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadStatusDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadStatusDetail"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadStatusDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Roadboard"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadStatusRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadStatusRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadStatusItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadStatusItem"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadStatusItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Roadboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/rollouts": {
       "get": {
         "tags": [
@@ -41447,6 +42541,9 @@
           },
           "boardMessage": {
             "$ref": "#/components/schemas/ActionRule"
+          },
+          "roadStatus": {
+            "$ref": "#/components/schemas/ActionRule"
           }
         }
       },
@@ -41480,6 +42577,9 @@
           },
           "boardMessages": {
             "$ref": "#/components/schemas/BoardMessageSettings"
+          },
+          "roadStatus": {
+            "$ref": "#/components/schemas/RoadStatusSettings"
           },
           "cookieWritesDuties": {
             "type": "boolean"
@@ -45886,7 +46986,8 @@
           "Licenses",
           "Checklists",
           "Logic",
-          "Repositories"
+          "Repositories",
+          "Roadboard"
         ]
       },
       "AssignMode": {
@@ -45940,7 +47041,8 @@
           "Licenses",
           "Checklists",
           "Logic",
-          "Repositories"
+          "Repositories",
+          "Roadboard"
         ]
       },
       "AuditChange": {
@@ -57668,6 +58770,10 @@
             "$ref": "#/components/schemas/CookieIntegrationsItem"
           },
           "boardsRight": {
+            "type": "boolean",
+            "default": false
+          },
+          "roadRight": {
             "type": "boolean",
             "default": false
           }
@@ -82950,6 +84056,11 @@
             "type": "integer",
             "format": "int32",
             "default": 2
+          },
+          "roadStatusPerDay": {
+            "type": "integer",
+            "format": "int32",
+            "default": 10
           }
         }
       },
@@ -90333,6 +91444,1631 @@
           },
           "allows": {
             "type": "string"
+          }
+        }
+      },
+      "RoadAccount": {
+        "required": [
+          "available",
+          "reason",
+          "maxDevices",
+          "devices",
+          "openLink"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxDevices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadDeviceItem"
+            }
+          },
+          "openLink": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoadLinkInfo"
+              }
+            ]
+          }
+        }
+      },
+      "RoadBoardMessages": {
+        "required": [
+          "enabled",
+          "boardIds",
+          "kinds",
+          "maxMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "boardIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardMessageKind"
+            }
+          },
+          "maxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoadBoardOption": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RoadBoardTarget": {
+        "required": [
+          "id",
+          "name",
+          "usable"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "usable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoadCatalogEntry": {
+        "required": [
+          "type",
+          "label",
+          "description",
+          "available",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/RoadElementType"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadCell": {
+        "required": [
+          "userId",
+          "typeId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RoadCellChange": {
+        "required": [
+          "date",
+          "typeId"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "typeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "RoadCellsRequest": {
+        "required": [
+          "cells"
+        ],
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadCellChange"
+            }
+          }
+        }
+      },
+      "RoadCoffee": {
+        "required": [
+          "cookie",
+          "seraph",
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "cookie": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seraph": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadConfig": {
+        "required": [
+          "schemaVersion",
+          "enabled",
+          "refreshSeconds",
+          "linkMinutes",
+          "unusedDays",
+          "offlineDays",
+          "devicesConnectDevices",
+          "lock",
+          "people",
+          "elements",
+          "plan"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "refreshSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "linkMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unusedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offlineDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "devicesConnectDevices": {
+            "type": "boolean"
+          },
+          "lock": {
+            "$ref": "#/components/schemas/RoadLockMode"
+          },
+          "people": {
+            "$ref": "#/components/schemas/BoardPeople"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadElement"
+            }
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RoadPlanSettings"
+          },
+          "boardMessages": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoadBoardMessages"
+              }
+            ]
+          }
+        }
+      },
+      "RoadConfigDetail": {
+        "required": [
+          "config",
+          "revision",
+          "updatedAt",
+          "updatedByName",
+          "operatorEnabled",
+          "maxDevices",
+          "url",
+          "catalog",
+          "boards",
+          "messageMaxMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/RoadConfig"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "updatedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "operatorEnabled": {
+            "type": "boolean"
+          },
+          "maxDevices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "url": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadCatalogEntry"
+            }
+          },
+          "boards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadBoardTarget"
+            }
+          },
+          "messageMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoadConfigRequest": {
+        "required": [
+          "config"
+        ],
+        "type": "object",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/RoadConfig"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoadConnected": {
+        "required": [
+          "deviceId",
+          "name",
+          "person"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          }
+        }
+      },
+      "RoadConnectRequest": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadCount": {
+        "required": [
+          "sensors",
+          "hosts"
+        ],
+        "type": "object",
+        "properties": {
+          "sensors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "by": {
+            "$ref": "#/components/schemas/RoadCountBy"
+          }
+        }
+      },
+      "RoadCountBy": {
+        "enum": [
+          "Sensors",
+          "Hosts"
+        ],
+        "default": "Sensors"
+      },
+      "RoadDay": {
+        "required": [
+          "date",
+          "weekday",
+          "closed",
+          "holiday",
+          "hours",
+          "responsibleId",
+          "fallbackId",
+          "comment",
+          "cells",
+          "missing",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weekday": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "holiday": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hours": {
+            "type": "string"
+          },
+          "responsibleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "fallbackId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadCell"
+            }
+          },
+          "missing": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadNote"
+            }
+          }
+        }
+      },
+      "RoadDeviceAdminItem": {
+        "required": [
+          "id",
+          "userId",
+          "person",
+          "name",
+          "connectedAt",
+          "connectedBy",
+          "lastSeenAt",
+          "lastSeenAddress",
+          "lastSeenAgent",
+          "lock"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "connectedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSeenAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastSeenAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lock": {
+            "$ref": "#/components/schemas/RoadLockKind"
+          }
+        }
+      },
+      "RoadDeviceInfo": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RoadDeviceItem": {
+        "required": [
+          "id",
+          "name",
+          "connectedAt",
+          "lastSeenAt",
+          "lastSeenAddress",
+          "lastSeenAgent",
+          "lock",
+          "thisDevice"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSeenAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastSeenAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lock": {
+            "$ref": "#/components/schemas/RoadLockKind"
+          },
+          "thisDevice": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoadElement": {
+        "required": [
+          "id",
+          "type",
+          "enabled",
+          "title",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoadElementType"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/RoadElementSettings"
+          }
+        }
+      },
+      "RoadElementData": {
+        "required": [
+          "id",
+          "type",
+          "title",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoadElementType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BoardDataState"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "asOf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "count": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoadCount"
+              }
+            ]
+          },
+          "zabbix": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoardZabbix"
+              }
+            ]
+          },
+          "tiles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RoadTile"
+            }
+          },
+          "onDuty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoardOnDuty"
+              }
+            ]
+          },
+          "uplink": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoardUplink"
+              }
+            ]
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoadStatusItem"
+              }
+            ]
+          },
+          "hosts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RoadProblemHost"
+            }
+          },
+          "coffee": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoadCoffee"
+              }
+            ]
+          },
+          "markdown": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadElementSettings": {
+        "type": "object",
+        "properties": {
+          "importance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Importance"
+              }
+            ]
+          },
+          "countBy": {
+            "$ref": "#/components/schemas/RoadCountBy"
+          },
+          "severity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ZabbixSeverity"
+              }
+            ]
+          },
+          "groups": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "suppressed": {
+            "type": "boolean",
+            "default": false
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "redmineTiles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BoardRedmineTile"
+            }
+          },
+          "warnings": {
+            "type": "boolean",
+            "default": true
+          },
+          "messages": {
+            "type": "boolean",
+            "default": false
+          },
+          "rows": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadElementType": {
+        "enum": [
+          "StatusLine",
+          "Errors",
+          "Warnings",
+          "Zabbix",
+          "Redmine",
+          "OnDuty",
+          "Uplink",
+          "Problems",
+          "Cookie",
+          "Text"
+        ]
+      },
+      "RoadLinkCreated": {
+        "required": [
+          "url",
+          "validUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RoadLinkInfo": {
+        "required": [
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RoadLinkPreview": {
+        "required": [
+          "person",
+          "validUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RoadLockInfo": {
+        "required": [
+          "kind",
+          "required",
+          "lockAfterMinutes",
+          "challenge",
+          "challengeUntil",
+          "credentialId",
+          "rpId",
+          "biometricsAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RoadLockKind"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "lockAfterMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "challenge": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "challengeUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "credentialId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rpId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "biometricsAvailable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoadLockKind": {
+        "enum": [
+          "Off",
+          "Pin",
+          "PinAndBiometrics"
+        ]
+      },
+      "RoadLockMode": {
+        "enum": [
+          "Optional",
+          "Required"
+        ]
+      },
+      "RoadLockOffRequest": {
+        "required": [
+          "currentPin"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadLockRequest": {
+        "required": [
+          "kind",
+          "pin",
+          "currentPin",
+          "lockAfterMinutes",
+          "credential"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RoadLockKind"
+          },
+          "pin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentPin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lockAfterMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "credential": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PasskeyCredential"
+              }
+            ]
+          }
+        }
+      },
+      "RoadMessageRequest": {
+        "required": [
+          "boardIds",
+          "kind",
+          "title",
+          "text",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "boardIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BoardMessageKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoadMessaging": {
+        "required": [
+          "boards",
+          "kinds",
+          "maxMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "boards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadBoardOption"
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardMessageKind"
+            }
+          },
+          "maxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoadNote": {
+        "required": [
+          "id",
+          "userId",
+          "author",
+          "text",
+          "changedAt",
+          "mine"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoadPerson": {
+        "required": [
+          "id",
+          "name",
+          "code",
+          "color",
+          "me"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "me": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoadPlan": {
+        "required": [
+          "from",
+          "to",
+          "today",
+          "people",
+          "types",
+          "days",
+          "inPlan",
+          "canEdit",
+          "responsibleLabel",
+          "timeZone",
+          "editFrom"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadPerson"
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadType"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadDay"
+            }
+          },
+          "inPlan": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "responsibleLabel": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "editFrom": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "RoadPlanSettings": {
+        "required": [
+          "enabled",
+          "edit",
+          "daysBack",
+          "daysAhead"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "edit": {
+            "type": "boolean"
+          },
+          "daysBack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "daysAhead": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pastDays": {
+            "type": "integer",
+            "format": "int32",
+            "default": 14
+          }
+        }
+      },
+      "RoadPreviewRequest": {
+        "required": [
+          "config"
+        ],
+        "type": "object",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/RoadConfig"
+          }
+        }
+      },
+      "RoadProblemHost": {
+        "required": [
+          "name",
+          "sensors"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sensors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadProblemSensor"
+            }
+          }
+        }
+      },
+      "RoadProblemSensor": {
+        "required": [
+          "name",
+          "state",
+          "since",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "since": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadRenameRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RoadStatusChange": {
+        "required": [
+          "at",
+          "by",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "RoadStatusDetail": {
+        "required": [
+          "current",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/RoadStatusItem"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadStatusChange"
+            }
+          }
+        }
+      },
+      "RoadStatusItem": {
+        "required": [
+          "text",
+          "kind",
+          "until",
+          "source",
+          "setAt",
+          "setByName"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BoardMessageKind"
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RoadStatusSource"
+          },
+          "setAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "setByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RoadStatusRequest": {
+        "required": [
+          "text",
+          "kind",
+          "until"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BoardMessageKind"
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "RoadStatusSettings": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoadStatusSource": {
+        "enum": [
+          "Person",
+          "Cookie"
+        ]
+      },
+      "RoadTile": {
+        "required": [
+          "tile",
+          "label",
+          "value",
+          "tone",
+          "yesterday"
+        ],
+        "type": "object",
+        "properties": {
+          "tile": {
+            "$ref": "#/components/schemas/BoardRedmineTile"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "yesterday": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RoadType": {
+        "required": [
+          "id",
+          "name",
+          "code",
+          "color",
+          "dayOff"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "dayOff": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoadUnlockRequest": {
+        "required": [
+          "pin",
+          "assertion"
+        ],
+        "type": "object",
+        "properties": {
+          "pin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assertion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PasskeyCredential"
+              }
+            ]
+          }
+        }
+      },
+      "RoadView": {
+        "required": [
+          "title",
+          "person",
+          "personCode",
+          "device",
+          "elements",
+          "planTab",
+          "planEdit",
+          "refreshSeconds",
+          "offlineDays",
+          "devicesConnectDevices",
+          "generatedAt",
+          "timeZone",
+          "appVersion",
+          "lock"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "personCode": {
+            "type": "string"
+          },
+          "device": {
+            "$ref": "#/components/schemas/RoadDeviceInfo"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadElementData"
+            }
+          },
+          "planTab": {
+            "type": "boolean"
+          },
+          "planEdit": {
+            "type": "boolean"
+          },
+          "refreshSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offlineDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "devicesConnectDevices": {
+            "type": "boolean"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "lock": {
+            "$ref": "#/components/schemas/RoadLockInfo"
+          },
+          "messaging": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoadMessaging"
+              }
+            ]
           }
         }
       },
@@ -101083,6 +103819,9 @@
   "tags": [
     {
       "name": "Boards"
+    },
+    {
+      "name": "Roadboard"
     },
     {
       "name": "CookieAccess"

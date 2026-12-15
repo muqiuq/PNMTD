@@ -1,0 +1,26 @@
+import type { components } from '@/api/schema'
+
+// The roadboard's shapes (docs/roadboard-plan.md §14.2), from the API's types only: both the app and the admin's preview draw them.
+type S = components['schemas']
+
+export type RoadView = S['RoadView']
+export type RoadElementData = S['RoadElementData']
+export type RoadElementType = S['RoadElementType']
+export type RoadLockInfo = S['RoadLockInfo']
+export type RoadLockKind = S['RoadLockKind']
+export type RoadPlan = S['RoadPlan']
+export type RoadDay = S['RoadDay']
+export type RoadType = S['RoadType']
+export type RoadPerson = S['RoadPerson']
+export type RoadNote = S['RoadNote']
+export type RoadDeviceItem = S['RoadDeviceItem']
+export type RoadLinkPreview = S['RoadLinkPreview']
+export type RoadLinkCreated = S['RoadLinkCreated']
+export type RoadConnected = S['RoadConnected']
+export type RoadStatusItem = S['RoadStatusItem']
+export type RoadConfig = S['RoadConfig']
+export type RoadElement = S['RoadElement']
+export type PasskeyCreationOptions = S['PasskeyCreationOptions']
+export type MessageKind = S['BoardMessageKind']
+export type RoadMessaging = S['RoadMessaging']
+export type RoadMessageRequest = S['RoadMessageRequest']

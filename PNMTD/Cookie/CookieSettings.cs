@@ -234,13 +234,14 @@ public sealed record OutputLimits(
     int AwayNoticesPerDay = 20,
     int AwayNoticesPerPersonDay = 10,
     int BoardMessagesPerDay = 10,
-    int BoardMessagesPerBoardHour = 2)
+    int BoardMessagesPerBoardHour = 2,
+    int RoadStatusPerDay = 10)
 {
     /// <summary>
     /// The ceilings without a <c>Cookie__Ceilings__*</c> line: those that were in code before 1.20, and the board messages' of 1.24
     /// (docs/board-messages-plan.md §8.3).
     /// </summary>
-    public static readonly OutputLimits DefaultCeilings = new(10, 5, 50, 200, 20, 10, 200, 50, 200, 30, 5, 100, 100, 50, 50, 10);
+    public static readonly OutputLimits DefaultCeilings = new(10, 5, 50, 200, 20, 10, 200, 50, 200, 30, 5, 100, 100, 50, 50, 10, 50);
 
     /// <summary>
     /// Each limit as it counts: at most its ceiling. A saved value above a ceiling lowered in .env, or one a rollback brought back,
@@ -254,7 +255,7 @@ public sealed record OutputLimits(
         Math.Min(BigBrotherPerDay, ceilings.BigBrotherPerDay), Math.Min(BigBrotherPerCaseDay, ceilings.BigBrotherPerCaseDay),
         Math.Min(MaxNotesPerObject, ceilings.MaxNotesPerObject), Math.Min(AwayNoticesPerDay, ceilings.AwayNoticesPerDay),
         Math.Min(AwayNoticesPerPersonDay, ceilings.AwayNoticesPerPersonDay), Math.Min(BoardMessagesPerDay, ceilings.BoardMessagesPerDay),
-        Math.Min(BoardMessagesPerBoardHour, ceilings.BoardMessagesPerBoardHour));
+        Math.Min(BoardMessagesPerBoardHour, ceilings.BoardMessagesPerBoardHour), Math.Min(RoadStatusPerDay, ceilings.RoadStatusPerDay));
 
     /// <summary>The limits whose value is above its ceiling, with that ceiling (for the check on save).</summary>
     public IEnumerable<(string Name, int Ceiling)> Above(OutputLimits ceilings) => GetType().GetProperties().Where(p => p.PropertyType == typeof(int))
@@ -305,6 +306,12 @@ public sealed record ActionLevels
     /// </summary>
     public ActionRule BoardMessage { get; init; } = new(ActionLevel.Propose);
 
+    /// <summary>
+    /// The roadboard's status line (docs/roadboard-plan.md §8.3): <i>Propose</i>, as everything that reaches people; it also needs
+    /// <i>Roadboard: Message</i> for Cookie's group and the roadboard switched on.
+    /// </summary>
+    public ActionRule RoadStatus { get; init; } = new(ActionLevel.Propose);
+
     public ActionRule Of(CookieActionKind kind) => kind switch
     {
         CookieActionKind.Pushover => Pushover,
@@ -317,6 +324,7 @@ public sealed record ActionLevels
         CookieActionKind.AccessNotice => AccessNotice,
         CookieActionKind.AwayNotice => AwayNotice,
         CookieActionKind.BoardMessage => BoardMessage,
+        CookieActionKind.RoadStatus => RoadStatus,
         _ => new ActionRule(ActionLevel.Propose, 0),
     };
 }
@@ -334,6 +342,9 @@ public sealed record ActionSettings : ICookieSection
 
     /// <summary>The boards Cookie may send messages to, and for how long they show (docs/board-messages-plan.md §8.1).</summary>
     public BoardMessageSettings BoardMessages { get; init; } = new();
+
+    /// <summary>How long Cookie's status lines show (docs/roadboard-plan.md §8.3): 4 hours, at most 24.</summary>
+    public RoadStatusSettings RoadStatus { get; init; } = new();
 
     /// <summary>Cookie writes the reminders' and escalations' texts while it runs (§21.1); the templates otherwise.</summary>
     public bool CookieWritesDuties { get; init; }
@@ -358,6 +369,7 @@ public sealed record ActionSettings : ICookieSection
         v.Check(BoardMessages.BoardIds is { Count: <= 50 }, "boardMessages.boardIds", "At most 50 boards.");
         v.Check(BoardMessages.Seconds is >= BoardMessageSettings.MinSeconds and <= BoardMessageSettings.MaxSeconds, "boardMessages.seconds",
             $"{BoardMessageSettings.MinSeconds} to {BoardMessageSettings.MaxSeconds} seconds.");
+        v.Check(RoadStatus.Hours is >= 1 and <= 24, "roadStatus.hours", "1 to 24 hours.");
         // The ceilings are in .env (docs/cookie-redmine-tab-plan.md §13): CookieService checks them on save, and every reader caps by them.
         var values = Limits.GetType().GetProperties().Where(p => p.PropertyType == typeof(int));
         foreach (var p in values)
@@ -379,6 +391,12 @@ public sealed record BoardMessageSettings
     public IReadOnlyList<Guid> BoardIds { get; init; } = [];
 
     public int Seconds { get; init; } = 60;
+}
+
+/// <summary>Cookie's status lines on the roadboard (docs/roadboard-plan.md §8.3): how many hours they show, 4 by default, at most 24.</summary>
+public sealed record RoadStatusSettings
+{
+    public int Hours { get; init; } = 4;
 }
 
 /// <summary>Models (§9.3): what overrides the .env defaults, and the limits per round.</summary>

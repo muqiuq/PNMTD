@@ -64,7 +64,8 @@ public partial class Program
         {
             // And the board app's two endpoints (docs/boards-plan.md §12.2), whose types it uses.
             o.ShouldInclude = d => d.RelativePath?.StartsWith("api/v1/", StringComparison.Ordinal) == true
-                || d.RelativePath?.StartsWith("pnmt-board/api/", StringComparison.Ordinal) == true;
+                || d.RelativePath?.StartsWith("pnmt-board/api/", StringComparison.Ordinal) == true
+                || d.RelativePath?.StartsWith("pnmt-road/api/", StringComparison.Ordinal) == true;
             // Query parameters in camelCase, as the JSON (?page=2&pageSize=50&hostId=…). Binding
             // ignores case, so this only names them in the document the UI's types come from.
             o.AddOperationTransformer((operation, _, _) =>
@@ -149,6 +150,8 @@ public partial class Program
         PNMTD.Connectors.ConnectorSetup.AddConnectors(builder.Services, builder.Configuration);
         // Boards (docs/boards-plan.md): monitoring dashboards for a wall, at /pnmt-board/<token>.
         PNMTD.Boards.BoardsSetup.AddBoards(builder.Services, builder.Configuration);
+        // The roadboard (docs/roadboard-plan.md): PNMT on the phone, at /pnmt-road/, by a connected device.
+        PNMTD.Roadboard.RoadboardSetup.AddRoadboard(builder.Services, builder.Configuration);
         // Licences & services (docs/licences-plan.md): off unless Licenses__Enabled=true (§13).
         PNMTD.Licenses.LicenseSetup.AddLicenses(builder.Services, builder.Configuration);
         // Checklists' calendar, item history and tools (docs/checklists-plan.md §8.2, §9).
@@ -237,6 +240,8 @@ public partial class Program
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Logics.LogicTask>());
             // docs/git-repositories-plan.md §5.6: the fetch task, every minute, only while the git service is configured.
             builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Repositories.RepositoryFetchTask>());
+            // docs/roadboard-plan.md §5.5: unused devices and old links, every 6 hours.
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<PNMTD.Roadboard.RoadboardCleanupTask>());
         }
 
         // UDP nodes (docs/udp-iot-plan.md §4.4): on unless Udp:Enabled=false, not tied to the
@@ -289,6 +294,7 @@ public partial class Program
         app.UseApiErrors();                // ProblemDetails, on /api only
         app.UseWebUiFiles();               // /pnmt-admin/** files, anonymous
         app.UseBoardFiles();               // /pnmt-board/** files, anonymous (docs/boards-plan.md §4.2)
+        app.UseRoadboardFiles();           // /pnmt-road/** files, anonymous (docs/roadboard-plan.md §4.2)
         app.UseRouting();
         app.UsePlainNotFound();            // no endpoint: empty 404; routing's 405: empty, with Allow
         PNMTD.Licenses.LicenseSetup.UseLicensesSwitch(app); // Licenses__Enabled off: its endpoints answer 404 licenses_disabled (docs/licences-plan.md §13.2)
@@ -304,7 +310,10 @@ public partial class Program
         // Nor the connectors' calls (docs/connectors-plan.md §4.1), which authenticate by their caller's key.
         app.UseWhen(c => !SensorPaths.IsSensorPath(c.Request.Path) && !PNMTD.Agents.AgentPaths.IsAgentPath(c.Request.Path)
             && !PNMTD.Advanced.ReportPaths.IsReportPath(c.Request.Path) && !PNMTD.Mcp.McpSetup.IsMcpPath(c.Request.Path)
-            && !PNMTD.Connectors.ConnectorPaths.IsConnectorPath(c.Request.Path), b => b.UseAuthentication());
+            && !PNMTD.Connectors.ConnectorPaths.IsConnectorPath(c.Request.Path)
+            // Nor the roadboard (docs/roadboard-plan.md §4.2): a device authenticates by its own cookie; a session never counts there,
+            // and a phone's polls never renew one.
+            && !PNMTD.Roadboard.RoadboardPaths.IsRoadboardPath(c.Request.Path), b => b.UseAuthentication());
         app.UseAuthorization();            // deny by default (§3.6)
         app.UseSessionGates();   // a temporary password must be changed first
 
@@ -324,6 +333,8 @@ public partial class Program
         app.MapConnectorEndpoints();       // /connector/v1 (docs/connectors-plan.md §4.1)
         PNMTD.Boards.BoardEndpoints.MapBoardEndpoints(app); // /pnmt-board/api, by a board's token (docs/boards-plan.md §12.2)
         app.MapBoardApp();                 // the board app's shell and its deep links
+        PNMTD.Roadboard.RoadboardEndpoints.MapRoadboardEndpoints(app); // /pnmt-road/api, by a device's cookie (docs/roadboard-plan.md §14.2)
+        app.MapRoadboardApp();             // the roadboard's shell and its deep links
         PNMTD.Connectors.ConnectorSetup.StartConnectorWorker(app.Services);
         app.MapWebUi();                    // SPA deep links, /api 404s
 

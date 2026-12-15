@@ -482,6 +482,22 @@ public static class AuditEvents
     public const string RepositoryRemoved = "RepositoryRemoved";
     public const string KbPageSourceLinked = "KbPageSourceLinked";
     public const string KbPageSourceUnlinked = "KbPageSourceUnlinked";
+
+    // The roadboard (docs/roadboard-plan.md §15.2): links made and withdrawn, devices connected, renamed and removed (with why), a Connect
+    // with a used or expired link (at most once an hour per link; reading a link never), the lock set, changed and switched off (never the
+    // PIN), the configuration, and the status line. Views aren't audited.
+    public const string RoadboardLinkCreated = "RoadboardLinkCreated";
+    public const string RoadboardLinkWithdrawn = "RoadboardLinkWithdrawn";
+    public const string RoadboardLinkRefused = "RoadboardLinkRefused";
+    public const string RoadboardDeviceConnected = "RoadboardDeviceConnected";
+    public const string RoadboardDeviceRenamed = "RoadboardDeviceRenamed";
+    public const string RoadboardDeviceRemoved = "RoadboardDeviceRemoved";
+    public const string RoadboardLockSet = "RoadboardLockSet";
+    public const string RoadboardLockChanged = "RoadboardLockChanged";
+    public const string RoadboardLockRemoved = "RoadboardLockRemoved";
+    public const string RoadboardConfigChanged = "RoadboardConfigChanged";
+    public const string RoadboardStatusSet = "RoadboardStatusSet";
+    public const string RoadboardStatusCleared = "RoadboardStatusCleared";
 }
 
 /// <summary>What an entry is about: its category on the page and in the filter (docs/audit-redmine-zabbix-plan.md §3.2).</summary>
@@ -489,7 +505,7 @@ public enum AuditCategory
 {
     Auth, Users, Hosts, Sensors, Notifications, Locations, Knowledge, Files, Udp, Mikrotik, WireGuard, Agents, SshKeys,
     Diagnostics, Dns, Mail, Ai, Decisions, System, Redmine, Zabbix, Cookie, Availability, Mcp, Certificates, Connectors, Network,
-    Responsibilities, Boards, Licenses, Checklists, Logic, Repositories,
+    Responsibilities, Boards, Licenses, Checklists, Logic, Repositories, Roadboard,
 }
 
 /// <summary>The colour of an event's tag.</summary>
@@ -554,6 +570,8 @@ public static class AuditTargets
     public const string LogicRun = "LogicRun";
     public const string Repository = "Repository";
     public const string ChecklistRun = "ChecklistRun";
+    public const string Roadboard = "Roadboard";
+    public const string RoadboardDevice = "RoadboardDevice";
 }
 
 /// <summary>An event type of the catalog: its category, a label for people, the tone of its tag, what it is about.</summary>
@@ -755,6 +773,11 @@ public static class AuditCatalog
         Add(AuditCategory.Repositories, AuditTargets.Repository, AuditEvents.RepositoryAdded, AuditEvents.RepositoryChanged,
             AuditEvents.RepositoryCredentialsReplaced, AuditEvents.RepositoryHostKeyTrusted, AuditEvents.RepositoryRemoved);
         Add(AuditCategory.Knowledge, AuditTargets.KbPage, AuditEvents.KbPageSourceLinked, AuditEvents.KbPageSourceUnlinked);
+        Add(AuditCategory.Roadboard, AuditTargets.User, AuditEvents.RoadboardLinkCreated, AuditEvents.RoadboardLinkWithdrawn, AuditEvents.RoadboardLinkRefused);
+        Add(AuditCategory.Roadboard, AuditTargets.RoadboardDevice, AuditEvents.RoadboardDeviceConnected, AuditEvents.RoadboardDeviceRenamed,
+            AuditEvents.RoadboardDeviceRemoved, AuditEvents.RoadboardLockSet, AuditEvents.RoadboardLockChanged, AuditEvents.RoadboardLockRemoved);
+        Add(AuditCategory.Roadboard, AuditTargets.Roadboard, AuditEvents.RoadboardConfigChanged, AuditEvents.RoadboardStatusSet,
+            AuditEvents.RoadboardStatusCleared);
     }
 
     public static IReadOnlyList<AuditEventInfo> All => Entries;
@@ -794,6 +817,10 @@ public static class AuditCatalog
         : type is AuditEvents.BoardUrlShown or AuditEvents.BoardUrlRenewed or AuditEvents.BoardRefused ? AuditTone.Warn
         // docs/board-messages-plan.md §12.2: a message over a wall's board is notable.
         : type is AuditEvents.BoardMessageSent ? AuditTone.Warn
+        // docs/roadboard-plan.md §15.2: a link made (a credential for months), a second device trying a used link, a status line for everyone.
+        : type is AuditEvents.RoadboardLinkCreated or AuditEvents.RoadboardStatusSet ? AuditTone.Warn
+        : type is AuditEvents.RoadboardLinkRefused ? AuditTone.Danger
+        : type is AuditEvents.RoadboardDeviceConnected or AuditEvents.RoadboardLockSet ? AuditTone.Success
         // docs/git-repositories-plan.md §5.3, §5.4: a host key trusted by a person, credentials replaced.
         : type is AuditEvents.RepositoryHostKeyTrusted or AuditEvents.RepositoryCredentialsReplaced ? AuditTone.Warn
         // docs/linux-os-updates-plan.md §6.5: a high-risk finding accepted for a while.

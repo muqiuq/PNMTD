@@ -96,8 +96,8 @@ public sealed class GroupsTests
     public async Task TheCatalogListsEveryAreaWithItsLevels()
     {
         var catalog = await (await app.Client(Roles.Viewer).GetAsync("/api/v1/rights")).ReadAsync<List<RightsAreaItem>>();
-        Assert.AreEqual(27, catalog.Count,
-            "28 in the catalog, Licences & services hidden while Licenses__Enabled is off (docs/licences-plan.md §13.2); 16, Cookie since docs/cookie-plan.md §10.1, Availability since §9.4, MCP since docs/mcp-plan.md §10.4, Certificates since docs/ssl-certificate-plan.md §6.4, Connectors since docs/connectors-plan.md §12.1, Network map since docs/network-map-plan.md §9.1, Lounge since docs/lounge-plan.md §3.1, Responsibilities since docs/responsibilities-plan.md §12.1, Boards since docs/boards-plan.md §13.1, Checklists since docs/checklists-plan.md §10.1, and Logic since docs/logic-plan.md §9.1");
+        Assert.AreEqual(28, catalog.Count,
+            "30 in the catalog (Roadboard since docs/roadboard-plan.md §15.1), Licences & services hidden while Licenses__Enabled is off (docs/licences-plan.md §13.2); 16, Cookie since docs/cookie-plan.md §10.1, Availability since §9.4, MCP since docs/mcp-plan.md §10.4, Certificates since docs/ssl-certificate-plan.md §6.4, Connectors since docs/connectors-plan.md §12.1, Network map since docs/network-map-plan.md §9.1, Lounge since docs/lounge-plan.md §3.1, Responsibilities since docs/responsibilities-plan.md §12.1, Boards since docs/boards-plan.md §13.1, Checklists since docs/checklists-plan.md §10.1, and Logic since docs/logic-plan.md §9.1");
         CollectionAssert.AreEqual(new[] { Level.View, Level.Edit }, catalog.Single(a => a.Area == Area.Logic).Levels.Select(l => l.Level).ToArray());
         CollectionAssert.AreEqual(new[] { Level.View, Level.Run, Level.Edit, Level.Manage },
             catalog.Single(a => a.Area == Area.Checklists).Levels.Select(l => l.Level).ToArray());

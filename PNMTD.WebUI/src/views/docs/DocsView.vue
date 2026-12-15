@@ -25,6 +25,7 @@ import OsUpdatesDocs from './OsUpdatesDocs.vue'
 import ResponsibilitiesDocs from './ResponsibilitiesDocs.vue'
 import ChecklistsDocs from './ChecklistsDocs.vue'
 import BoardsDocs from './BoardsDocs.vue'
+import RoadboardDocs from './RoadboardDocs.vue'
 import LicencesDocs from './LicencesDocs.vue'
 import RepositoriesDocs from './RepositoriesDocs.vue'
 import DesignsDocs from './DesignsDocs.vue'
@@ -196,6 +197,7 @@ const visibleRules = computed(() => ruleTypes.list.value.filter((r) => has(r.typ
     <LicencesDocs :search="search" />
     <RepositoriesDocs :search="search" />
     <BoardsDocs :search="search" />
+    <RoadboardDocs :search="search" />
     <DesignsDocs :search="search" />
     <NetworkMapDocs :search="search" />
 

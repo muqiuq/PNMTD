@@ -108,6 +108,11 @@ internal static class DevSeedCommand
         {
             Console.WriteLine(DevSeedBoards.Seed(boardsDb, settings, Clock.UtcNow));
         }
+        // The roadboard (docs/roadboard-plan.md §17): on, every element, a status line.
+        using (var roadDb = database())
+        {
+            Console.WriteLine(DevSeedRoadboard.Seed(roadDb, Clock.UtcNow));
+        }
         // Logic (docs/logic-plan.md §14, L6): U1 on ups-01 and the NOC board, off; after the boards.
         using (var logicsDb = database())
         {

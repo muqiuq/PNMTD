@@ -85,12 +85,15 @@ public sealed partial class AvailabilityService(IDbContextFactory<PnmtdDbContext
             user.Has(Area.Availability, Level.Edit), snapshot.People.Any(p => p.Id == me), fallback, Clock.TimeZone.Id, snapshot.Settings.LabelOrDefault());
     }
 
-    /// <summary>Sets cells: one's own column from today on, anything with <i>Edit</i> (§8.2).</summary>
-    public async Task<int> SaveCellsAsync(AvailabilityCellsRequest request, ClaimsPrincipal user, CancellationToken ct)
+    /// <summary>
+    /// Sets cells: one's own column from today on, anything with <i>Edit</i> (§8.2). <paramref name="ownFrom"/> lets one's own column start
+    /// earlier: the roadboard's near past (docs/roadboard-plan.md §9.3).
+    /// </summary>
+    public async Task<int> SaveCellsAsync(AvailabilityCellsRequest request, ClaimsPrincipal user, CancellationToken ct, DateOnly? ownFrom = null)
     {
         var editAll = user.Has(Area.Availability, Level.Edit);
         var me = user.UserId();
-        var today = AvailabilityPlan.Today;
+        var today = ownFrom is { } from && from < AvailabilityPlan.Today ? from : AvailabilityPlan.Today;
         if (request.Cells is not { Count: > 0 and <= 5000 })
         {
             throw ApiException.BadRequest("1 to 5,000 cells at once.");

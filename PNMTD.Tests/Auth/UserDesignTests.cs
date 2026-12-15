@@ -126,7 +126,7 @@ public sealed class UserDesignTests
         Assert.HasCount(20, UserDesigns.Ids);
     }
 
-    /// <summary>§5: the server validates against the same designs as the UI draws (src/design/designs.ts).</summary>
+    /// <summary>§5: the server validates against the same designs as the UI draws (src/design/catalogue.ts, which designs.ts re-exports).</summary>
     [TestMethod]
     public void The_server_knows_the_UIs_designs()
     {
@@ -135,7 +135,7 @@ public sealed class UserDesignTests
         {
             root = root.Parent;
         }
-        var registry = File.ReadAllText(Path.Combine(root!.FullName, "PNMTD.WebUI", "src", "design", "designs.ts"));
+        var registry = File.ReadAllText(Path.Combine(root!.FullName, "PNMTD.WebUI", "src", "design", "catalogue.ts"));
         var list = registry[registry.IndexOf("export const designs", StringComparison.Ordinal)..];
         var ids = System.Text.RegularExpressions.Regex.Matches(list, @"^\s+id: '([a-z0-9-]+)'", System.Text.RegularExpressions.RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToArray();

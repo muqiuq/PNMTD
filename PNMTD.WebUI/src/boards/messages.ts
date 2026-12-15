@@ -1,25 +1,16 @@
 import type { components } from '@/api/schema'
+import { kindOrder, type BoardMessageKind } from '@/shared/messageKinds'
 
 /**
  * Board messages on a screen (docs/board-messages-plan.md §5, §6): each counts down from the seconds the server said were left when its
  * answer arrived, not from the screen's own clock; the most important kind first, then the newest; a new one shown at once for one turn.
  */
 export type BoardMessageView = components['schemas']['BoardMessageView']
-export type BoardMessageKind = components['schemas']['BoardMessageKind']
+export { kindNames, kindOrder, type BoardMessageKind } from '@/shared/messageKinds'
 
 /** A message as this screen shows it: when it ends, in this screen's milliseconds. */
 export interface ShownMessage extends BoardMessageView {
   endsAt: number
-}
-
-export const kindOrder: BoardMessageKind[] = ['Alert', 'Warning', 'Maintenance', 'Information', 'Success']
-
-export const kindNames: Record<BoardMessageKind, string> = {
-  Alert: 'Alert',
-  Warning: 'Warning',
-  Maintenance: 'Maintenance',
-  Information: 'Information',
-  Success: 'All clear',
 }
 
 /** An answer's messages, timed from when it arrived. */

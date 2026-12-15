@@ -216,6 +216,12 @@ public sealed class CookieRound(IDbContextFactory<PnmtdDbContext> dbs, IServiceP
             var boardsText = CookieBrain.BoardsOpen(actionSettings, rights) && actionSettings.Levels.BoardMessage.Level != ActionLevel.Off
                 && await CookieBrain.BoardsYouMayMessageAsync(db, actionSettings, p, ct) is { Count: > 0 } boards
                 ? $"\n\nBoardsYouMayMessage:\n{CookieBrain.Json(boards)}" : "";
+            // The roadboard's status line as it is (docs/roadboard-plan.md §8.3), only when Cookie may set it.
+            if (CookieBrain.RoadOpen(rights) && actionSettings.Levels.RoadStatus.Level != ActionLevel.Off
+                && await Roadboard.RoadboardCookie.NowAsync(services, p, ct) is { } roadNow)
+            {
+                boardsText += $"\n\nRoadStatusNow:\n{roadNow}";
+            }
             var executor = services.GetRequiredService<CookieExecutor>();
             var bigBrother = services.GetRequiredService<BigBrother>();
             var missed = (await db.CookieDuties.AsNoTracking().Where(d => openIds.Contains(d.CaseId) && d.DueAt <= now

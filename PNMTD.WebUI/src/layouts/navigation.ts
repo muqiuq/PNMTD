@@ -246,6 +246,15 @@ export const navigation: NavGroup[] = [
       { label: 'System health', icon: 'pi pi-heart', to: '/admin/system', name: 'system', right: ['System', 'Manage'] },
       { label: 'AI', icon: 'pi pi-sparkles', to: '/admin/ai', name: 'ai', right: ['Ai', 'Manage'] },
       { label: 'Cookie', icon: 'pi pi-cog', to: '/admin/cookie', name: 'cookie-admin', right: cookieAdminRight },
+      // docs/roadboard-plan.md §12.1: PNMT on the phone: its configuration, the status line and everyone's devices. One's own devices
+      // are on Account → Security.
+      {
+        label: 'Roadboard',
+        icon: 'pi pi-mobile',
+        to: '/admin/roadboard',
+        name: 'roadboard',
+        right: ['Roadboard', 'Message'],
+      },
       {
         label: 'Location fields',
         icon: 'pi pi-list-check',

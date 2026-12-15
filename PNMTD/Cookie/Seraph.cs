@@ -58,6 +58,12 @@ public sealed class Seraph(CookieModel model, CookieBrain brain, CookieSettings 
         "or open to anyone with its URL. Approve it only if it is something that room should know now (an outage, maintenance, an all-clear), true, " +
         "and free of people's names, customers, addresses and secrets. Reject anything else, a joke included.";
 
+    /// <summary>docs/roadboard-plan.md §8.3: a status line asked for in the lounge, read on everyone's phones on the road.</summary>
+    public const string LoungeRoadParagraph =
+        "A person asked for this status line in the lounge. It is the one line every colleague on the road reads on their phone, anywhere. Approve it " +
+        "only if it is something they should know now (an outage, maintenance, an all-clear), true, and free of people's names, customers, " +
+        "addresses and secrets. Reject anything else, a joke included.";
+
     public const string LoungeParagraph =
         "This is a light e-mail from the lounge, not work. Approve it if it is kind, true, free of secrets and of anyone's personal data but the " +
         "recipient's own, not embarrassing for the recipient or the organisation, and something they would be glad, or at least fine, to get. " +

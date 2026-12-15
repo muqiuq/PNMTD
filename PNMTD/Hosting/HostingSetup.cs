@@ -64,6 +64,9 @@ public static class HostingSetup
         "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; " +
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
+    // The roadboard (docs/roadboard-plan.md §4.2): the UI's, with its service worker and manifest named.
+    private const string RoadCsp = UiCsp + "; worker-src 'self'; manifest-src 'self'";
+
     private const string ApiCsp = "default-src 'none'; frame-ancestors 'none'";
 
     /// <summary>
@@ -76,8 +79,10 @@ public static class HostingSetup
         {
             var path = context.Request.Path;
             // The board app is a UI of its own, its data an API (docs/boards-plan.md §4.2); neither is for search engines.
-            var isBoard = Boards.BoardPaths.IsBoardPath(path);
-            var isApi = ApiPaths.IsApi(path) || Boards.BoardPaths.IsApi(path);
+            // So is the roadboard (docs/roadboard-plan.md §4.2).
+            var isRoad = Roadboard.RoadboardPaths.IsRoadboardPath(path);
+            var isBoard = Boards.BoardPaths.IsBoardPath(path) || isRoad;
+            var isApi = ApiPaths.IsApi(path) || Boards.BoardPaths.IsApi(path) || Roadboard.RoadboardPaths.IsApi(path);
             var isUi = path.StartsWithSegments(WebUi.BasePath) || (isBoard && !isApi);
             if (isUi || isApi)
             {
@@ -90,7 +95,7 @@ public static class HostingSetup
                     headers["Cross-Origin-Opener-Policy"] = "same-origin";
                     headers["Cross-Origin-Resource-Policy"] = "same-origin";
                     headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-                    headers.ContentSecurityPolicy = isUi ? UiCsp : ApiCsp;
+                    headers.ContentSecurityPolicy = isUi ? (isRoad ? RoadCsp : UiCsp) : ApiCsp;
                     if (isBoard)
                     {
                         headers["X-Robots-Tag"] = "noindex, nofollow";

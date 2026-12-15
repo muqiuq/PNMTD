@@ -65,7 +65,7 @@ public sealed class LicenseFeatureTests
         var info = JsonDocument.Parse(await (await admin.GetAsync("/api/v1/system/info")).Content.ReadAsStringAsync()).RootElement;
         Assert.IsTrue(info.GetProperty("licenses").GetBoolean());
         var catalog = await (await admin.GetAsync("/api/v1/rights")).ReadAsync<List<RightsAreaItem>>();
-        Assert.AreEqual(28, catalog.Count);
+        Assert.AreEqual(29, catalog.Count, "with Licences: every area but Git repositories (Roadboard since docs/roadboard-plan.md §15.1)");
         CollectionAssert.AreEqual(new[] { Level.View, Level.Details, Level.Edit, Level.Manage },
             catalog.Single(a => a.Area == Area.Licenses).Levels.Select(l => l.Level).ToArray());
         var types = await (await admin.GetAsync("/api/v1/system/sensor-types")).ReadAsync<List<SensorTypeInfo>>();

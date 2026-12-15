@@ -46,6 +46,35 @@ public sealed class BoardData(PnmtdDbContext db, MonitoringReader reader, Dashbo
         return new BoardView(name, layout, bar, elements, Clock.UtcNow, Clock.TimeZone.Id, ServerInfo.Version);
     }
 
+    /// <summary>
+    /// The roadboard's numbers (docs/roadboard-plan.md §7.2): elements built exactly as a board builds them, each source read once, so a
+    /// board and a phone never count differently.
+    /// </summary>
+    public async Task<IReadOnlyList<BoardElementData>> ElementsAsync(IReadOnlyList<BoardElement> elements, BoardPeople people, CancellationToken ct)
+    {
+        var read = new Reads(this, people);
+        var list = new List<BoardElementData>();
+        foreach (var element in elements)
+        {
+            list.Add(await SafeAsync(element, () => ElementAsync(element, read, ct)));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// The roadboard's errors and warnings (docs/roadboard-plan.md §7.1): failing and warning sensors of at least an importance, as a board's
+    /// sensor summary counts them, and the hosts they are on.
+    /// </summary>
+    public async Task<(int Failing, int FailingHosts, int Warning, int WarningHosts, DateTime AsOf)> ProblemCountsAsync(Importance? importance,
+        CancellationToken ct)
+    {
+        var m = await ReadMonitoringAsync(ct);
+        var sensors = m.Sensors(importance, null).ToList();
+        var c = MonitoringSnapshot.Count(sensors);
+        int Hosts(SensorState state) => sensors.Where(s => s.State == state).Select(s => s.Info.HostId).Distinct().Count();
+        return (c.Failing, Hosts(SensorState.Failing), c.Warning, Hosts(SensorState.Warning), m.Dashboard.GeneratedAt);
+    }
+
     /// <summary>The lounge element's lines, for its own faster poll (§7.6).</summary>
     public Task<BoardElementData> LoungeAsync(BoardElement element, BoardPeople people, CancellationToken ct) =>
         SafeAsync(element, () => Lounge(element, new Reads(this, people), ct));

@@ -67,6 +67,7 @@ export const actionKeys = [
   'accessNotice',
   'awayNotice',
   'boardMessage',
+  'roadStatus',
 ] as const
 
 export type ActionKey = (typeof actionKeys)[number]
@@ -89,6 +90,8 @@ export const actionDefaults: Record<ActionKey, S['ActionRule']> = {
   awayNotice: { level: 'Auto', minConfidence: 0.7 },
   // docs/board-messages-plan.md §8.1: it reaches people, so Propose.
   boardMessage: { level: 'Propose', minConfidence: 0.7 },
+  // docs/roadboard-plan.md §8.3: the status line every colleague on the road reads, so Propose.
+  roadStatus: { level: 'Propose', minConfidence: 0.7 },
 }
 
 /** Every action with a rule, the defaults for any the settings lack. */

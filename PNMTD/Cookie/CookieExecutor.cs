@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PNMTD.Ai;
+using PNMTD.Api;
 using PNMTD.Api.V1.Contracts;
 using PNMTD.Audit;
 using PNMTD.Boards;
@@ -36,6 +37,9 @@ public sealed record ActionRequest(
 public sealed record LoungeBoardMessageRequest(string Voice, string Asker, Guid BoardId, string Kind, string Title, string? Text, IReadOnlyList<string> Areas,
     Pseudonyms Privacy);
 
+/// <summary>A status line asked for in the lounge (docs/roadboard-plan.md §8.3): which voice wrote it, for whom, the kind, the line, and what it read.</summary>
+public sealed record LoungeRoadStatusRequest(string Voice, string Asker, string Kind, string Text, IReadOnlyList<string> Areas, Pseudonyms Privacy);
+
 /// <summary>A lounge e-mail to take through the executor (docs/lounge-plan.md §8.2): who wrote it, to whom, what, and what it read.</summary>
 public sealed record LoungeEmailRequest(string Voice, Guid UserId, string Subject, string Text, IReadOnlyList<string> Areas, Pseudonyms Privacy);
 
@@ -58,6 +62,13 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
 
     /// <summary>A board message waits in the inbox this long at most (docs/board-messages-plan.md §8.5): it is about now.</summary>
     public static readonly TimeSpan BoardMessageWait = TimeSpan.FromMinutes(30);
+
+    /// <summary>A status line waits in the inbox this long at most (docs/roadboard-plan.md §8.3): it is about now.</summary>
+    public static readonly TimeSpan RoadStatusWait = TimeSpan.FromMinutes(60);
+
+    /// <summary>How long an action may wait in the inbox; null: as long as the inbox keeps it.</summary>
+    private static TimeSpan? WaitOf(CookieActionKind kind) =>
+        kind == CookieActionKind.BoardMessage ? BoardMessageWait : kind == CookieActionKind.RoadStatus ? RoadStatusWait : null;
 
     /// <summary>A board message's kind as Cookie wrote it: alert, warning, maintenance, information or success.</summary>
     public static BoardMessageKind? BoardKindOf(string? kind) =>
@@ -82,7 +93,7 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
             At = Clock.UtcNow, CaseId = r.Case?.Id, RoundId = r.RoundId, Kind = ProposedAction.Name(a.Action),
             Title = CaseBook.Cut($"{Label(a.Action)}: {r.Privacy.Unmask(a.Subject)}", 300)!, Proposal = JsonSerializer.Serialize(proposal, Json),
             // A board message is admins' in the inbox (docs/board-messages-plan.md §8.5): Boards isn't an inbox area.
-            Confidence = Math.Clamp(a.Confidence, 0, 1), Areas = [.. r.Areas.Concat(a.Action == CookieActionKind.BoardMessage ? ["Boards"] : []).Distinct().Order()],
+            Confidence = Math.Clamp(a.Confidence, 0, 1), Areas = [.. r.Areas.Concat(a.Action == CookieActionKind.BoardMessage ? ["Boards"] : a.Action == CookieActionKind.RoadStatus ? ["Roadboard"] : []).Distinct().Order()],
             Outcome = "noted",
         };
         db.CookieDecisions.Add(log);
@@ -229,7 +240,7 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
                 Summary(proposal, r.Privacy, log.VerdictReason, WithOrder(toPerson)), new CookieActionPayload(log.Id), $"{InboxKind}:{log.Id}", r.Case?.Id,
                 "cookie-case", order is null ? r.Case?.Id : null, AdminOnly: order is not null || log.Areas.Any(x => !InboxAreas.Contains(x)),
                 Priority: a.Urgency == Urgency.Urgent ? 2 : a.Urgency == Urgency.Important ? 1 : 0,
-                ExpiresIn: a.Action == CookieActionKind.BoardMessage ? BoardMessageWait : null), ct);
+                ExpiresIn: WaitOf(a.Action)), ct);
             Done("proposed", toPerson ?? "Propose: a person decides in the decisions inbox.");
             await db.SaveChangesAsync(ct);
             return log;
@@ -347,13 +358,36 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
         var voiceName = r.Voice == Lounge.LoungeVoices.Seraph ? "Seraph" : (await settings.GetAsync<IdentitySettings>(ct)).Name;
         var action = new ProposedAction(CookieActionKind.BoardMessage, null, 0, r.BoardId.ToString(), CaseBook.Cut(r.Title.Trim(), 120)!,
             CaseBook.Cut(r.Text?.Trim() ?? "", 1500)!, CaseBook.Cut($"Asked for in the lounge by {r.Asker}; written by {voiceName}.", 300)!, [], 1, Urgency.Info, r.Kind);
+        return await HandleLoungeActionAsync(action, r.Voice, voiceName, r.Asker, r.Areas, r.Privacy, ct);
+    }
+
+    /// <summary>
+    /// The roadboard's status line from the lounge (docs/roadboard-plan.md §8.3): the status line's level and checks, the other voice's review,
+    /// then the inbox (<i>Propose</i>, at most 60 minutes) or the roadboard (<i>Auto</i>), as a board message from the lounge.
+    /// </summary>
+    public async Task<CookieDecisionEntity> HandleLoungeRoadStatusAsync(LoungeRoadStatusRequest r, CancellationToken ct)
+    {
+        var voiceName = r.Voice == Lounge.LoungeVoices.Seraph ? "Seraph" : (await settings.GetAsync<IdentitySettings>(ct)).Name;
+        var line = CaseBook.Cut(r.Text.Trim(), Models.Db.RoadboardStatusEntity.MaxText)!;
+        var action = new ProposedAction(CookieActionKind.RoadStatus, null, 0, null, CaseBook.Cut(line, 120)!, line,
+            CaseBook.Cut($"Asked for in the lounge by {r.Asker}; written by {voiceName}.", 300)!, [], 1, Urgency.Info, r.Kind);
+        return await HandleLoungeActionAsync(action, r.Voice, voiceName, r.Asker, r.Areas, r.Privacy, ct);
+    }
+
+    private async Task<CookieDecisionEntity> HandleLoungeActionAsync(ProposedAction action, string voice, string voiceName, string asker,
+        IReadOnlyList<string> areas, Pseudonyms privacy, CancellationToken ct)
+    {
+        var r = new { Voice = voice, Asker = asker, Areas = areas, Privacy = privacy };
+        var kind = action.Action;
+        var road = kind == CookieActionKind.RoadStatus;
         var proposal = new CookieProposal(action, LoungeVoice: r.Voice);
         await using var db = await dbs.CreateDbContextAsync(ct);
         var log = new CookieDecisionEntity
         {
-            At = Clock.UtcNow, Kind = ProposedAction.Name(CookieActionKind.BoardMessage),
-            Title = CaseBook.Cut($"{Label(CookieActionKind.BoardMessage)} by {voiceName} in the lounge: {r.Privacy.Unmask(action.Subject)}", 300)!,
-            Proposal = JsonSerializer.Serialize(proposal, Json), Confidence = 1, Areas = [.. r.Areas.Append("Boards").Distinct().Order()], Outcome = "noted",
+            At = Clock.UtcNow, Kind = ProposedAction.Name(kind),
+            Title = CaseBook.Cut($"{Label(kind)} by {voiceName} in the lounge: {r.Privacy.Unmask(action.Subject)}", 300)!,
+            Proposal = JsonSerializer.Serialize(proposal, Json), Confidence = 1, Areas = [.. r.Areas.Append(road ? "Roadboard" : "Boards").Distinct().Order()],
+            Outcome = "noted",
         };
         db.CookieDecisions.Add(log);
         async Task<CookieDecisionEntity> Done(string outcome, string detail)
@@ -363,10 +397,10 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
             await db.SaveChangesAsync(ct);
             return log;
         }
-        var rule = (await settings.GetAsync<ActionSettings>(ct)).Levels.BoardMessage;
+        var rule = (await settings.GetAsync<ActionSettings>(ct)).Levels.Of(kind);
         if (rule.Level == ActionLevel.Off)
         {
-            return await Done("off", "Board messages are off on Admin → Cookie → Actions.");
+            return await Done("off", $"{(road ? "Status lines" : "Board messages")} are off on Admin → Cookie → Actions.");
         }
         var rights = await services.GetRequiredService<CookieRound>().RightsAsync(ct) ?? UserRights.None;
         var (refusal, target) = await CheckAsync(db, proposal, null, rights, ct);
@@ -376,13 +410,13 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
             return await Done("refused", refusal);
         }
         var active = await instructions.ActiveAsync(ct);
-        if (Instructions.Blocks(active, CookieActionKind.BoardMessage, null, []) is { } blocked)
+        if (Instructions.Blocks(active, kind, null, []) is { } blocked)
         {
             return await Done("muted", $"{blocked.Kind} {blocked.Scope} {blocked.Label ?? blocked.Value}, by {blocked.CreatedByName}");
         }
         if (await db.CookieDecisions.AnyAsync(d => d.Kind == log.Kind && d.Target == target && (d.Outcome == "proposed" || d.Outcome == "running"), ct))
         {
-            return await Done("duplicate", "A board message to the same board waits for a person already.");
+            return await Done("duplicate", road ? "A status line waits for a person already." : "A board message to the same board waits for a person already.");
         }
         string? toPerson = null;
         // Never its own reviewer (D7): Seraph's model reviews Cookie's, and Cookie's model reviews Seraph's.
@@ -391,7 +425,8 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
             $"{r.Privacy.Mask(r.Asker)} asked for it in the lounge, a conversation everyone at the organisation reads.";
         var tokens = services.GetRequiredService<IOptionsMonitor<CookieOptions>>().CurrentValue.Tokens.LoungeReview;
         var (verdict, model, error) = reviewer is null ? (null, null, "Seraph has no model (Cookie__SeraphModel).")
-            : await seraph.ReviewAsync(Masked(proposal, r.Privacy), evidence, r.Privacy.Mask(Instructions.PromptText(active)), ct, Seraph.LoungeBoardParagraph,
+            : await seraph.ReviewAsync(Masked(proposal, r.Privacy), evidence, r.Privacy.Mask(Instructions.PromptText(active)), ct,
+                road ? Seraph.LoungeRoadParagraph : Seraph.LoungeBoardParagraph,
                 reviewer, "lounge.review", tokens);
         log.Model = model;
         if (verdict is null)
@@ -417,7 +452,7 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
             await db.SaveChangesAsync(ct);
             log.InboxDecisionId = await inbox.RaiseAsync(new DecisionDraft(InboxKind, CaseBook.Cut($"Cookie proposes: {log.Title}", 300)!,
                 Summary(proposal, r.Privacy, log.VerdictReason, toPerson), new CookieActionPayload(log.Id), $"{InboxKind}:{log.Id}", AdminOnly: true, Priority: 0,
-                ExpiresIn: BoardMessageWait), ct);
+                ExpiresIn: WaitOf(kind)), ct);
             return await Done("proposed", toPerson ?? "Propose: a person decides in the decisions inbox.");
         }
         await RunAsync(db, log, proposal, null, "lounge", ct);
@@ -445,10 +480,10 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
             await db.SaveChangesAsync(ct);
             return log;
         }
-        if (proposal.Action.Action == CookieActionKind.BoardMessage && Clock.UtcNow - Clock.AsUtc(log.At) > BoardMessageWait)
+        if (WaitOf(proposal.Action.Action) is { } wait && Clock.UtcNow - Clock.AsUtc(log.At) > wait)
         {
             log.Outcome = "expired";
-            log.Detail = CaseBook.Cut($"Approved by {by} too late: a board message is about now, and this one is " +
+            log.Detail = CaseBook.Cut($"Approved by {by} too late: a {(proposal.Action.Action == CookieActionKind.RoadStatus ? "status line" : "board message")} is about now, and this one is " +
                 $"{(int)(Clock.UtcNow - Clock.AsUtc(log.At)).TotalMinutes} minutes old.", 1000);
             await db.SaveChangesAsync(ct);
             return log;
@@ -503,6 +538,7 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
         CookieActionKind.LoungeEmail => "Lounge e-mail",
         CookieActionKind.AwayNotice => "Away notice",
         CookieActionKind.BoardMessage => "Board message",
+        CookieActionKind.RoadStatus => "Roadboard status line",
         _ => "For a person",
     };
 
@@ -708,6 +744,36 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
                 }
                 return (null, kind == BoardMessageKind.Success ? $"board:{boardId}:success" : $"board:{boardId}");
             }
+            case CookieActionKind.RoadStatus:
+            {
+                // docs/roadboard-plan.md §8.3: Roadboard: Message for Cookie's group, the roadboard on, a kind and a text; never over a
+                // person's line. A success has a target of its own: it may follow the case's alert.
+                if (!rights.Has(Area.Roadboard, Level.Message))
+                {
+                    return ("Cookie's group needs Roadboard: Message for the status line.", null);
+                }
+                if (!await Roadboard.RoadboardCookie.OnAsync(services, ct))
+                {
+                    return ("The roadboard is switched off.", null);
+                }
+                if (BoardKindOf(a.BoardKind) is not { } roadKind)
+                {
+                    return ("A status line's kind is alert, warning, maintenance, information or success.", null);
+                }
+                if (string.IsNullOrWhiteSpace(a.Text) || a.Text.Trim().Length > Models.Db.RoadboardStatusEntity.MaxText)
+                {
+                    return ($"A status line is its text: 1 to {Models.Db.RoadboardStatusEntity.MaxText} characters.", null);
+                }
+                await using (var scope = services.CreateAsyncScope())
+                {
+                    var now = await scope.ServiceProvider.GetRequiredService<Roadboard.RoadboardStatusService>().CurrentAsync(ct);
+                    if (now.Text is not null && now.Source == RoadStatusSource.Person)
+                    {
+                        return ("A person's status line is up; Cookie doesn't replace it.", null);
+                    }
+                }
+                return (null, roadKind == BoardMessageKind.Success ? "road-status:success" : "road-status");
+            }
             case CookieActionKind.AccessNotice:
             {
                 // The recipients are the Access tab's contacts, never the model's (docs/cookie-access-plan.md §6.4).
@@ -801,6 +867,12 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
             };
             text.AppendLine(CultureInfo.InvariantCulture,
                 $"The board {privacy.Mask(board.Name)} ({boardId}) is a screen a room of people reads, {reach}; it {people}. A board message is for what that room should know now: it must name no person, customer, address or secret.");
+        }
+        if (p.Action.Action == CookieActionKind.RoadStatus)
+        {
+            // Who reads it (docs/roadboard-plan.md §8.4): everyone connected to the roadboard, on their phones.
+            text.AppendLine(
+                "The roadboard's status line is read by everyone connected to the roadboard, on their phones, anywhere: it must name no person, customer, address or secret, and be something colleagues on the road should know now.");
         }
         if (p.Mail is { } mail && await db.MailLogs.AsNoTracking().SingleOrDefaultAsync(m => m.Id == mail.MailId, ct) is { } log)
         {
@@ -905,6 +977,9 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
                     break;
                 case CookieActionKind.BoardMessage:
                     await BoardMessageAsync(db, log, p, c, subject, body, identity.Name, approvedBy, ct);
+                    break;
+                case CookieActionKind.RoadStatus:
+                    await RoadStatusAsync(db, log, p, c, body, approvedBy, ct);
                     break;
                 case CookieActionKind.AwayNotice:
                 {
@@ -1039,6 +1114,43 @@ public sealed class CookieExecutor(IDbContextFactory<PnmtdDbContext> dbs, Cookie
         }, new BoardMessageSender(BoardMessageSource.Cookie, null, cookieName, who, null, approvedBy, log.Id, c?.Id), ct);
         log.Outcome = "done";
         log.Detail = $"Shown on {string.Join(", ", sent.Boards.Select(b => b.Name))} for {BoardMessageService.Duration(seconds)}.";
+    }
+
+    /// <summary>
+    /// The roadboard's status line (docs/roadboard-plan.md §8.3): within the day's limit; for Cookie's hours (at most 24); never over a person's
+    /// line. Its decision, case and approver go with it.
+    /// </summary>
+    private async Task RoadStatusAsync(PnmtdDbContext db, CookieDecisionEntity log, CookieProposal p, CookieCaseEntity? c, string text, string? approvedBy,
+        CancellationToken ct)
+    {
+        var kind = BoardKindOf(p.Action.BoardKind)!.Value;
+        var limits = await settings.LimitsAsync(ct);
+        var today = Clock.ToUtc(Clock.LocalNow.Date);
+        if (await db.CookieDecisions.CountAsync(d => d.Kind == "road-status" && d.Outcome == "done" && d.At >= today, ct) >= limits.RoadStatusPerDay)
+        {
+            log.Outcome = "held-back";
+            log.Detail = $"Status lines: {limits.RoadStatusPerDay} a day.";
+            return;
+        }
+        if (log.Id == 0)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        var hours = Math.Clamp((await settings.GetAsync<ActionSettings>(ct)).RoadStatus.Hours, 1, 24);
+        await using var scope = services.CreateAsyncScope();
+        try
+        {
+            var line = await scope.ServiceProvider.GetRequiredService<Roadboard.RoadboardStatusService>().SetByCookieAsync(
+                text.Replace('\n', ' ').Replace('\r', ' ').Trim(), kind, TimeSpan.FromHours(hours),
+                new Roadboard.RoadStatusByCookie(log.Id, c?.Id, null, approvedBy, AuditWho.Cookie($"decision:{log.Id}")), ct);
+            log.Outcome = "done";
+            log.Detail = $"On the roadboard until {Clock.ToLocal(line.Until!.Value):HH:mm}.";
+        }
+        catch (ApiException e)
+        {
+            log.Outcome = "refused";
+            log.Detail = e.Message;
+        }
     }
 
     /// <summary>An <i>AI every time</i> rule's event (§12): the rule's OK or fail code on its sensor, and the mail processed.</summary>

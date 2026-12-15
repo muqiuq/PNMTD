@@ -61,6 +61,8 @@ export const levelOrder: Record<Area, readonly Level[]> = {
   // docs/git-repositories-plan.md §10: View browses every file and fetches; Manage changes repositories. Listed by the server only
   // while the git service is configured.
   Repositories: ['View', 'Manage'],
+  // docs/roadboard-plan.md §15.1: Use connects devices; Message sets the status line; Manage configures the roadboard and removes devices.
+  Roadboard: ['Use', 'Message', 'Manage'],
 }
 
 /** Admin → Cookie: its Redmine tab is Redmine: Manage's, every other tab Cookie: Manage's. */

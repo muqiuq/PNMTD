@@ -8,6 +8,8 @@ export default defineConfigWithVueTs(
     ignores: [
       'dist/**',
       'dist-board/**',
+      'dist-road/**',
+      'road/sw.template.js',
       'node_modules/**',
       'src/api/schema.d.ts',
       'test-results/**',
@@ -23,10 +25,11 @@ export default defineConfigWithVueTs(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
-  // The admin UI may draw a board (the preview), never import the board app (docs/boards-plan.md §4.3).
+  // The admin UI may draw a board (the preview), never import the board app (docs/boards-plan.md §4.3); the same for the roadboard
+  // (docs/roadboard-plan.md §4.3).
   {
     files: ['src/**/*.ts', 'src/**/*.vue'],
-    ignores: ['src/board-app/**'],
+    ignores: ['src/board-app/**', 'src/road-app/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -35,6 +38,10 @@ export default defineConfigWithVueTs(
             {
               group: ['@/board-app', '@/board-app/*'],
               message: 'The admin UI never imports the board app (docs/boards-plan.md §4.3).',
+            },
+            {
+              group: ['@/road-app', '@/road-app/*'],
+              message: 'The admin UI never imports the roadboard app (docs/roadboard-plan.md §4.3).',
             },
           ],
         },
@@ -50,6 +57,10 @@ export default defineConfigWithVueTs(
       'src/board-app/**/*.ts',
       'src/board-app/**/*.vue',
       'src/shared/**/*.ts',
+      'src/roadboard/**/*.ts',
+      'src/roadboard/**/*.vue',
+      'src/road-app/**/*.ts',
+      'src/road-app/**/*.vue',
     ],
     rules: {
       'no-restricted-imports': [

@@ -36,6 +36,9 @@ public sealed class LoungeTurn
     /// <summary>Whether <c>send_board_message</c> is offered (docs/board-messages-plan.md §8.6), and for whom.</summary>
     public bool MayBoard { get; set; }
 
+    /// <summary>set_road_status (docs/roadboard-plan.md §8.3): the person this voice answers holds Roadboard: Message and asked.</summary>
+    public bool MayRoad { get; set; }
+
     public string? Asker { get; set; }
 
     public bool OfferRemember { get; set; }
@@ -61,6 +64,7 @@ public sealed class LoungeTools(IDbContextFactory<PnmtdDbContext> dbs, CookieSet
     public const string OpenCase = "open_case";
     public const string SendEmail = "send_email";
     public const string SendBoardMessage = "send_board_message";
+    public const string SetRoadStatus = "set_road_status";
 
     /// <summary>The decision log's kind for a lounge e-mail (§8.2).</summary>
     public static readonly string EmailKind = ProposedAction.Name(CookieActionKind.LoungeEmail);
@@ -77,7 +81,7 @@ public sealed class LoungeTools(IDbContextFactory<PnmtdDbContext> dbs, CookieSet
     public static IReadOnlyList<ToolSpec> ReadTools(UserRights rights, IServiceProvider services) =>
         [.. CookieTools.For(rights, services).Where(t => !Denied.Contains(t.Name))];
 
-    public static bool Own(string name) => name is Remember or OpenCase or SendEmail or SendBoardMessage;
+    public static bool Own(string name) => name is Remember or OpenCase or SendEmail or SendBoardMessage or SetRoadStatus;
 
     public static JsonArray Definitions(LoungeTurn turn)
     {
@@ -116,6 +120,14 @@ public sealed class LoungeTools(IDbContextFactory<PnmtdDbContext> dbs, CookieSet
                     Choice("kind", "alert, warning, maintenance, information or success", ["alert", "warning", "maintenance", "information", "success"], required: true),
                     Text("title", "At most 100 characters", required: true), Text("text", "At most 1000 characters, optional", required: false)));
         }
+        if (turn.MayRoad)
+        {
+            Add(SetRoadStatus, "Set the roadboard's status line, the one line every colleague on the road reads on their phone, only when the person you " +
+                "answer asks for it: what they should know now, such as an outage, maintenance or the all-clear. Never names, customers or addresses. " +
+                "Code and a reviewer check it; a person may approve it first.",
+                Schema(Choice("kind", "alert, warning, maintenance, information or success", ["alert", "warning", "maintenance", "information", "success"], required: true),
+                    Text("text", "The line, at most 300 characters", required: true)));
+        }
         return tools;
     }
 
@@ -138,6 +150,7 @@ public sealed class LoungeTools(IDbContextFactory<PnmtdDbContext> dbs, CookieSet
                 OpenCase when turn.OfferCase => await OpenCaseAsync(args, turn, ct),
                 SendEmail when turn.MayEmail.Count > 0 => await EmailAsync(args, turn, ct),
                 SendBoardMessage when turn.MayBoard => await BoardMessageAsync(args, turn, ct),
+                SetRoadStatus when turn.MayRoad => await RoadStatusAsync(args, turn, ct),
                 _ => Error($"{name} isn't offered now."),
             };
         }
@@ -330,6 +343,30 @@ public sealed class LoungeTools(IDbContextFactory<PnmtdDbContext> dbs, CookieSet
             "proposed" => "A person decides first, in the decisions inbox.",
             "held-back" => $"Held back by a limit: {decision.Detail}",
             _ => $"Not shown ({decision.Outcome}): {decision.Detail}",
+        };
+        return JsonSerializer.Serialize(new { outcome = said }, ToolResults.Json);
+    }
+
+    /// <summary><c>set_road_status</c> (docs/roadboard-plan.md §8.3): through the executor, with the status line's level and checks.</summary>
+    private async Task<string> RoadStatusAsync(JsonElement args, LoungeTurn turn, CancellationToken ct)
+    {
+        var kind = TextOf(args, "kind", 1, 20);
+        var text = TextOf(args, "text", 1, 1200);
+        if (text.Length > 300)
+        {
+            return Error("The line has at most 300 characters.");
+        }
+        var decision = await services.GetRequiredService<CookieExecutor>().HandleLoungeRoadStatusAsync(
+            new LoungeRoadStatusRequest(turn.Voice, turn.Asker ?? "someone", kind, turn.Privacy.Unmask(text), [.. turn.Areas], turn.Privacy), ct);
+        turn.DecisionId = decision.Id;
+        turn.MayRoad = false;
+        turn.Steps.Add(("road-status", $"{decision.Title}: {decision.Outcome}", $"{text}\n\n{decision.Detail}"));
+        var said = decision.Outcome switch
+        {
+            "done" => decision.Detail ?? "Set.",
+            "proposed" => "A person decides first, in the decisions inbox.",
+            "held-back" => $"Held back by a limit: {decision.Detail}",
+            _ => $"Not set ({decision.Outcome}): {decision.Detail}",
         };
         return JsonSerializer.Serialize(new { outcome = said }, ToolResults.Json);
     }

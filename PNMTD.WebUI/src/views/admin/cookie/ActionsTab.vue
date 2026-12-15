@@ -29,6 +29,7 @@ const s = useSection('actions', {
     ...v,
     levels: normalizeLevels(v.levels),
     boardMessages: { boardIds: v.boardMessages?.boardIds ?? [], seconds: v.boardMessages?.seconds ?? 60 },
+    roadStatus: { hours: v.roadStatus?.hours ?? 4 },
   }),
 })
 const defaults = useCookieDefaults()
@@ -49,6 +50,9 @@ const unavailable = (key: ActionKey): string | null => {
     if (overview.data.value?.acting && !overview.data.value.acting.boardsRight)
       return "Cookie's group needs Boards: Message (the Rights tab)"
   }
+  // docs/roadboard-plan.md §8.3: Cookie's group needs Roadboard: Message.
+  if (key === 'roadStatus' && overview.data.value?.acting && !overview.data.value.acting.roadRight)
+    return "Cookie's group needs Roadboard: Message (the Rights tab)"
   return null
 }
 
@@ -103,6 +107,11 @@ const actions: { key: ActionKey; label: string; text: string }[] = [
     key: 'boardMessage',
     label: 'Board message',
     text: "A message box on the boards chosen below, for what a room should know now: an outage, maintenance as it starts, the all-clear. Never names, customers or addresses. Cookie's group needs Boards: Message; Seraph reviews it, outside working hours too, and a proposal waits at most 30 minutes.",
+  },
+  {
+    key: 'roadStatus',
+    label: 'Roadboard status line',
+    text: "The one line every colleague on the road reads on the roadboard: an outage, maintenance as it starts, the all-clear. Never names, customers or addresses, and never over a person's line. Cookie's group needs Roadboard: Message; Seraph reviews it, and a proposal waits at most 60 minutes.",
   },
   {
     key: 'awayNotice',
@@ -176,8 +185,10 @@ const limits: { key: Limit; label: string }[] = [
   { key: 'awayNoticesPerPersonDay', label: 'Away notices per person, a day' },
   { key: 'boardMessagesPerDay', label: 'Board messages, a day' },
   { key: 'boardMessagesPerBoardHour', label: 'Board messages on one board, an hour' },
+  { key: 'roadStatusPerDay', label: 'Roadboard status lines, a day' },
 ]
-const placed = (f: string) => f.startsWith('limits.') || f.startsWith('levels.') || f.startsWith('boardMessages.')
+const placed = (f: string) =>
+  f.startsWith('limits.') || f.startsWith('levels.') || f.startsWith('boardMessages.') || f.startsWith('roadStatus.')
 /**
  * A limit saved above its ceiling (docs/cookie-redmine-tab-plan.md §13): the ceilings are in the server's .env, and one lowered
  * there, or a rollback, can leave a saved value above it. The ceiling is what counts; the tab saves once the value is lowered.
@@ -293,6 +304,18 @@ const aboveCeiling = (key: Limit): number | null => {
             <small v-if="s.error('boardMessages.boardIds') || s.error('boardMessages.seconds')" class="field-error">{{
               s.error('boardMessages.boardIds') ?? s.error('boardMessages.seconds')
             }}</small>
+          </div>
+          <div class="pair-line" data-test="cookie-road-status">
+            <label for="actions-road-hours">Cookie's status lines on the roadboard end after (hours)</label>
+            <InputNumber
+              v-model="s.draft.value.roadStatus!.hours"
+              input-id="actions-road-hours"
+              :min="1"
+              :max="24"
+              show-buttons
+              size="small"
+              :invalid="!!s.error('roadStatus.hours')"
+            />
           </div>
           <div class="duty veto">
             <InputNumber

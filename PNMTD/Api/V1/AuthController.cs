@@ -420,6 +420,50 @@ public sealed class AccountController(UserAccounts accounts, TwoFactorService tw
             : "Enter your password to confirm it's you.");
     }
 
+    // --- the roadboard's devices (docs/roadboard-plan.md §12.2) ----------------------------------------------------------------------
+
+    /// <summary>One's own roadboard devices, the open link (without its code), the limit, and whether one can use the roadboard.</summary>
+    [HttpGet("roadboard")]
+    public async Task<RoadAccount> RoadboardAccount([FromServices] PNMTD.Roadboard.RoadboardDevices devices, CancellationToken ct) =>
+        await devices.AccountAsync(User.UserId() ?? throw ApiException.NotFound("User"), User.Rights(), null, ct);
+
+    /// <summary>
+    /// A one-time link to connect a device (§5.2), shown once. Within 10 minutes of the sign-in or the day's confirmation, or with the
+    /// password (or the code), as for a passkey: a link makes a credential that lasts for months. 409 too_many_devices.
+    /// </summary>
+    [HttpPost("roadboard/link")]
+    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [Audit(AuditEvents.RoadboardLinkCreated)]
+    public async Task<RoadLinkCreated> RoadboardLink(PasskeyStepUpRequest request, [FromServices] PNMTD.Roadboard.RoadboardDevices devices, CancellationToken ct)
+    {
+        var id = User.UserId() ?? throw ApiException.NotFound("User");
+        await StepUpAsync(id, request, ct);
+        return await devices.CreateLinkAsync(id, User.Rights(), null, ct);
+    }
+
+    [HttpDelete("roadboard/link")]
+    [Audit(AuditEvents.RoadboardLinkWithdrawn)]
+    public async Task<IActionResult> WithdrawRoadboardLink([FromServices] PNMTD.Roadboard.RoadboardDevices devices, CancellationToken ct)
+    {
+        await devices.WithdrawLinkAsync(User.UserId() ?? throw ApiException.NotFound("User"), ct);
+        return NoContent();
+    }
+
+    [HttpPut("roadboard/devices/{deviceId:guid}")]
+    [Audit(AuditEvents.RoadboardDeviceRenamed)]
+    public async Task<RoadDeviceItem> RenameRoadboardDevice(Guid deviceId, RoadRenameRequest request, [FromServices] PNMTD.Roadboard.RoadboardDevices devices,
+        CancellationToken ct) =>
+        await devices.RenameAsync(deviceId, User.UserId() ?? throw ApiException.NotFound("User"), request.Name, null, ct);
+
+    /// <summary>One's own device: at once; the app on it logs out and deletes its data at its next contact (§5.5).</summary>
+    [HttpDelete("roadboard/devices/{deviceId:guid}")]
+    [Audit(AuditEvents.RoadboardDeviceRemoved)]
+    public async Task<IActionResult> RemoveRoadboardDevice(Guid deviceId, [FromServices] PNMTD.Roadboard.RoadboardDevices devices, CancellationToken ct)
+    {
+        await devices.RemoveAsync(deviceId, User.UserId() ?? throw ApiException.NotFound("User"), PNMTD.Roadboard.RoadRemoval.ByOwner, ct);
+        return NoContent();
+    }
+
     /// <summary>One's own groups and effective rights (docs/audit-redmine-zabbix-plan.md §5.5).</summary>
     [HttpGet("access")]
     public async Task<AccessItem> Access([FromServices] GroupService groups, CancellationToken ct) => await groups.AccessAsync(User.UserId()!.Value, ct);

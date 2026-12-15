@@ -262,6 +262,15 @@ namespace PNMTD.Data
 
         public DbSet<BoardMessageEntity> BoardMessages { get; set; }
 
+        // The roadboard (docs/roadboard-plan.md §13): PNMT on the phone, at /pnmt-road/.
+        public DbSet<RoadboardConfigEntity> RoadboardConfig { get; set; }
+
+        public DbSet<RoadboardDeviceEntity> RoadboardDevices { get; set; }
+
+        public DbSet<RoadboardLinkEntity> RoadboardLinks { get; set; }
+
+        public DbSet<RoadboardStatusEntity> RoadboardStatus { get; set; }
+
         // Cookie (docs/cookie-plan.md §19.2): its settings' versions, its state, the case book, the duties and the outbox.
         public DbSet<AvailabilityTypeEntity> AvailabilityTypes { get; set; }
         public DbSet<AvailabilityEntryEntity> AvailabilityEntries { get; set; }
@@ -917,6 +926,25 @@ namespace PNMTD.Data
                 e.Property(m => m.Source).HasConversion<string>().HasMaxLength(20);
                 e.HasIndex(m => m.EndsAt);
                 e.HasIndex(m => m.SentAt);
+            });
+            // docs/roadboard-plan.md §13.1: devices by their cookie's hash, links by their code's; both go with their person.
+            modelBuilder.Entity<RoadboardDeviceEntity>(e =>
+            {
+                e.HasIndex(d => d.SecretHash).IsUnique();
+                e.HasIndex(d => d.UserId);
+                e.Property(d => d.LockKind).HasConversion<string>().HasMaxLength(20);
+                e.HasOne<UserEntity>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<RoadboardLinkEntity>(e =>
+            {
+                e.HasIndex(l => l.CodeHash).IsUnique();
+                e.HasIndex(l => l.UserId);
+                e.HasOne<UserEntity>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<RoadboardStatusEntity>(e =>
+            {
+                e.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
+                e.Property(s => s.Source).HasConversion<string>().HasMaxLength(20);
             });
             modelBuilder.Entity<ZabbixProblemHistoryEntity>(e =>
             {

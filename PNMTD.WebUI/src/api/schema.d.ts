@@ -68,6 +68,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pnmt-road/api/link/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RoadLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadConnect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RoadView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RoadLock"];
+        put: operations["RoadSetLock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadUnlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/lock/biometrics/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadBiometricOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/lock/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadLockNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/lock/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadLockOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RoadPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/plan/cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RoadPlanCells"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/plan/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadPlanAddNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/plan/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RoadPlanChangeNote"];
+        post?: never;
+        delete: operations["RoadPlanDeleteNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RoadDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RoadRenameDevice"];
+        post?: never;
+        delete: operations["RoadRemoveDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RoadMessages"];
+        put?: never;
+        post: operations["RoadSendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/messages/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadWithdrawMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnmt-road/api/devices/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RoadDeviceLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cookie/access/cases/{id}": {
         parameters: {
             query?: never;
@@ -4294,6 +4566,167 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/roadboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadAccount"];
+                        "text/json": components["schemas"]["RoadAccount"];
+                        "text/plain": components["schemas"]["RoadAccount"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/roadboard/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyStepUpRequest"];
+                    "text/json": components["schemas"]["PasskeyStepUpRequest"];
+                    "application/*+json": components["schemas"]["PasskeyStepUpRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadLinkCreated"];
+                        "text/json": components["schemas"]["RoadLinkCreated"];
+                        "text/plain": components["schemas"]["RoadLinkCreated"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/roadboard/devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deviceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoadRenameRequest"];
+                    "text/json": components["schemas"]["RoadRenameRequest"];
+                    "application/*+json": components["schemas"]["RoadRenameRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadDeviceItem"];
+                        "text/json": components["schemas"]["RoadDeviceItem"];
+                        "text/plain": components["schemas"]["RoadDeviceItem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deviceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -26779,6 +27212,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/roadboard/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadConfigDetail"];
+                        "text/json": components["schemas"]["RoadConfigDetail"];
+                        "text/plain": components["schemas"]["RoadConfigDetail"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoadConfigRequest"];
+                    "text/json": components["schemas"]["RoadConfigRequest"];
+                    "application/*+json": components["schemas"]["RoadConfigRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadConfigDetail"];
+                        "text/json": components["schemas"]["RoadConfigDetail"];
+                        "text/plain": components["schemas"]["RoadConfigDetail"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roadboard/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoadPreviewRequest"];
+                    "text/json": components["schemas"]["RoadPreviewRequest"];
+                    "application/*+json": components["schemas"]["RoadPreviewRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadElementData"][];
+                        "text/json": components["schemas"]["RoadElementData"][];
+                        "text/plain": components["schemas"]["RoadElementData"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roadboard/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadDeviceAdminItem"][];
+                        "text/json": components["schemas"]["RoadDeviceAdminItem"][];
+                        "text/plain": components["schemas"]["RoadDeviceAdminItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roadboard/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roadboard/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadStatusDetail"];
+                        "text/json": components["schemas"]["RoadStatusDetail"];
+                        "text/plain": components["schemas"]["RoadStatusDetail"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoadStatusRequest"];
+                    "text/json": components["schemas"]["RoadStatusRequest"];
+                    "application/*+json": components["schemas"]["RoadStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadStatusItem"];
+                        "text/json": components["schemas"]["RoadStatusItem"];
+                        "text/plain": components["schemas"]["RoadStatusItem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rollouts": {
         parameters: {
             query?: never;
@@ -31498,6 +32191,7 @@ export interface components {
             accessNotice?: components["schemas"]["ActionRule"];
             awayNotice?: components["schemas"]["ActionRule"];
             boardMessage?: components["schemas"]["ActionRule"];
+            roadStatus?: components["schemas"]["ActionRule"];
         };
         ActionRule: {
             level: components["schemas"]["ActionLevel"];
@@ -31512,6 +32206,7 @@ export interface components {
             limits?: components["schemas"]["OutputLimits"];
             levels?: components["schemas"]["ActionLevels"];
             boardMessages?: components["schemas"]["BoardMessageSettings"];
+            roadStatus?: components["schemas"]["RoadStatusSettings"];
             cookieWritesDuties?: boolean;
             bigBrother?: boolean;
             /** Format: double */
@@ -32538,13 +33233,13 @@ export interface components {
             removalsHash: string;
         };
         /** @enum {unknown} */
-        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic" | "Repositories";
+        Area: "Monitoring" | "Commands" | "Mail" | "Decisions" | "Locations" | "KnowledgeBase" | "Redmine" | "Zabbix" | "UdpNodes" | "Mikrotik" | "Servers" | "SshKeys" | "Diagnostics" | "Ai" | "System" | "AuditLog" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "NetworkMap" | "Lounge" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic" | "Repositories" | "Roadboard";
         /** @enum {unknown} */
         AssignMode: "Add" | "Remove";
         /** @enum {unknown} */
         AuditActor: "User" | "Cli" | "Agent" | "System" | "Cookie" | "Mcp" | "Connector";
         /** @enum {unknown} */
-        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic" | "Repositories";
+        AuditCategory: "Auth" | "Users" | "Hosts" | "Sensors" | "Notifications" | "Locations" | "Knowledge" | "Files" | "Udp" | "Mikrotik" | "WireGuard" | "Agents" | "SshKeys" | "Diagnostics" | "Dns" | "Mail" | "Ai" | "Decisions" | "System" | "Redmine" | "Zabbix" | "Cookie" | "Availability" | "Mcp" | "Certificates" | "Connectors" | "Network" | "Responsibilities" | "Boards" | "Licenses" | "Checklists" | "Logic" | "Repositories" | "Roadboard";
         AuditChange: {
             object: null | string;
             field: string;
@@ -35377,6 +36072,8 @@ export interface components {
             integrations: components["schemas"]["CookieIntegrationsItem"];
             /** @default false */
             boardsRight: boolean;
+            /** @default false */
+            roadRight: boolean;
         };
         CookieAdminOverview: {
             status: components["schemas"]["CookieStatusItem"];
@@ -41695,6 +42392,11 @@ export interface components {
              * @default 2
              */
             boardMessagesPerBoardHour: number;
+            /**
+             * Format: int32
+             * @default 10
+             */
+            roadStatusPerDay: number;
         };
         /** @enum {unknown} */
         OverallState: "AllFine" | "Info" | "Warning" | "Alert";
@@ -43622,6 +44324,413 @@ export interface components {
         RightsLevelItem: {
             level: components["schemas"]["Level"];
             allows: string;
+        };
+        RoadAccount: {
+            available: boolean;
+            reason: null | string;
+            /** Format: int32 */
+            maxDevices: number;
+            devices: components["schemas"]["RoadDeviceItem"][];
+            openLink: null | components["schemas"]["RoadLinkInfo"];
+        };
+        RoadBoardMessages: {
+            enabled: boolean;
+            boardIds: string[];
+            kinds: components["schemas"]["BoardMessageKind"][];
+            /** Format: int32 */
+            maxMinutes: number;
+        };
+        RoadBoardOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        RoadBoardTarget: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            usable: boolean;
+        };
+        RoadCatalogEntry: {
+            type: components["schemas"]["RoadElementType"];
+            label: string;
+            description: string;
+            available: boolean;
+            reason: null | string;
+        };
+        RoadCell: {
+            /** Format: uuid */
+            userId: string;
+            /** Format: uuid */
+            typeId: string;
+        };
+        RoadCellChange: {
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            typeId: null | string;
+        };
+        RoadCellsRequest: {
+            cells: components["schemas"]["RoadCellChange"][];
+        };
+        RoadCoffee: {
+            cookie: null | string;
+            seraph: null | string;
+            state: string;
+            reason: null | string;
+        };
+        RoadConfig: {
+            /** Format: int32 */
+            schemaVersion: number;
+            enabled: boolean;
+            /** Format: int32 */
+            refreshSeconds: number;
+            /** Format: int32 */
+            linkMinutes: number;
+            /** Format: int32 */
+            unusedDays: number;
+            /** Format: int32 */
+            offlineDays: number;
+            devicesConnectDevices: boolean;
+            lock: components["schemas"]["RoadLockMode"];
+            people: components["schemas"]["BoardPeople"];
+            elements: components["schemas"]["RoadElement"][];
+            plan: components["schemas"]["RoadPlanSettings"];
+            boardMessages?: null | components["schemas"]["RoadBoardMessages"];
+        };
+        RoadConfigDetail: {
+            config: components["schemas"]["RoadConfig"];
+            /** Format: int32 */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: null | string;
+            updatedByName: null | string;
+            operatorEnabled: boolean;
+            /** Format: int32 */
+            maxDevices: number;
+            url: string;
+            catalog: components["schemas"]["RoadCatalogEntry"][];
+            boards: components["schemas"]["RoadBoardTarget"][];
+            /** Format: int32 */
+            messageMaxMinutes: number;
+        };
+        RoadConfigRequest: {
+            config: components["schemas"]["RoadConfig"];
+            /** Format: int32 */
+            revision?: number;
+        };
+        RoadConnected: {
+            /** Format: uuid */
+            deviceId: string;
+            name: string;
+            person: string;
+        };
+        RoadConnectRequest: {
+            code: string;
+            name: null | string;
+        };
+        RoadCount: {
+            /** Format: int32 */
+            sensors: number;
+            /** Format: int32 */
+            hosts: number;
+            by?: components["schemas"]["RoadCountBy"];
+        };
+        /**
+         * @default Sensors
+         * @enum {unknown}
+         */
+        RoadCountBy: "Sensors" | "Hosts";
+        RoadDay: {
+            /** Format: date */
+            date: string;
+            weekday: string;
+            closed: boolean;
+            holiday: null | string;
+            hours: string;
+            /** Format: uuid */
+            responsibleId: null | string;
+            /** Format: uuid */
+            fallbackId: null | string;
+            comment: null | string;
+            cells: components["schemas"]["RoadCell"][];
+            missing: boolean;
+            notes: components["schemas"]["RoadNote"][];
+        };
+        RoadDeviceAdminItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            person: string;
+            name: string;
+            /** Format: date-time */
+            connectedAt: string;
+            connectedBy: null | string;
+            /** Format: date-time */
+            lastSeenAt: null | string;
+            lastSeenAddress: null | string;
+            lastSeenAgent: null | string;
+            lock: components["schemas"]["RoadLockKind"];
+        };
+        RoadDeviceInfo: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        RoadDeviceItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            connectedAt: string;
+            /** Format: date-time */
+            lastSeenAt: null | string;
+            lastSeenAddress: null | string;
+            lastSeenAgent: null | string;
+            lock: components["schemas"]["RoadLockKind"];
+            thisDevice: boolean;
+        };
+        RoadElement: {
+            id: string;
+            type: components["schemas"]["RoadElementType"];
+            enabled: boolean;
+            title: null | string;
+            settings: components["schemas"]["RoadElementSettings"];
+        };
+        RoadElementData: {
+            id: string;
+            type: components["schemas"]["RoadElementType"];
+            title: string;
+            state: components["schemas"]["BoardDataState"];
+            message?: null | string;
+            /** Format: date-time */
+            asOf?: null | string;
+            count?: null | components["schemas"]["RoadCount"];
+            zabbix?: null | components["schemas"]["BoardZabbix"];
+            tiles?: null | components["schemas"]["RoadTile"][];
+            onDuty?: null | components["schemas"]["BoardOnDuty"];
+            uplink?: null | components["schemas"]["BoardUplink"];
+            status?: null | components["schemas"]["RoadStatusItem"];
+            hosts?: null | components["schemas"]["RoadProblemHost"][];
+            coffee?: null | components["schemas"]["RoadCoffee"];
+            markdown?: null | string;
+        };
+        RoadElementSettings: {
+            importance?: null | components["schemas"]["Importance"];
+            countBy?: components["schemas"]["RoadCountBy"];
+            severity?: null | components["schemas"]["ZabbixSeverity"];
+            groups?: null | string[];
+            /** @default false */
+            suppressed: boolean;
+            /** Format: int32 */
+            projectId?: null | number;
+            redmineTiles?: null | components["schemas"]["BoardRedmineTile"][];
+            /** @default true */
+            warnings: boolean;
+            /** @default false */
+            messages: boolean;
+            /** Format: int32 */
+            rows?: null | number;
+            text?: null | string;
+        };
+        /** @enum {unknown} */
+        RoadElementType: "StatusLine" | "Errors" | "Warnings" | "Zabbix" | "Redmine" | "OnDuty" | "Uplink" | "Problems" | "Cookie" | "Text";
+        RoadLinkCreated: {
+            url: string;
+            /** Format: date-time */
+            validUntil: string;
+        };
+        RoadLinkInfo: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        RoadLinkPreview: {
+            person: string;
+            /** Format: date-time */
+            validUntil: string;
+        };
+        RoadLockInfo: {
+            kind: components["schemas"]["RoadLockKind"];
+            required: boolean;
+            /** Format: int32 */
+            lockAfterMinutes: number;
+            challenge: null | string;
+            /** Format: date-time */
+            challengeUntil: null | string;
+            credentialId: null | string;
+            rpId: null | string;
+            biometricsAvailable: boolean;
+        };
+        /** @enum {unknown} */
+        RoadLockKind: "Off" | "Pin" | "PinAndBiometrics";
+        /** @enum {unknown} */
+        RoadLockMode: "Optional" | "Required";
+        RoadLockOffRequest: {
+            currentPin: null | string;
+        };
+        RoadLockRequest: {
+            kind: components["schemas"]["RoadLockKind"];
+            pin: null | string;
+            currentPin: null | string;
+            /** Format: int32 */
+            lockAfterMinutes: number;
+            credential: null | components["schemas"]["PasskeyCredential"];
+        };
+        RoadMessageRequest: {
+            boardIds: string[];
+            kind: components["schemas"]["BoardMessageKind"];
+            title: string;
+            text: null | string;
+            /** Format: int32 */
+            minutes: number;
+        };
+        RoadMessaging: {
+            boards: components["schemas"]["RoadBoardOption"][];
+            kinds: components["schemas"]["BoardMessageKind"][];
+            /** Format: int32 */
+            maxMinutes: number;
+        };
+        RoadNote: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            author: string;
+            text: string;
+            /** Format: date-time */
+            changedAt: string;
+            mine: boolean;
+        };
+        RoadPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code: string;
+            color: null | string;
+            me: boolean;
+        };
+        RoadPlan: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            today: string;
+            people: components["schemas"]["RoadPerson"][];
+            types: components["schemas"]["RoadType"][];
+            days: components["schemas"]["RoadDay"][];
+            inPlan: boolean;
+            canEdit: boolean;
+            responsibleLabel: string;
+            timeZone: string;
+            /** Format: date */
+            editFrom: string;
+        };
+        RoadPlanSettings: {
+            enabled: boolean;
+            edit: boolean;
+            /** Format: int32 */
+            daysBack: number;
+            /** Format: int32 */
+            daysAhead: number;
+            /**
+             * Format: int32
+             * @default 14
+             */
+            pastDays: number;
+        };
+        RoadPreviewRequest: {
+            config: components["schemas"]["RoadConfig"];
+        };
+        RoadProblemHost: {
+            name: string;
+            sensors: components["schemas"]["RoadProblemSensor"][];
+        };
+        RoadProblemSensor: {
+            name: string;
+            state: string;
+            /** Format: date-time */
+            since: null | string;
+            message: null | string;
+        };
+        RoadRenameRequest: {
+            name: string;
+        };
+        RoadStatusChange: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            summary: string;
+        };
+        RoadStatusDetail: {
+            current: components["schemas"]["RoadStatusItem"];
+            history: components["schemas"]["RoadStatusChange"][];
+        };
+        RoadStatusItem: {
+            text: null | string;
+            kind: components["schemas"]["BoardMessageKind"];
+            /** Format: date-time */
+            until: null | string;
+            source: components["schemas"]["RoadStatusSource"];
+            /** Format: date-time */
+            setAt: null | string;
+            setByName: null | string;
+        };
+        RoadStatusRequest: {
+            text: string;
+            kind: components["schemas"]["BoardMessageKind"];
+            /** Format: date-time */
+            until: null | string;
+        };
+        RoadStatusSettings: {
+            /** Format: int32 */
+            hours?: number;
+        };
+        /** @enum {unknown} */
+        RoadStatusSource: "Person" | "Cookie";
+        RoadTile: {
+            tile: components["schemas"]["BoardRedmineTile"];
+            label: string;
+            /** Format: int32 */
+            value: number;
+            tone: null | string;
+            /** Format: int32 */
+            yesterday: null | number;
+        };
+        RoadType: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code: string;
+            color: string;
+            dayOff: boolean;
+        };
+        RoadUnlockRequest: {
+            pin: null | string;
+            assertion: null | components["schemas"]["PasskeyCredential"];
+        };
+        RoadView: {
+            title: string;
+            person: string;
+            personCode: string;
+            device: components["schemas"]["RoadDeviceInfo"];
+            elements: components["schemas"]["RoadElementData"][];
+            planTab: boolean;
+            planEdit: boolean;
+            /** Format: int32 */
+            refreshSeconds: number;
+            /** Format: int32 */
+            offlineDays: number;
+            devicesConnectDevices: boolean;
+            /** Format: date-time */
+            generatedAt: string;
+            timeZone: string;
+            appVersion: string;
+            lock: components["schemas"]["RoadLockInfo"];
+            messaging?: null | components["schemas"]["RoadMessaging"];
         };
         RolloutCounts: {
             /** Format: int32 */
@@ -46431,6 +47540,541 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RoadLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadLinkPreview"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RoadConnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadConnected"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RoadView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Locked */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RoadLock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadLockInfo"];
+                };
+            };
+        };
+    };
+    RoadSetLock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadLockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadLockInfo"];
+                };
+            };
+        };
+    };
+    RoadUnlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadUnlockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadLockInfo"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RoadBiometricOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyCreationOptions"];
+                };
+            };
+        };
+    };
+    RoadLockNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RoadLockOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadLockOffRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadLockInfo"];
+                };
+            };
+        };
+    };
+    RoadPlan: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadPlan"];
+                };
+            };
+        };
+    };
+    RoadPlanCells: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadCellsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+        };
+    };
+    RoadPlanAddNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityNoteItem"];
+                };
+            };
+        };
+    };
+    RoadPlanChangeNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityNoteChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityNoteItem"];
+                };
+            };
+        };
+    };
+    RoadPlanDeleteNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RoadDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadDeviceItem"][];
+                };
+            };
+        };
+    };
+    RoadRenameDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadRenameRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadDeviceItem"];
+                };
+            };
+        };
+    };
+    RoadRemoveDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RoadMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardMessageItem"][];
+                };
+            };
+        };
+    };
+    RoadSendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardMessageItem"];
+                };
+            };
+        };
+    };
+    RoadWithdrawMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RoadDeviceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadLinkCreated"];
                 };
             };
         };

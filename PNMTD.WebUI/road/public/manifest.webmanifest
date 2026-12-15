@@ -1,0 +1,17 @@
+{
+  "id": "/pnmt-road/",
+  "name": "PNMT Roadboard",
+  "short_name": "Roadboard",
+  "description": "PNMT on the road: the numbers, the status line and the availability plan.",
+  "start_url": "/pnmt-road/?app=1",
+  "scope": "/pnmt-road/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#3b59a5",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/pnmt-road/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pnmt-road/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pnmt-road/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
