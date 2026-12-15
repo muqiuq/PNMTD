@@ -109,4 +109,9 @@ const showAudit = computed(() => has(auditText))
   white-space: nowrap;
   width: 12rem;
 }
+
+/* A setting's name (Roadboard__MaxDevices) is one long word: on a phone it breaks instead of widening the page. */
+.docs-table td {
+  overflow-wrap: anywhere;
+}
 </style>

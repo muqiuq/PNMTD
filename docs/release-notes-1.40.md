@@ -39,9 +39,24 @@
   cell takes its type's colour from edge to edge.
 - **`/pnmt-road/` shows nothing to a first visitor** (a plain 404): only a link, a connected device or the installed app gets the page.
 
+## 1.40.1
+
+- **Dependency updates for twelve Dependabot alerts,** all in the web UI's packages. No change to the app's behaviour.
+  - **DOMPurify:** Monaco's editor listed its own DOMPurify 3.4.15 as a dependency (seven alerts, one high). The editor never
+    loads that package; it ships a copy of its own, which it calls without `SAFE_FOR_TEMPLATES`, `IN_PLACE` or the XHTML parser
+    mode that the advisories need. The package now resolves to the app's DOMPurify 3.5.0. The app's own Markdown sanitising
+    already used 3.5.0.
+  - **KaTeX:** the Markdown math parser asked for KaTeX 0.16, which a low-severity advisory covers (prototype pollution
+    bypassing `trust`). It now shares the Markdown editor's (Milkdown's) KaTeX 0.19.1.
+  - **glob and minimatch,** in the build and test tools only: ESLint 10.16.0 and typescript-eslint 8.75.0 (both move to
+    minimatch 11), glob 14 for js-beautify (used by Vue's test utils), minimatch 11 for editorconfig.
+- **The documentation fits a phone again:** the Roadboard right's `Roadboard__MaxDevices` made the *Groups and rights*
+  table wider than the screen. Long words in it now break.
+- **Updating from 1.40.0** requires only `./update.sh --tag v1.40.1` in the `deploy/` folder.
+
 ## Updating from 1.39
 
-In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.40.0`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.40.1`. It takes a backup first.
 
 - **One migration:** four new tables, `roadboard_config`, `roadboard_devices`, `roadboard_links` and `roadboard_status`.
 - **The roadboard is off after the update,** and no group has the new rights area *Roadboard* (*Use*, *Message*, *Manage*). Switch it
