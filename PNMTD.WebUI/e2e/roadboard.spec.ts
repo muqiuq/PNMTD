@@ -193,6 +193,10 @@ test('a phone connects by the tap, never hangs, locks with a PIN, and logs out w
   // The type fills its whole cell, as in the admin's plan.
   await expect(team.locator('td.c-own.typed').first()).toHaveAttribute('style', /background/)
   await phone.locator('#road-today').scrollIntoViewIfNeeded()
+  // The table scrolls inside the screen: scrolled down to today, the header row still names the columns.
+  await expect(team.locator('thead th.c-own')).toBeInViewport()
+  for (const th of await team.locator('thead th').all()) await expect(th).toHaveCSS('position', 'sticky')
+  await expect(phone.getByRole('tab', { name: /Plan/ })).toBeInViewport()
   await shot(phone, 'roadboard-phone-team')
   // Team without the others (§9.1): one's own column only.
   const withTeam = (await api(page, 'GET', '/api/v1/roadboard/config')) as Config

@@ -548,6 +548,9 @@ A plan is a grid of people × days; a phone is narrow. **Two views,** a segmente
     fallback who doesn't work, a count below its minimum;
   - **`plan.team` off** leaves one's own column and the day's columns. The server, not the page, holds back everyone else's cells
     (§9.1).
+  - **Since 1.40.3 the plan fills the screen** and the table scrolls inside its box, both ways. The header row stays on top, and
+    the day, the date and one's own column stay on the left, in *Mine* and in *Team*. The page itself no longer scrolls, so a
+    header that is sticky inside a sideways-scrolling box no longer scrolls away with the page.
 - **The range:** `daysBack` before today to `daysAhead` after (7 and 60), with *Earlier* and *Later* at the ends, at most 62 days a request. **Today** is marked, and *Today ↓* scrolls to it.
 - **Holidays and closed days** as the admin UI shows them; the day's hours in the day sheet.
 - **People's names** follow `look.people` (names or initials); codes are always shown.

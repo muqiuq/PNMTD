@@ -64,9 +64,16 @@
   on by default. Off, *Team* shows only your own column, and PNMT doesn't send the others' days to the phone.
 - **Updating from 1.40.1** requires only `./update.sh --tag v1.40.2` in the `deploy/` folder.
 
+## 1.40.3
+
+- **The roadboard's plan keeps its header row in view:** the plan fills the screen and its table scrolls inside, so the
+  column headers (who is which column), the day, the date and your own column stay in place however far you scroll, in *Team*
+  and in *Mine*. The buttons above and below the table stay where they are.
+- **Updating from 1.40.2** requires only `./update.sh --tag v1.40.3` in the `deploy/` folder.
+
 ## Updating from 1.39
 
-In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.40.2`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.40.3`. It takes a backup first.
 
 - **One migration:** four new tables, `roadboard_config`, `roadboard_devices`, `roadboard_links` and `roadboard_status`.
 - **The roadboard is off after the update,** and no group has the new rights area *Roadboard* (*Use*, *Message*, *Manage*). Switch it

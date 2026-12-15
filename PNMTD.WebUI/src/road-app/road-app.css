@@ -369,6 +369,37 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
 }
+/*
+ * The plan fills the screen (RoadApp's .fit): the table scrolls inside its box, both ways, so the header row stays on top and the
+ * day, the date and one's own column on the left, as in the admin's plan. The page itself doesn't scroll; the buttons above and
+ * below the table stay where they are.
+ */
+.road-app.fit {
+  box-sizing: border-box;
+  height: 100dvh;
+  min-height: 0;
+}
+.road-app.fit .road-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.road-app.fit .road-plan {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.road-app.fit .road-plan > * {
+  flex: none;
+}
+.road-app.fit .road-plan > .road-grid-wrap {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 /* The plan (§9.2): one table for Mine and Team, as the admin's plan draws it. */
 .road-grid-wrap {
   overflow-x: auto;
@@ -483,8 +514,11 @@ body {
   font-size: 0.857rem;
 }
 .road-grid.team .c-count {
-  position: relative;
   width: 4.75rem;
+}
+/* The bar's frame; only the body's cells: the header's stay sticky. */
+.road-grid.team td.c-count {
+  position: relative;
 }
 /* The date's cell: the date, then the hours (or the holiday), and today's badge. */
 .road-grid .c-date .road-day-button {

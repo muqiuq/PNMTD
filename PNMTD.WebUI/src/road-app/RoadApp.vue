@@ -76,7 +76,20 @@ const lockedView = computed(() => road.locked && road.phase === 'app' && !road.l
 </script>
 
 <template>
-  <div class="road road-app" :class="{ 'with-tabs': !lockedView && view?.planTab }" :style="designStyle">
+  <div
+    class="road road-app"
+    :class="{
+      'with-tabs': !lockedView && view?.planTab,
+      // The plan fills the screen and its table scrolls inside, so its header row stays in view (§9.2).
+      fit:
+        (road.phase === 'app' || road.phase === 'start') &&
+        !lockedView &&
+        road.page === 'plan' &&
+        view?.planTab &&
+        !road.lockRequired,
+    }"
+    :style="designStyle"
+  >
     <ConnectPage v-if="road.phase === 'connect'" />
     <UnconnectedPage v-else-if="road.phase === 'unconnected'" />
     <div v-else-if="road.phase === 'message' && road.message" class="road-center">

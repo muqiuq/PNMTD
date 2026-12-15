@@ -217,7 +217,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
+  <div class="road-plan">
     <div class="road-line">
       <div v-if="plan?.inPlan" class="road-seg" role="group" aria-label="View">
         <button :aria-pressed="view === 'mine'" @click="setTab('mine')">Mine</button>
