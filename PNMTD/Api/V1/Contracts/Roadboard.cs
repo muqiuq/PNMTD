@@ -79,10 +79,10 @@ public sealed record RoadElementSettings(
     string? Text = null);
 
 /// <summary>
-/// Page 2 (§9.1): on or off, editing one's own column and notes on or off, the days shown around today, and how many days back one's own
-/// column may be changed (the near past, §9.3).
+/// Page 2 (§9.1): on or off, editing one's own column and notes on or off, the days shown around today, how many days back one's own
+/// column may be changed (the near past, §9.3), and whether <i>Team</i> shows everyone's column or one's own only (§9.2).
 /// </summary>
-public sealed record RoadPlanSettings(bool Enabled, bool Edit, int DaysBack, int DaysAhead, int PastDays = 14);
+public sealed record RoadPlanSettings(bool Enabled, bool Edit, int DaysBack, int DaysAhead, int PastDays = 14, bool Team = true);
 
 // --- the admin's API (§14.1) -------------------------------------------------------------------------------------------------------
 
@@ -241,13 +241,24 @@ public sealed record RoadCell(Guid UserId, Guid TypeId);
 
 public sealed record RoadNote(Guid Id, Guid UserId, string Author, string Text, DateTime ChangedAt, bool Mine);
 
-/// <summary>A day (§9.4): hours or closed, the holiday, the responsible and the fallback, the comment, the cells, the notes.</summary>
-public sealed record RoadDay(DateOnly Date, string Weekday, bool Closed, string? Holiday, string Hours, Guid? ResponsibleId, Guid? FallbackId,
-    string? Comment, IReadOnlyList<RoadCell> Cells, bool Missing, IReadOnlyList<RoadNote> Notes);
+/// <summary>A count column of the plan (§9.2): its name and minimum, as the admin's plan shows it.</summary>
+public sealed record RoadPlanColumn(Guid Id, string Name, int? Minimum);
 
-/// <summary><c>GET /pnmt-road/api/plan</c>: the plan for a phone, shaped from the availability plan (§9.4).</summary>
+/// <summary>
+/// A day (§9.4): hours or closed, the holiday, the responsible and the fallback (and whether each works that day), the comment, the cells
+/// (one's own only when <see cref="RoadPlan.Team"/> is off), the notes, the counts in the order of <see cref="RoadPlan.Columns"/>.
+/// </summary>
+public sealed record RoadDay(DateOnly Date, string Weekday, bool Closed, string? Holiday, string Hours, Guid? ResponsibleId, Guid? FallbackId,
+    string? Comment, IReadOnlyList<RoadCell> Cells, bool Missing, IReadOnlyList<RoadNote> Notes, bool? ResponsibleWorks, bool? FallbackWorks,
+    IReadOnlyList<int> Counts);
+
+/// <summary>
+/// <c>GET /pnmt-road/api/plan</c>: the plan for a phone, shaped from the availability plan (§9.4). <see cref="Team"/>: everyone's cells, or
+/// one's own only.
+/// </summary>
 public sealed record RoadPlan(DateOnly From, DateOnly To, DateOnly Today, IReadOnlyList<RoadPerson> People, IReadOnlyList<RoadType> Types,
-    IReadOnlyList<RoadDay> Days, bool InPlan, bool CanEdit, string ResponsibleLabel, string TimeZone, DateOnly EditFrom);
+    IReadOnlyList<RoadDay> Days, bool InPlan, bool CanEdit, string ResponsibleLabel, string TimeZone, DateOnly EditFrom, bool Team,
+    IReadOnlyList<RoadPlanColumn> Columns);
 
 public sealed record RoadCellChange(DateOnly Date, Guid? TypeId);
 

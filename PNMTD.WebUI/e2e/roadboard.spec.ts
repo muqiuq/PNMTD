@@ -108,6 +108,9 @@ test('a phone connects by the tap, never hangs, locks with a PIN, and logs out w
   await expect(page.locator('[data-test="road-msg-boards"]')).toContainText('E2E road board')
   await page.getByRole('region', { name: 'Board messages from the roadboard' }).scrollIntoViewIfNeeded()
   await shot(page, 'roadboard-admin-messages')
+  await page.getByRole('link', { name: 'Plan page', exact: true }).click()
+  await expect(page.getByLabel('Team shows everyone in the plan')).toBeChecked()
+  await shot(page, 'roadboard-admin-plan')
 
   // Account → Security: a one-time link with its QR code.
   await page.goto('/pnmt-admin/account/security')
@@ -181,13 +184,26 @@ test('a phone connects by the tap, never hangs, locks with a PIN, and logs out w
   await expect(phone.getByRole('dialog').getByText('E2E note')).toBeVisible()
   await shot(phone, 'roadboard-phone-day')
   await phone.getByRole('button', { name: 'Close', exact: true }).click()
-  // The Team grid marks the day with a note.
+  // Team is the admin's plan table (§9.2): one's own column first, then the responsible, the fallback, the comment, the notes.
   await phone.getByRole('button', { name: 'Team', exact: true }).click()
-  await expect(phone.locator('.road-grid .road-has-notes').first()).toBeVisible()
+  const team = phone.locator('.road-grid.team')
+  await expect(team.locator('thead th.c-own')).toHaveText('EEA')
+  await expect(team.locator('thead th').filter({ hasText: 'Fallback' })).toBeVisible()
+  await expect(team.locator('td.c-notes').filter({ hasText: 'E2E note' }).first()).toBeVisible()
   // The type fills its whole cell, as in the admin's plan.
-  await expect(phone.locator('.road-grid td.me.typed').first()).toHaveAttribute('style', /background/)
+  await expect(team.locator('td.c-own.typed').first()).toHaveAttribute('style', /background/)
   await phone.locator('#road-today').scrollIntoViewIfNeeded()
   await shot(phone, 'roadboard-phone-team')
+  // Team without the others (§9.1): one's own column only.
+  const withTeam = (await api(page, 'GET', '/api/v1/roadboard/config')) as Config
+  await api(page, 'PUT', '/api/v1/roadboard/config', {
+    revision: withTeam.revision,
+    config: { ...withTeam.config, plan: { ...(withTeam.config.plan as object), team: false } },
+  })
+  await phone.getByRole('button', { name: '↑ Earlier' }).first().click()
+  await expect(team.locator('thead th.c-person:not(.c-own)')).toHaveCount(0)
+  await expect(team.locator('thead th.c-own')).toHaveText('EEA')
+  await phone.getByRole('button', { name: 'Later ↓' }).first().click()
   // A desktop window: the whole width, the tabs at the top.
   await phone.setViewportSize({ width: 1440, height: 900 })
   await shot(phone, 'roadboard-desktop-plan')
@@ -274,7 +290,12 @@ test('a phone connects by the tap, never hangs, locks with a PIN, and logs out w
   const after = (await api(page, 'GET', '/api/v1/roadboard/config')) as Config
   await api(page, 'PUT', '/api/v1/roadboard/config', {
     revision: after.revision,
-    config: { ...after.config, elements: before.config.elements, boardMessages: before.config.boardMessages },
+    config: {
+      ...after.config,
+      elements: before.config.elements,
+      boardMessages: before.config.boardMessages,
+      plan: before.config.plan,
+    },
   })
   await api(page, 'DELETE', `/api/v1/boards/${board.id}`)
 

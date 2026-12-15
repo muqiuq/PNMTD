@@ -54,9 +54,19 @@
   table wider than the screen. Long words in it now break.
 - **Updating from 1.40.0** requires only `./update.sh --tag v1.40.1` in the `deploy/` folder.
 
+## 1.40.2
+
+- **The roadboard's *Team* is the admin's plan table:** the day, the date with its hours, your own column first (it stays in
+  place while the table scrolls sideways), the responsible and the fallback, the comment, the newest note, the counts with
+  their bars, then everyone else. The admin plan's warnings are shown too: empty cells, a responsible who doesn't work, a count
+  below its minimum.
+- **A new setting decides whether *Team* shows everyone:** *Admin → Roadboard → Plan page → Team shows everyone in the plan*,
+  on by default. Off, *Team* shows only your own column, and PNMT doesn't send the others' days to the phone.
+- **Updating from 1.40.1** requires only `./update.sh --tag v1.40.2` in the `deploy/` folder.
+
 ## Updating from 1.39
 
-In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.40.1`. It takes a backup first.
+In the `deploy/` folder, run `git pull`, then `./update.sh --tag v1.40.2`. It takes a backup first.
 
 - **One migration:** four new tables, `roadboard_config`, `roadboard_devices`, `roadboard_links` and `roadboard_status`.
 - **The roadboard is off after the update,** and no group has the new rights area *Roadboard* (*Use*, *Message*, *Manage*). Switch it

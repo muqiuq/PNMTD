@@ -44456,6 +44456,9 @@ export interface components {
             cells: components["schemas"]["RoadCell"][];
             missing: boolean;
             notes: components["schemas"]["RoadNote"][];
+            responsibleWorks: null | boolean;
+            fallbackWorks: null | boolean;
+            counts: number[];
         };
         RoadDeviceAdminItem: {
             /** Format: uuid */
@@ -44628,6 +44631,15 @@ export interface components {
             timeZone: string;
             /** Format: date */
             editFrom: string;
+            team: boolean;
+            columns: components["schemas"]["RoadPlanColumn"][];
+        };
+        RoadPlanColumn: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            minimum: null | number;
         };
         RoadPlanSettings: {
             enabled: boolean;
@@ -44641,6 +44653,8 @@ export interface components {
              * @default 14
              */
             pastDays: number;
+            /** @default true */
+            team: boolean;
         };
         RoadPreviewRequest: {
             config: components["schemas"]["RoadConfig"];

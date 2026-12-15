@@ -42,7 +42,7 @@ public sealed class RoadboardTests
         app.Services.GetRequiredService<RoadboardRuntime>().Reset();
         await ConfigureAsync(c => c with
         {
-            Enabled = true, Lock = RoadLockMode.Optional, Plan = c.Plan with { Enabled = true, Edit = true }, BoardMessages = RoadBoardMessages.Off,
+            Enabled = true, Lock = RoadLockMode.Optional, Plan = c.Plan with { Enabled = true, Edit = true, Team = true }, BoardMessages = RoadBoardMessages.Off,
             Elements = [.. c.Elements.Where(e => e.Type != RoadElementType.Text)],
         });
         await using var db = app.NewDb();
@@ -817,6 +817,45 @@ public sealed class RoadboardTests
         {
             Assert.AreEqual(HttpStatusCode.NotFound, off.StatusCode);
         }
+    }
+
+    [TestMethod]
+    public async Task TeamShowsEveryonesColumnOnlyWhenSwitchedOn()
+    {
+        var person = await PersonAsync(inPlan: true);
+        var other = await PersonAsync(inPlan: true);
+        var phone = await ConnectedAsync(person.Id);
+        var otherPhone = await ConnectedAsync(other.Id);
+        var plan = await (await phone.GetAsync("/pnmt-road/api/plan")).ReadAsync<RoadPlan>();
+        var type = plan.Types.First();
+        var day = AvailabilityPlan.Today.AddDays(3);
+        var date = day.ToString("yyyy-MM-dd");
+        foreach (var p in new[] { phone, otherPhone })
+        {
+            using var set = await WriteAsync(p, HttpMethod.Put, "/plan/cells", new { cells = new[] { new { date, typeId = type.Id } } });
+            Assert.AreEqual(HttpStatusCode.OK, set.StatusCode, await set.Content.ReadAsStringAsync());
+        }
+
+        // On (the default): everyone's cells, one's own column first; the counts as the admin's plan has them, one per column.
+        plan = await (await phone.GetAsync("/pnmt-road/api/plan")).ReadAsync<RoadPlan>();
+        Assert.IsTrue(plan.Team);
+        Assert.IsTrue(plan.People.First().Me, "one's own column first");
+        var on = plan.Days.Single(d => d.Date == day);
+        Assert.IsTrue(on.Cells.Any(c => c.UserId == other.Id), "the others' days");
+        Assert.IsTrue(plan.Days.All(d => d.Counts.Count == plan.Columns.Count));
+
+        // Off: one's own cells only; the people stay, the responsible and the notes name them anyway.
+        await ConfigureAsync(c => c with { Plan = c.Plan with { Team = false } });
+        plan = await (await phone.GetAsync("/pnmt-road/api/plan")).ReadAsync<RoadPlan>();
+        Assert.IsFalse(plan.Team);
+        Assert.IsTrue(plan.People.Any(p => p.Id == other.Id));
+        Assert.IsTrue(plan.Days.All(d => d.Cells.All(c => c.UserId == person.Id)), "only one's own cells");
+        Assert.IsTrue(plan.Days.Single(d => d.Date == day).Cells.Any(c => c.UserId == person.Id));
+
+        // A document stored before the switch existed shows everyone, as 1.40.0 did.
+        var stored = RoadboardConfig.Write(RoadboardConfig.Default()).Replace(",\"team\":true", "", StringComparison.Ordinal);
+        Assert.IsFalse(stored.Contains("\"team\"", StringComparison.Ordinal));
+        Assert.IsTrue(RoadboardConfig.Read(stored).Plan.Team);
     }
 
     // --- the configuration and hosting (§6, §4.2) ----------------------------------------------------------------------------------

@@ -510,6 +510,7 @@ The same shape as Cookie's board message (docs/board-messages-plan.md §8):
 |---|---|---|
 | `plan.enabled` | No *Plan* tab; `/pnmt-road/plan` shows *Status*; the plan's API answers 404 | The tab, for whoever may see the plan: *Availability: View* or in the plan (§2.3). Others don't get the tab |
 | `plan.edit` | The plan is read-only for everyone on the road | **One's own column from today on, and one's own notes** (add, change, delete), for everyone in the plan |
+| `plan.team` (on by default; added in 1.40.2) | *Team* shows one's own column only: the server sends no one else's cells. The people stay in the answer, because the responsible, the fallback and the notes name them anyway | *Team* shows everyone in the plan, one's own column first |
 
 - **Nothing else is editable on the phone,** whatever the person's rights in the admin UI (R6): not other columns, not the past, not the responsible, the fallback or the comments, no *Fill*.
 - **`plan.edit` is one switch for cells and notes,** as asked ("if the user can edit it too"). Decision 4.
@@ -538,6 +539,15 @@ A plan is a grid of people × days; a phone is narrow. **Two views,** a segmente
 
 - ***Mine*** is the default when the person is in the plan: **one row per day,** their type with its colour and name, the responsible's code, and the number of notes. Days that aren't filled yet and should be (`missing`) are marked ○.
 - ***Team*** is the grid, **read-only**: codes as in the admin UI, a sticky date column, own column first. Tapping a cell opens the day (§9.3).
+  **Since 1.40.2, *Team* is the admin's plan table:**
+  - the day, the date (with the hours or the holiday), **one's own column**, the responsible, the fallback, the comment, the
+    newest note (with *+n* for more), the count columns with their bars and minimums, then everyone else in the plan's order;
+  - the day, the date and one's own column **stay in place** while the rest scrolls sideways. The widths are fixed (`table-layout:
+    fixed`), so the sticky columns can't drift;
+  - **the warnings are the admin plan's:** an empty cell from today on, a responsible who is missing or doesn't work that day, a
+    fallback who doesn't work, a count below its minimum;
+  - **`plan.team` off** leaves one's own column and the day's columns. The server, not the page, holds back everyone else's cells
+    (§9.1).
 - **The range:** `daysBack` before today to `daysAhead` after (7 and 60), with *Earlier* and *Later* at the ends, at most 62 days a request. **Today** is marked, and *Today ↓* scrolls to it.
 - **Holidays and closed days** as the admin UI shows them; the day's hours in the day sheet.
 - **People's names** follow `look.people` (names or initials); codes are always shown.

@@ -91892,7 +91892,10 @@
           "comment",
           "cells",
           "missing",
-          "notes"
+          "notes",
+          "responsibleWorks",
+          "fallbackWorks",
+          "counts"
         ],
         "type": "object",
         "properties": {
@@ -91948,6 +91951,25 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RoadNote"
+            }
+          },
+          "responsibleWorks": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "fallbackWorks": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         }
@@ -92632,7 +92654,9 @@
           "canEdit",
           "responsibleLabel",
           "timeZone",
-          "editFrom"
+          "editFrom",
+          "team",
+          "columns"
         ],
         "type": "object",
         "properties": {
@@ -92681,6 +92705,39 @@
           "editFrom": {
             "type": "string",
             "format": "date"
+          },
+          "team": {
+            "type": "boolean"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadPlanColumn"
+            }
+          }
+        }
+      },
+      "RoadPlanColumn": {
+        "required": [
+          "id",
+          "name",
+          "minimum"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "minimum": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -92711,6 +92768,10 @@
             "type": "integer",
             "format": "int32",
             "default": 14
+          },
+          "team": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

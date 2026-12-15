@@ -391,14 +391,40 @@ body {
   border-bottom: 1px solid color-mix(in srgb, var(--road-line) 55%, transparent);
   white-space: nowrap;
 }
-.road-grid th:first-child,
-.road-grid td:first-child {
+/* The day and the date stay when the table scrolls sideways, as in the admin's plan; Team keeps one's own column too. */
+/* :where keeps this weak: today, closed days, one's own tint and a type's colour paint over it. */
+.road-grid :where(th:first-child, td:first-child, .c-date),
+.road-grid.team :where(.c-own) {
   position: sticky;
-  left: 0;
   z-index: 1;
   background: var(--road-surface);
+}
+.road-grid th:first-child,
+.road-grid td:first-child {
+  left: 0;
   text-align: left;
+}
+.road-grid .c-day {
+  width: 2.75rem;
+  text-align: center;
+}
+.road-grid .c-date {
+  left: 2.75rem;
+  width: 7rem;
+  text-align: left;
+}
+.road-grid.team .c-own {
+  left: 9.75rem;
+}
+/* The line right of what stays: the date's, or one's own column's in Team; the month's and the year's label. */
+.road-grid .c-date,
+.road-grid.team.with-me .c-own,
+.road-grid tr.month td.c-label,
+.road-grid tr.year td.c-label {
   border-right: 2px solid var(--road-line);
+}
+.road-grid.team.with-me .c-date {
+  border-right: 0;
 }
 .road-grid thead th {
   position: sticky;
@@ -408,7 +434,9 @@ body {
   border-bottom: 2px solid var(--road-line);
   font-weight: 700;
 }
-.road-grid thead th:first-child {
+.road-grid thead th:first-child,
+.road-grid thead th.c-date,
+.road-grid.team thead th.c-own {
   z-index: 3;
 }
 .road-grid .me {
@@ -416,6 +444,150 @@ body {
 }
 .road-grid-wrap.mine td.me {
   text-align: left;
+}
+/* Team (§9.2): the admin's plan table, every column as wide as there, so what stays sticks in its place. */
+.road-grid.team {
+  table-layout: fixed;
+  min-width: 0;
+}
+.road-grid.team th,
+.road-grid.team td {
+  padding: 0 0.35rem;
+  overflow: hidden;
+}
+.road-grid.team thead th {
+  padding: 0.45rem 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
+}
+.road-grid.team .c-person {
+  width: 3.5rem;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.857rem;
+  font-weight: 600;
+}
+.road-grid.team .c-staff {
+  width: 6.25rem;
+}
+.road-grid.team .c-comment {
+  width: 9rem;
+  text-align: left;
+  font-size: 0.857rem;
+}
+.road-grid.team .c-notes {
+  width: 11rem;
+  text-align: left;
+  font-size: 0.857rem;
+}
+.road-grid.team .c-count {
+  position: relative;
+  width: 4.75rem;
+}
+/* The date's cell: the date, then the hours (or the holiday), and today's badge. */
+.road-grid .c-date .road-day-button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.1rem;
+  text-align: left;
+}
+.road-date-line,
+.road-hours {
+  display: block;
+  width: 6.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.road-hours {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--road-muted);
+}
+.road-hours.holiday {
+  color: var(--road-text);
+  font-weight: 600;
+}
+.road-hours .road-today-badge {
+  margin-right: 0.2rem;
+}
+.road-missing-mark {
+  margin-left: 0.15rem;
+  color: var(--road-fail);
+  font-weight: 800;
+}
+/* A short code on its colour: a person's, as the admin's plan shows them. */
+.road-code {
+  display: inline-block;
+  min-width: 2.4rem;
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.857rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+.road-ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.road-note-line {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.road-note-line > .road-ellipsis {
+  flex: 1 1 auto;
+}
+.road-note-more {
+  flex: none;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--road-text) 12%, var(--road-surface));
+  font-size: 0.786rem;
+}
+/* The warnings of the admin's plan: a cell to be set, a responsible who doesn't work, a count below its minimum. */
+.road-grid tr.day td.missing {
+  background: var(--road-fail-bg);
+}
+.road-grid tr.day td.warn {
+  background: var(--road-fail-bg);
+  box-shadow: inset 0 0 0 1px var(--road-fail);
+}
+.road-nobody {
+  color: var(--road-fail);
+  font-weight: 700;
+}
+.road-count-bar {
+  position: absolute;
+  left: 0;
+  top: 25%;
+  bottom: 25%;
+  background: color-mix(in srgb, var(--road-accent) 22%, transparent);
+  border-radius: 0 3px 3px 0;
+}
+.road-count-n {
+  position: relative;
+  font-weight: 500;
+}
+.road-grid tr.day td.c-count.low {
+  background: var(--road-fail-bg);
+}
+.road-grid td.c-count.low .road-count-bar {
+  background: color-mix(in srgb, var(--road-fail) 35%, transparent);
+}
+.road-grid td.c-count.low .road-count-n {
+  color: var(--road-fail);
+  font-weight: 700;
 }
 .road-grid tr.day {
   cursor: pointer;
@@ -479,7 +651,7 @@ body {
     inset 6px 0 0 var(--road-accent),
     inset 0 2px 0 var(--road-accent),
     inset 0 -2px 0 var(--road-accent);
-  padding-left: 0.85rem;
+  padding-left: 0.5rem;
   color: var(--road-text);
 }
 .road-today-badge {
@@ -581,13 +753,9 @@ body {
   .road-grid {
     min-width: 0;
   }
-  .road-grid th:not(:first-child),
-  .road-grid td:not(:first-child) {
+  .road-grid:not(.team) th:not(.c-day, .c-date),
+  .road-grid:not(.team) td:not(.c-day, .c-date, .c-label) {
     min-width: 4.5rem;
-  }
-  .road-grid th:first-child,
-  .road-grid td:first-child {
-    padding-right: 1.25rem;
   }
 }
 

@@ -505,6 +505,16 @@ const toggleKind = (k: BoardMessageKind) => (messages.value!.kinds = toggleIn(me
                 >Nothing else is ever editable on the phone: not others' columns, the past, the responsible.</small
               >
             </div>
+            <div class="field">
+              <div class="switch-row">
+                <ToggleSwitch v-model="draft.plan.team" input-id="road-plan-team" :disabled="!draft.plan.enabled" />
+                <label for="road-plan-team">Team shows everyone in the plan</label>
+              </div>
+              <small class="field-hint"
+                >Team is the admin's plan table: the responsible, the fallback, the comment, the notes, the counts and
+                the people, one's own column first. Off: one's own column only, without the others' days.</small
+              >
+            </div>
             <div class="form-grid">
               <div class="field">
                 <label for="road-plan-back">Days before today</label>

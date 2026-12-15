@@ -49,9 +49,11 @@ const show = computed(() => {
           boards, kinds and minutes, and their own open messages to withdraw. Sending needs a connection.
         </li>
         <li>
-          <strong>The plan</strong> shows the whole team read-only, days with notes or a comment marked 🗨, and lets
-          everyone in the plan set their own days (back to 14 days ago, a setting) and write their own notes, if the
-          roadboard allows it.
+          <strong>The plan</strong> shows <em>Mine</em>, one's own days with notes or a comment marked 🗨, and
+          <em>Team</em>, the admin's plan table read-only: the responsible, the fallback, the comment, the notes, the
+          counts and the people, one's own column first and staying in place while the table scrolls sideways. Whether
+          <em>Team</em> shows the others' days is a setting (on by default). Everyone in the plan sets their own days
+          (back to 14 days ago, a setting) and writes their own notes, if the roadboard allows it.
         </li>
         <li>
           <strong>Without a connection</strong> the app never waits: it shows the last data and a bar,

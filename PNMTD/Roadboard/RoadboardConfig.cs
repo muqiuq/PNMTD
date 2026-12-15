@@ -270,6 +270,7 @@ public static class RoadboardConfig
         }
         Flag(before.Plan.Enabled, after.Plan.Enabled, "plan page");
         Flag(before.Plan.Edit, after.Plan.Edit, "plan page: editing");
+        Flag(before.Plan.Team, after.Plan.Team, "plan: everyone's columns");
         Value(before.Plan.DaysBack, after.Plan.DaysBack, "plan: days back");
         Value(before.Plan.DaysAhead, after.Plan.DaysAhead, "plan: days ahead");
         Value(before.Plan.PastDays, after.Plan.PastDays, "plan: own days editable back");

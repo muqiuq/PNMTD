@@ -9,7 +9,8 @@ namespace PNMTD.Roadboard;
 /// <summary>
 /// Page 2 (docs/roadboard-plan.md §9): the availability plan for a phone. Every call goes through <see cref="AvailabilityService"/> with the
 /// device's capped principal, so the plan's own rules decide (one's own column from today on, one's own notes); the checks here come on
-/// top: the page and its editing switched on, the device's own person only, at most 62 days.
+/// top: the page and its editing switched on, the device's own person only, at most 62 days, and the others' cells only when <i>Team</i>
+/// shows everyone.
 /// </summary>
 public sealed class RoadboardPlan(AvailabilityService availability)
 {
@@ -32,15 +33,19 @@ public sealed class RoadboardPlan(AvailabilityService availability)
         }
         var plan = await availability.PlanAsync(new AvailabilityPlanQuery { From = start, To = end }, grant.Principal, ct);
         var me = grant.User.Id;
+        // Team (§9.2): everyone's cells, or one's own only. The people stay: the responsible, the fallback and the notes name them anyway.
+        var team = config.Plan.Team;
         string Name(string name) => config.People == BoardPeople.Initials ? BoardData.Initials(name) : name;
         return new RoadPlan(plan.From, plan.To, plan.Today,
             plan.People.Select(p => new RoadPerson(p.Id, Name(p.Name), p.Code, p.Color, p.Id == me)).OrderByDescending(p => p.Me).ToList(),
             plan.Types.Where(t => !t.Retired).OrderBy(t => t.Order).Select(t => new RoadType(t.Id, t.Name, t.Code, t.Color, t.IsDayOff)).ToList(),
             plan.Days.Select(d => new RoadDay(d.Date, d.Weekday, d.Closed, d.Holiday, d.Hours, d.ResponsibleId, d.FallbackId, d.Comment,
-                d.Cells.Select(c => new RoadCell(c.UserId, c.TypeId)).ToList(),
+                d.Cells.Where(c => team || c.UserId == me).Select(c => new RoadCell(c.UserId, c.TypeId)).ToList(),
                 plan.InPlan && !d.Closed && d.Date >= plan.Today && d.Missing > 0 && d.Cells.All(c => c.UserId != me),
-                d.Notes.Select(n => new RoadNote(n.Id, n.UserId, Name(n.Author), n.Text, n.ChangedAt, n.UserId == me)).ToList())).ToList(),
-            plan.InPlan, config.Plan.Edit && plan.InPlan, plan.ResponsibleLabel, plan.TimeZone, EditFrom(config));
+                d.Notes.Select(n => new RoadNote(n.Id, n.UserId, Name(n.Author), n.Text, n.ChangedAt, n.UserId == me)).ToList(),
+                d.ResponsibleWorks, d.FallbackWorks, d.Counts)).ToList(),
+            plan.InPlan, config.Plan.Edit && plan.InPlan, plan.ResponsibleLabel, plan.TimeZone, EditFrom(config), team,
+            plan.Columns.Select(c => new RoadPlanColumn(c.Id, c.Name, c.Minimum)).ToList());
     }
 
     /// <summary>The first day of one's own column a phone may change: the near past (§9.3), <c>pastDays</c> back from today.</summary>
